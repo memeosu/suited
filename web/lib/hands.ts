@@ -96,3 +96,40 @@ export function labelsToRangeText(labels: Iterable<string>): string {
   const set = new Set(labels);
   return HAND_CLASSES.filter((l) => set.has(l)).join(", ");
 }
+
+// ---- plain-English helpers for beginners ----
+
+const RANK_SINGULAR: Record<string, string> = {
+  A: "Ace", K: "King", Q: "Queen", J: "Jack", T: "Ten", "9": "Nine", "8": "Eight",
+  "7": "Seven", "6": "Six", "5": "Five", "4": "Four", "3": "Three", "2": "Two",
+};
+const RANK_PLURAL: Record<string, string> = {
+  A: "Aces", K: "Kings", Q: "Queens", J: "Jacks", T: "Tens", "9": "Nines", "8": "Eights",
+  "7": "Sevens", "6": "Sixes", "5": "Fives", "4": "Fours", "3": "Threes", "2": "Twos",
+};
+
+/** "AKs" -> "Ace-King suited", "QQ" -> "Pocket Queens". */
+export function describeHand(label: string): string {
+  const r1 = label[0] ?? "";
+  const r2 = label[1] ?? "";
+  if (label.length === 2) return `Pocket ${RANK_PLURAL[r1] ?? r1}`;
+  const kind = label.endsWith("s") ? "suited" : "offsuit";
+  return `${RANK_SINGULAR[r1] ?? r1}-${RANK_SINGULAR[r2] ?? r2} ${kind}`;
+}
+
+export interface RangePreset {
+  id: string;
+  label: string;
+  text: string;
+  hint: string;
+}
+
+/** One-click groups of hands for people who do not know range notation yet. */
+export const RANGE_PRESETS: readonly RangePreset[] = [
+  { id: "any", label: "Any two cards", text: labelsToRangeText(HAND_CLASSES), hint: "A completely random hand." },
+  { id: "pairs", label: "Any pair", text: "22+", hint: "Two cards of the same rank, like 7-7." },
+  { id: "premium", label: "Premium hands", text: "TT+, AQs+, AKo", hint: "The strongest starting hands." },
+  { id: "broadway", label: "Big cards", text: "AK, AQ, AJ, AT, KQ, KJ, KT, QJ, QT, JT", hint: "Two cards ten or higher." },
+  { id: "suitedAces", label: "Suited aces", text: "A2s+", hint: "An ace plus another card of the same suit." },
+  { id: "connectors", label: "Suited connectors", text: "54s, 65s, 76s, 87s, 98s, T9s, JTs, QJs", hint: "Neighbouring ranks of the same suit, like 7-8." },
+];
