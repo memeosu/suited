@@ -3,24 +3,26 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const LINKS = [
-  ["/", "Equity"],
-  ["/ranges", "Ranges"],
-  ["/pushfold", "Push/Fold"],
-  ["/solvers", "Solvers"],
-  ["/about", "About"],
+  ["/", "Odds"],
+  ["/ranges", "Hand charts"],
+  ["/pushfold", "All-in or fold"],
+  ["/solvers", "Poker AI"],
+  ["/about", "Learn"],
 ] as const;
 
 export default function Nav() {
   const path = usePathname();
   return (
-    <nav className="site">
+    <nav className="site" aria-label="Main">
       <div className="inner">
-        <span className="brand">Poker Equity Engine</span>
-        {LINKS.map(([href, label]) => (
-          <Link key={href} href={href} className={`link${path === href ? " active" : ""}`}>
-            {label}
-          </Link>
-        ))}
+        <Link href="/" className="brand">Poker Odds Lab</Link>
+        <div className="links">
+          {LINKS.map(([href, label]) => (
+            <Link key={href} href={href} className="link" aria-current={path === href ? "page" : undefined}>
+              {label}
+            </Link>
+          ))}
+        </div>
       </div>
     </nav>
   );

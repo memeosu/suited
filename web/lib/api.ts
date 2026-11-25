@@ -86,7 +86,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
     });
   } catch {
-    throw new ApiError("Could not reach the API server. Check that it is running and that CORS allows this origin.", 0);
+    throw new ApiError("Unable to reach the server. Check your connection and try again.", 0);
   }
   if (res.ok) return (await res.json()) as T;
 
@@ -108,11 +108,11 @@ export function messageForStatus(status: number, detail: string): string {
     case 422:
       return detail ? `Invalid input: ${detail}` : "Invalid input.";
     case 429:
-      return "Too many requests. Please wait a few seconds and try again.";
+      return "Too many requests. Wait a few seconds and try again.";
     case 503:
-      return "The service is busy or temporarily unavailable. Try again shortly.";
+      return "The server is busy. Try again in a few seconds.";
     default:
-      return detail ? `Server error (${status}): ${detail}` : `Server error (${status}).`;
+      return detail ? `Server error (${status}): ${detail}` : `Server error (${status}). Try again in a few seconds.`;
   }
 }
 

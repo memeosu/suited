@@ -1,21 +1,26 @@
 import type { Metadata } from "next";
+import { Geist, Instrument_Serif } from "next/font/google";
 import "./globals.css";
 import Nav from "@/components/Nav";
 import ApiBanner from "@/components/ApiBanner";
 
+const geist = Geist({ subsets: ["latin"], variable: "--font-geist", display: "swap" });
+const instrument = Instrument_Serif({ subsets: ["latin"], weight: "400", variable: "--font-instrument", display: "swap" });
+
 export const metadata: Metadata = {
-  title: "Poker Equity Engine",
-  description: "Equity calculator, range tools and game-theory solvers for study and analysis.",
+  title: "Poker Odds Lab",
+  description: "Pick two hands and see each player's chances of winning. Includes hand charts, short-stack strategy and a poker AI demo.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${geist.variable} ${instrument.variable}`}>
       <body>
+        <a href="#main" className="sr-only">Skip to content</a>
         <ApiBanner />
         <Nav />
-        <main className="container">{children}</main>
-        <footer className="site">For study and analysis only.</footer>
+        <main id="main" className="container">{children}</main>
+        <footer className="site">For learning and analysis. No real money involved.</footer>
       </body>
     </html>
   );
