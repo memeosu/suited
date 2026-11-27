@@ -7,8 +7,9 @@ FastAPI service and a Next.js front end.
 
 **Live demo:** [poker-equity-engine.vercel.app](https://poker-equity-engine.vercel.app)
 (API: [poker-equity-engine.onrender.com](https://poker-equity-engine.onrender.com/docs)).
-The API runs on a free Render instance that sleeps when idle, so the first request after a
-quiet period can take up to a minute while it wakes up.
+You can [play a hand](https://poker-equity-engine.vercel.app/play) there. Games are saved in a
+hosted PostgreSQL database (Neon). The API runs on a free Render instance that sleeps when idle,
+so the first request after a quiet period can take up to a minute while it wakes up.
 
 > For study only. The game uses free play chips that cannot be bought, cashed out or exchanged.
 > The project takes no real-money bets and does not connect to any gambling service.
@@ -92,7 +93,7 @@ HTTP overhead dominates.
 - `engine`: rules, matches and the computer opponent, plus the evaluator, equity and solvers.
   A slow test checks every 7-card hand.
 - `api`: endpoints, validation, caching, rate limiting, and games (hidden cards, repeated and
-  simultaneous requests, restart). CI is set up to run it on SQLite and on PostgreSQL.
+  simultaneous requests, restart). CI runs these on SQLite and again on PostgreSQL.
 - `web`: Vitest unit tests, and Playwright tests that play the real app in desktop and phone
   sizes (`npm run test:e2e`, after `npx playwright install chromium`).
 
@@ -143,11 +144,14 @@ docker run --rm -p 8000:8000 -e ALLOWED_ORIGINS=http://localhost:3000 poker-api
   hand-tuned adjustments. Its playing strength has not been measured.
 - **Free-tier hosting.** The API runs as a Docker service on Render's free plan, which sleeps
   when idle (cold start up to a minute). A paid instance or a keep-alive ping would remove it.
+  The database is on Neon's free plan, which has usage limits and also sleeps when idle.
 - **Checked in a browser.** The deployed site was clicked through against the live API
   (equity, ranges, push/fold, solvers), and the API was checked with an independent
   brute-force evaluator.
-- **The game is not deployed yet.** The live demo predates it. Keeping games in production
-  needs a Postgres database set as `DATABASE_URL`.
+- **The live game is only spot-checked.** A hand was played on the deployed site, and a saved
+  game survived a restart of the API. The browser tests run against a local server with SQLite.
+- **Production needs `DATABASE_URL`.** Without it, the Docker image saves games to a temporary
+  file that is lost when the service restarts or redeploys.
 
 ## Repository layout
 
