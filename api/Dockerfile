@@ -15,6 +15,9 @@ RUN pip install -e /srv/engine -e /srv/api \
 USER app
 
 ENV PORT=8000
+# Games go to a throwaway SQLite file unless the host sets DATABASE_URL (use Postgres to keep
+# them). /tmp because the app user cannot write to /srv.
+ENV DATABASE_URL=sqlite:////tmp/poker.db
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=3s CMD python -c "import urllib.request,os;urllib.request.urlopen('http://127.0.0.1:'+os.environ.get('PORT','8000')+'/health')"
 # Shell form so $PORT (set by Render/Fly/Heroku-style hosts) is honoured.

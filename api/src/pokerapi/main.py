@@ -6,16 +6,20 @@ import asyncio
 import logging
 import time
 from collections.abc import Callable
+from contextlib import asynccontextmanager
 from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from pokerengine.game import StaleAction
+from sqlalchemy.exc import SQLAlchemyError
 from starlette.concurrency import run_in_threadpool
 
-from . import __version__
+from . import __version__, games
 from .cache import Cache, make_cache, make_key
+from .db import make_engine, upgrade
 from .ratelimit import TokenBucketLimiter
 from .schemas import (
     MAX_ITER,
@@ -153,11 +157,21 @@ def _run_toy(req: ToyRequest) -> dict:
 
 def create_app(settings: Settings | None = None, cache: Cache | None = None) -> FastAPI:
     settings = settings or Settings.from_env()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        # Creates or updates the tables before the first request is served.
+        await run_in_threadpool(upgrade, app.state.db)
+        yield
+        app.state.db.dispose()
+
     app = FastAPI(
         title="Poker Equity Engine API",
         version=__version__,
-        description="Equity, range and solver endpoints. Analysis/education only.",
+        description="Equity, range, solver and play-money game endpoints. For study only.",
+        lifespan=lifespan,
     )
+    app.state.db = make_engine(settings.database_url)
     app.state.settings = settings
     app.state.cache = cache if cache is not None else make_cache(settings)
     app.state.limiter = TokenBucketLimiter(settings.rate_limit_per_min, settings.rate_limit_burst)
@@ -175,6 +189,15 @@ def create_app(settings: Settings | None = None, cache: Cache | None = None) -> 
     async def _engine_value_error(_: Request, exc: ValueError) -> JSONResponse:
         # pokerengine CardError / RangeError subclass ValueError
         return JSONResponse({"detail": str(exc)}, status_code=422)
+
+    @app.exception_handler(StaleAction)
+    async def _stale(_: Request, exc: StaleAction) -> JSONResponse:
+        return JSONResponse({"detail": str(exc)}, status_code=409)
+
+    @app.exception_handler(SQLAlchemyError)
+    async def _database(_: Request, exc: SQLAlchemyError) -> JSONResponse:
+        log.error("database error", exc_info=exc)
+        return JSONResponse({"detail": "the game database is unavailable"}, status_code=503)
 
     @app.exception_handler(SolverUnavailable)
     async def _unavailable(_: Request, exc: SolverUnavailable) -> JSONResponse:
@@ -283,6 +306,8 @@ def create_app(settings: Settings | None = None, cache: Cache | None = None) -> 
         if isinstance(res, JSONResponse):
             return res
         return ToyResponse(**res, cached=hit, elapsed_ms=ms(t0))
+
+    app.include_router(games.router, prefix=API)
 
     return app
 

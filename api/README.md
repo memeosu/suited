@@ -1,7 +1,7 @@
 # pokerapi
 
 FastAPI backend for `pokerengine`: equity (exact + Monte Carlo), range parsing and solvers.
-Analysis/education only. The contract is `docs/API.md` (base path `/api/v1`).
+Also play-money games against a computer opponent. For study only. The contract is `docs/API.md` (base path `/api/v1`).
 
 ## Run locally
 
@@ -42,6 +42,12 @@ The server honours `$PORT` (default 8000), so it also works on Render/Fly.
 | `REQUEST_TIMEOUT_S` | 60 | compute timeout; exceeded returns 503 |
 | `RATE_LIMIT_PER_MIN` / `RATE_LIMIT_BURST` | 120 / 40 | per-IP token bucket; 0 disables |
 | `TRUST_PROXY` | 0 | `1`: use the first `X-Forwarded-For` hop as client IP |
+| `DATABASE_URL` | `sqlite:///./poker.db` | game storage; `postgres://` URLs work. The Docker image defaults to a file in `/tmp`, which is lost on restart |
+
+Migrations run when the server starts. To add one: edit `db.py`, then add a file in
+`src/pokerapi/migrations/versions/`. A test fails if the models and migrations differ. After
+changing a request or response shape, run `python api/scripts/export_openapi.py` from the
+repository root, then `npm run gen:api` in `web/`.
 
 ## Behaviour notes
 
