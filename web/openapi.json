@@ -1,0 +1,1262 @@
+{
+  "components": {
+    "schemas": {
+      "ActionRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "fold",
+              "check",
+              "call",
+              "bet",
+              "raise"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "hand_number": {
+            "minimum": 1.0,
+            "title": "Hand Number",
+            "type": "integer"
+          },
+          "sequence": {
+            "minimum": 0.0,
+            "title": "Sequence",
+            "type": "integer"
+          },
+          "to": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To"
+          }
+        },
+        "required": [
+          "hand_number",
+          "sequence",
+          "action"
+        ],
+        "title": "ActionRequest",
+        "type": "object"
+      },
+      "CurvePoint": {
+        "properties": {
+          "exploitability": {
+            "title": "Exploitability",
+            "type": "number"
+          },
+          "iteration": {
+            "title": "Iteration",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "iteration",
+          "exploitability"
+        ],
+        "title": "CurvePoint",
+        "type": "object"
+      },
+      "EquityRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "board": {
+            "default": "",
+            "maxLength": 20,
+            "title": "Board",
+            "type": "string"
+          },
+          "dead": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Dead",
+            "type": "string"
+          },
+          "iterations": {
+            "default": 100000,
+            "maximum": 2000000.0,
+            "minimum": 1.0,
+            "title": "Iterations",
+            "type": "integer"
+          },
+          "method": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "exact",
+              "montecarlo"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "players": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10,
+            "minItems": 2,
+            "title": "Players",
+            "type": "array"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "maximum": 9.223372036854776e+18,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed"
+          }
+        },
+        "required": [
+          "players"
+        ],
+        "title": "EquityRequest",
+        "type": "object"
+      },
+      "EquityResponse": {
+        "properties": {
+          "board": {
+            "title": "Board",
+            "type": "string"
+          },
+          "cached": {
+            "title": "Cached",
+            "type": "boolean"
+          },
+          "elapsed_ms": {
+            "title": "Elapsed Ms",
+            "type": "number"
+          },
+          "equity": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Equity",
+            "type": "array"
+          },
+          "method": {
+            "enum": [
+              "exact",
+              "montecarlo"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "players": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Players",
+            "type": "array"
+          },
+          "samples": {
+            "title": "Samples",
+            "type": "integer"
+          },
+          "stderr": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Stderr",
+            "type": "array"
+          },
+          "tie": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Tie",
+            "type": "array"
+          },
+          "win": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Win",
+            "type": "array"
+          }
+        },
+        "required": [
+          "equity",
+          "win",
+          "tie",
+          "stderr",
+          "samples",
+          "method",
+          "players",
+          "board",
+          "cached",
+          "elapsed_ms"
+        ],
+        "title": "EquityResponse",
+        "type": "object"
+      },
+      "EventView": {
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "amount": {
+            "title": "Amount",
+            "type": "integer"
+          },
+          "seat": {
+            "title": "Seat",
+            "type": "integer"
+          },
+          "street": {
+            "enum": [
+              "preflop",
+              "flop",
+              "turn",
+              "river",
+              "complete"
+            ],
+            "title": "Street",
+            "type": "string"
+          },
+          "to": {
+            "title": "To",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "street",
+          "seat",
+          "action",
+          "amount",
+          "to"
+        ],
+        "title": "EventView",
+        "type": "object"
+      },
+      "GameView": {
+        "properties": {
+          "actor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor"
+          },
+          "big_blind": {
+            "title": "Big Blind",
+            "type": "integer"
+          },
+          "board": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Board",
+            "type": "array"
+          },
+          "button": {
+            "title": "Button",
+            "type": "integer"
+          },
+          "committed": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Committed",
+            "type": "array"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/EventView"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "hand_number": {
+            "title": "Hand Number",
+            "type": "integer"
+          },
+          "hole": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Hole",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "legal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LegalView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "match_winner": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Match Winner"
+          },
+          "opponent_hole": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opponent Hole"
+          },
+          "pot": {
+            "title": "Pot",
+            "type": "integer"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResultView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "seat": {
+            "title": "Seat",
+            "type": "integer"
+          },
+          "sequence": {
+            "title": "Sequence",
+            "type": "integer"
+          },
+          "small_blind": {
+            "title": "Small Blind",
+            "type": "integer"
+          },
+          "stacks": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Stacks",
+            "type": "array"
+          },
+          "street": {
+            "enum": [
+              "preflop",
+              "flop",
+              "turn",
+              "river",
+              "complete"
+            ],
+            "title": "Street",
+            "type": "string"
+          },
+          "style": {
+            "enum": [
+              "cautious",
+              "balanced",
+              "aggressive"
+            ],
+            "title": "Style",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "style",
+          "hand_number",
+          "seat",
+          "button",
+          "small_blind",
+          "big_blind",
+          "street",
+          "board",
+          "hole",
+          "opponent_hole",
+          "stacks",
+          "committed",
+          "pot",
+          "actor",
+          "sequence",
+          "legal",
+          "events",
+          "result",
+          "match_winner"
+        ],
+        "title": "GameView",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "version"
+        ],
+        "title": "HealthResponse",
+        "type": "object"
+      },
+      "LegalView": {
+        "properties": {
+          "actions": {
+            "items": {
+              "enum": [
+                "fold",
+                "check",
+                "call",
+                "bet",
+                "raise"
+              ],
+              "type": "string"
+            },
+            "title": "Actions",
+            "type": "array"
+          },
+          "call_amount": {
+            "title": "Call Amount",
+            "type": "integer"
+          },
+          "max_to": {
+            "title": "Max To",
+            "type": "integer"
+          },
+          "min_to": {
+            "title": "Min To",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "actions",
+          "call_amount",
+          "min_to",
+          "max_to"
+        ],
+        "title": "LegalView",
+        "type": "object"
+      },
+      "NewGameRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "style": {
+            "default": "balanced",
+            "enum": [
+              "cautious",
+              "balanced",
+              "aggressive"
+            ],
+            "title": "Style",
+            "type": "string"
+          }
+        },
+        "title": "NewGameRequest",
+        "type": "object"
+      },
+      "NewGameResponse": {
+        "properties": {
+          "game": {
+            "$ref": "#/components/schemas/GameView"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "game"
+        ],
+        "title": "NewGameResponse",
+        "type": "object"
+      },
+      "NextHandRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "hand_number": {
+            "minimum": 1.0,
+            "title": "Hand Number",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "hand_number"
+        ],
+        "title": "NextHandRequest",
+        "type": "object"
+      },
+      "PushFoldRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "stack_bb": {
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Stack Bb",
+            "type": "number"
+          }
+        },
+        "required": [
+          "stack_bb"
+        ],
+        "title": "PushFoldRequest",
+        "type": "object"
+      },
+      "PushFoldResponse": {
+        "properties": {
+          "cached": {
+            "title": "Cached",
+            "type": "boolean"
+          },
+          "call": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Call",
+            "type": "object"
+          },
+          "call_percent": {
+            "title": "Call Percent",
+            "type": "number"
+          },
+          "elapsed_ms": {
+            "title": "Elapsed Ms",
+            "type": "number"
+          },
+          "exploitability_bb": {
+            "title": "Exploitability Bb",
+            "type": "number"
+          },
+          "iterations": {
+            "title": "Iterations",
+            "type": "integer"
+          },
+          "push": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Push",
+            "type": "object"
+          },
+          "push_percent": {
+            "title": "Push Percent",
+            "type": "number"
+          },
+          "stack_bb": {
+            "title": "Stack Bb",
+            "type": "number"
+          }
+        },
+        "required": [
+          "stack_bb",
+          "push",
+          "call",
+          "push_percent",
+          "call_percent",
+          "exploitability_bb",
+          "iterations",
+          "cached",
+          "elapsed_ms"
+        ],
+        "title": "PushFoldResponse",
+        "type": "object"
+      },
+      "RangeParseRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "range": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Range",
+            "type": "string"
+          }
+        },
+        "required": [
+          "range"
+        ],
+        "title": "RangeParseRequest",
+        "type": "object"
+      },
+      "RangeParseResponse": {
+        "properties": {
+          "classes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Classes",
+            "type": "array"
+          },
+          "combos": {
+            "title": "Combos",
+            "type": "integer"
+          },
+          "grid": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "title": "Grid",
+            "type": "array"
+          },
+          "percent": {
+            "title": "Percent",
+            "type": "number"
+          }
+        },
+        "required": [
+          "combos",
+          "percent",
+          "classes",
+          "grid"
+        ],
+        "title": "RangeParseResponse",
+        "type": "object"
+      },
+      "ResultView": {
+        "properties": {
+          "hand_names": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hand Names"
+          },
+          "payouts": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Payouts",
+            "type": "array"
+          },
+          "pot": {
+            "title": "Pot",
+            "type": "integer"
+          },
+          "showdown": {
+            "title": "Showdown",
+            "type": "boolean"
+          },
+          "winners": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Winners",
+            "type": "array"
+          }
+        },
+        "required": [
+          "winners",
+          "pot",
+          "payouts",
+          "showdown",
+          "hand_names"
+        ],
+        "title": "ResultView",
+        "type": "object"
+      },
+      "ToyRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "game": {
+            "enum": [
+              "kuhn",
+              "leduc"
+            ],
+            "title": "Game",
+            "type": "string"
+          },
+          "iterations": {
+            "default": 1000,
+            "maximum": 20000.0,
+            "minimum": 1.0,
+            "title": "Iterations",
+            "type": "integer"
+          },
+          "variant": {
+            "default": "cfr+",
+            "enum": [
+              "cfr",
+              "cfr+"
+            ],
+            "title": "Variant",
+            "type": "string"
+          }
+        },
+        "required": [
+          "game"
+        ],
+        "title": "ToyRequest",
+        "type": "object"
+      },
+      "ToyResponse": {
+        "properties": {
+          "cached": {
+            "default": false,
+            "title": "Cached",
+            "type": "boolean"
+          },
+          "curve": {
+            "items": {
+              "$ref": "#/components/schemas/CurvePoint"
+            },
+            "title": "Curve",
+            "type": "array"
+          },
+          "elapsed_ms": {
+            "title": "Elapsed Ms",
+            "type": "number"
+          },
+          "exploitability": {
+            "title": "Exploitability",
+            "type": "number"
+          },
+          "game": {
+            "title": "Game",
+            "type": "string"
+          },
+          "game_value": {
+            "title": "Game Value",
+            "type": "number"
+          },
+          "iterations": {
+            "title": "Iterations",
+            "type": "integer"
+          },
+          "strategy": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "number"
+              },
+              "type": "object"
+            },
+            "title": "Strategy",
+            "type": "object"
+          },
+          "variant": {
+            "title": "Variant",
+            "type": "string"
+          }
+        },
+        "required": [
+          "game",
+          "variant",
+          "iterations",
+          "game_value",
+          "exploitability",
+          "curve",
+          "strategy",
+          "elapsed_ms"
+        ],
+        "title": "ToyResponse",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "Equity, range, solver and play-money game endpoints. For study only.",
+    "title": "Poker Equity Engine API",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/equity": {
+      "post": {
+        "operationId": "post_equity_api_v1_equity_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EquityRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquityResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Equity",
+        "tags": [
+          "equity"
+        ]
+      }
+    },
+    "/api/v1/games": {
+      "post": {
+        "operationId": "create_game_api_v1_games_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewGameRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewGameResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Game",
+        "tags": [
+          "games"
+        ]
+      }
+    },
+    "/api/v1/games/{game_id}": {
+      "get": {
+        "operationId": "get_game_api_v1_games__game_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "title": "Game Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Player-Token",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "X-Player-Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Game",
+        "tags": [
+          "games"
+        ]
+      }
+    },
+    "/api/v1/games/{game_id}/actions": {
+      "post": {
+        "operationId": "post_action_api_v1_games__game_id__actions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "title": "Game Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Player-Token",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "X-Player-Token",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Action",
+        "tags": [
+          "games"
+        ]
+      }
+    },
+    "/api/v1/games/{game_id}/hands": {
+      "post": {
+        "operationId": "next_hand_api_v1_games__game_id__hands_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "title": "Game Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Player-Token",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "X-Player-Token",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NextHandRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Next Hand",
+        "tags": [
+          "games"
+        ]
+      }
+    },
+    "/api/v1/ranges/parse": {
+      "post": {
+        "operationId": "post_parse_api_v1_ranges_parse_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RangeParseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RangeParseResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Parse",
+        "tags": [
+          "ranges"
+        ]
+      }
+    },
+    "/api/v1/solve/pushfold": {
+      "post": {
+        "operationId": "post_pushfold_api_v1_solve_pushfold_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushFoldRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushFoldResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Pushfold",
+        "tags": [
+          "solvers"
+        ]
+      }
+    },
+    "/api/v1/solve/toy": {
+      "post": {
+        "operationId": "post_toy_api_v1_solve_toy_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToyResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Toy",
+        "tags": [
+          "solvers"
+        ]
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health",
+        "tags": [
+          "meta"
+        ]
+      }
+    }
+  }
+}

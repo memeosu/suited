@@ -31,5 +31,22 @@ Response: `{"game": .., "variant": .., "iterations": int, "game_value": float, "
 "curve": [{"iteration": int, "exploitability": float}], "strategy": {infoset: {action: prob}},
 "elapsed_ms": float}`
 
+## Games (play money)
+
+The player is seat 0 and the computer seat 1. Exact shapes are in `web/openapi.json` or `/docs`.
+
+| Request | Body | Reply |
+|---|---|---|
+| `POST /games` | `{"style": "cautious" \| "balanced" \| "aggressive"}` | 201 `{"token", "game"}` |
+| `GET /games/{id}` | | the game view |
+| `POST /games/{id}/actions` | `{"hand_number", "sequence", "action", "to"?}` | the game view, after the computer replies |
+| `POST /games/{id}/hands` | `{"hand_number"}` (the finished hand) | the game view with the next hand |
+
+- All but `POST /games` need the `X-Player-Token` header. A wrong token gets 404.
+- `to` is the total put in on this street after a bet or raise.
+- 409: the game has moved on (repeat, double click or second tab). Fetch it again.
+- 422: the move is not allowed. 503: the database is unavailable.
+- The view never contains the computer's cards unless the hand reached a showdown.
+
 ## GET /health
 `{"status": "ok", "version": "0.1.0"}`

@@ -77,7 +77,7 @@ export function friendlyError(e: unknown): string {
   return "Unexpected error.";
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (!API_URL) throw new ApiError("NEXT_PUBLIC_API_URL is not set; the API is not configured.", 0);
   let res: Response;
   try {

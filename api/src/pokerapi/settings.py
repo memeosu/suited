@@ -22,6 +22,7 @@ class Settings:
     RATE_LIMIT_PER_MIN   sustained requests/minute per client IP; 0 disables (default 120)
     RATE_LIMIT_BURST     token bucket capacity (default 40)
     TRUST_PROXY          "1": use the first X-Forwarded-For hop as the client IP
+    DATABASE_URL         game storage (default: a local SQLite file; use Postgres in production)
     """
 
     allowed_origins: list[str] = field(default_factory=lambda: ["http://localhost:3000"])
@@ -32,6 +33,7 @@ class Settings:
     rate_limit_per_min: float = 120.0
     rate_limit_burst: int = 40
     trust_proxy: bool = False
+    database_url: str = "sqlite:///./poker.db"
 
     @classmethod
     def from_env(cls, env: dict[str, str] | None = None) -> Settings:
@@ -45,4 +47,5 @@ class Settings:
             rate_limit_per_min=float(e.get("RATE_LIMIT_PER_MIN", 120)),
             rate_limit_burst=int(e.get("RATE_LIMIT_BURST", 40)),
             trust_proxy=e.get("TRUST_PROXY", "0") in ("1", "true", "True"),
+            database_url=e.get("DATABASE_URL") or "sqlite:///./poker.db",
         )

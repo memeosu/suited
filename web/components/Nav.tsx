@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 
 const LINKS = [
   ["/", "Odds"],
+  ["/play", "Play"],
   ["/ranges", "Hand charts"],
   ["/pushfold", "All-in or fold"],
   ["/solvers", "Poker AI"],

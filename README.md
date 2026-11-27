@@ -1,11 +1,17 @@
 # Poker Equity Engine + Solver
 
 A poker analysis tool built for study: hand evaluation, equity calculation, range tools,
-game-theory solvers, and a heads-up push/fold Nash solver. It runs as a Python engine, a
+game-theory solvers, a heads-up push/fold Nash solver, and a play-money Texas Hold'em game against
+the computer. It runs as a Python engine, a
 FastAPI service and a Next.js front end.
 
-> For study and analysis only. The project does not place bets and does not connect to any
-> gambling service.
+**Live demo:** [poker-equity-engine.vercel.app](https://poker-equity-engine.vercel.app)
+(API: [poker-equity-engine.onrender.com](https://poker-equity-engine.onrender.com/docs)).
+The API runs on a free Render instance that sleeps when idle, so the first request after a
+quiet period can take up to a minute while it wakes up.
+
+> For study only. The game uses free play chips that cannot be bought, cashed out or exchanged.
+> The project takes no real-money bets and does not connect to any gambling service.
 
 ## Architecture
 
@@ -17,13 +23,14 @@ flowchart LR
   SOL --> ENG
   DATA[(equity_matrix.npz<br/>169x169 precomputed)] --> SOL
   API -.optional.-> REDIS[(Redis cache)]
+  API -->|SQLAlchemy + Alembic| DB[(PostgreSQL<br/>SQLite locally)]
 ```
 
 - **engine/**: Python package `pokerengine`. The evaluator is verified against every 7-card hand.
 - **api/**: FastAPI app with an LRU+TTL cache (Redis if `REDIS_URL` is set), per-IP token-bucket
   rate limiting, CORS, timeouts, and a Dockerfile.
-- **web/**: Next.js App Router front end with pages for equity, range grid, push/fold, solvers
-  and about.
+- **web/**: Next.js App Router front end for beginners, with pages for odds, hand charts,
+  all-in-or-fold, poker AI and a glossary.
 - **docs/**: the API contract (`API.md`), build plan, and benchmark reports.
 
 ## What it does
@@ -35,6 +42,17 @@ flowchart LR
 | Ranges | Parser for `TT+`, `A5s-A2s`, `AKo`, specific combos; 13x13 grid |
 | Solvers | CFR, CFR+ and chance-sampled MCCFR on Kuhn and Leduc poker |
 | Push/fold | Heads-up preflop Nash push/call charts for stacks of 1 to 100 bb |
+| Play | Heads-up No-Limit Hold'em against a rule-based opponent, saved in a database |
+
+## How one move works
+
+1. The page (React with TanStack Query) sends the action with the hand number and step it saw.
+2. FastAPI checks the player's token, then rebuilds the game by replaying its stored actions.
+3. The rules engine validates the move. The computer, which receives only its own view, replies.
+4. All new actions are saved in one transaction. Unique constraints let only one of two
+   simultaneous requests win; the other gets a 409.
+5. The reply is built from the player's view, so hidden cards are not sent. The web app checks
+   its shape with Zod; its TypeScript types are generated from the OpenAPI schema.
 
 ## Results
 
@@ -71,11 +89,15 @@ HTTP overhead dominates.
 
 ## Tests
 
-- `engine`: 99 fast tests, plus a slow exhaustive 7-card evaluator test.
-- `api`: 48 tests covering endpoints, validation, caching, rate limiting, CORS and timeouts.
-- `web`: 9 unit tests for the hand-grid mapping and duplicate-card logic.
+- `engine`: rules, matches and the computer opponent, plus the evaluator, equity and solvers.
+  A slow test checks every 7-card hand.
+- `api`: endpoints, validation, caching, rate limiting, and games (hidden cards, repeated and
+  simultaneous requests, restart). CI is set up to run it on SQLite and on PostgreSQL.
+- `web`: Vitest unit tests, and Playwright tests that play the real app in desktop and phone
+  sizes (`npm run test:e2e`, after `npx playwright install chromium`).
 
-CI (`.github/workflows/ci.yml`) runs lint and tests for all three parts on every push and pull request.
+CI (`.github/workflows/ci.yml`) runs these on pull requests and pushes to `main`, and checks
+that the exported API contract and generated types are current.
 
 ## Run locally
 
@@ -113,16 +135,26 @@ docker run --rm -p 8000:8000 -e ALLOWED_ORIGINS=http://localhost:3000 poker-api
   with separate workers.
 - **Rate limiting is per process and per IP.** It needs a shared store (for example Redis) and
   the real client address behind a proxy (`TRUST_PROXY`) to hold up under load.
-- **Not yet verified:** the Docker image has been written but not built, and the web front end
-  has been checked against the live API by building it and requesting each page, not by
-  clicking through it in a browser.
+- **Games are replayed, not snapshotted.** Simple and consistent, but the work grows with the
+  length of a match. Long matches would need snapshots.
+- **No accounts.** A random token kept in the browser identifies the player. Clearing browser
+  storage loses the game, and old games are never cleaned up.
+- **The computer opponent is rule-based.** It estimates equity against a random hand with
+  hand-tuned adjustments. Its playing strength has not been measured.
+- **Free-tier hosting.** The API runs as a Docker service on Render's free plan, which sleeps
+  when idle (cold start up to a minute). A paid instance or a keep-alive ping would remove it.
+- **Checked in a browser.** The deployed site was clicked through against the live API
+  (equity, ranges, push/fold, solvers), and the API was checked with an independent
+  brute-force evaluator.
+- **The game is not deployed yet.** The live demo predates it. Keeping games in production
+  needs a Postgres database set as `DATABASE_URL`.
 
 ## Repository layout
 
 ```
 engine/    Python package pokerengine (evaluator, equity, ranges, solvers)
 api/       FastAPI service (pokerapi), tests, Dockerfile
-web/       Next.js front end (Vercel)
+web/       Next.js front end (Vercel): Tailwind, TanStack Query, Zod, Playwright
 docs/      API contract, build plan, benchmark reports
 .github/   CI workflow
 ```
