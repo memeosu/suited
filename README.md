@@ -44,6 +44,7 @@ flowchart LR
 | Solvers | CFR, CFR+ and chance-sampled MCCFR on Kuhn and Leduc poker |
 | Push/fold | Heads-up preflop Nash push/call charts for stacks of 1 to 100 bb |
 | Play | Heads-up No-Limit Hold'em against a rule-based opponent, saved in a database |
+| Hand review | After a hand: your equity on each street, and what each call needed to break even |
 
 ## How one move works
 
@@ -54,6 +55,17 @@ flowchart LR
    simultaneous requests win; the other gets a 409.
 5. The reply is built from the player's view, so hidden cards are not sent. The web app checks
    its shape with Zod; its TypeScript types are generated from the OpenAPI schema.
+
+## Hand review
+
+When a hand is over, the equity engine looks back over it. For each street it shows your equity
+against any two cards and against a fixed set of strong starting hands. Where you faced a bet,
+it compares both with the share of the final pot that calling paid for.
+
+- It never reads the computer's cards, even after a showdown. The review code is given only
+  your own views of the hand, and a test checks that changing the other cards changes nothing.
+- It is refused while a hand is being played, so it cannot help with a live decision.
+- The turn and river are counted exactly; preflop and flop use 20,000 seeded samples.
 
 ## Results
 
@@ -90,7 +102,7 @@ HTTP overhead dominates.
 
 ## Tests
 
-- `engine`: rules, matches and the computer opponent, plus the evaluator, equity and solvers.
+- `engine`: rules, matches, the computer opponent and the hand review, plus the evaluator, equity and solvers.
   A slow test checks every 7-card hand.
 - `api`: endpoints, validation, caching, rate limiting, and games (hidden cards, repeated and
   simultaneous requests, restart). CI runs these on SQLite and again on PostgreSQL.
@@ -140,6 +152,9 @@ docker run --rm -p 8000:8000 -e ALLOWED_ORIGINS=http://localhost:3000 poker-api
   length of a match. Long matches would need snapshots.
 - **No accounts.** A random token kept in the browser identifies the player. Clearing browser
   storage loses the game, and old games are never cleaned up.
+- **The hand review is deliberately narrow.** The strong-hand set is fixed and does not
+  narrow as the betting goes on, and breaking even ignores later bets and raising. It cannot
+  say what the best move was.
 - **The computer opponent is rule-based.** It estimates equity against a random hand with
   hand-tuned adjustments. Its playing strength has not been measured.
 - **Free-tier hosting.** The API runs as a Docker service on Render's free plan, which sleeps

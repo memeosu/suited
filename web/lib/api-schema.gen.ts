@@ -89,6 +89,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/games/{game_id}/hands/{number}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Review */
+        get: operations["get_review_api_v1_games__game_id__hands__number__review_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ranges/parse": {
         parameters: {
             query?: never;
@@ -304,6 +321,19 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** HandReview */
+        HandReview: {
+            /** Hand Number */
+            hand_number: number;
+            /** Hole */
+            hole: string[];
+            /** Stages */
+            stages: components["schemas"]["ReviewStage"][];
+            /** Strong Range */
+            strong_range: string;
+            /** Strong Range Percent */
+            strong_range_percent: number;
+        };
         /** HealthResponse */
         HealthResponse: {
             /** Status */
@@ -400,6 +430,40 @@ export interface components {
             showdown: boolean;
             /** Winners */
             winners: number[];
+        };
+        /** ReviewDecision */
+        ReviewDecision: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "fold" | "check" | "call" | "bet" | "raise";
+            /** Amount */
+            amount: number;
+            /** Call Amount */
+            call_amount: number;
+            /** Price */
+            price: number | null;
+            /** To */
+            to: number;
+            /** Verdict */
+            verdict: ("above" | "below" | "close" | "depends") | null;
+        };
+        /** ReviewStage */
+        ReviewStage: {
+            /** Board */
+            board: string[];
+            /** Decisions */
+            decisions: components["schemas"]["ReviewDecision"][];
+            /** Equity Any */
+            equity_any: number;
+            /** Equity Strong */
+            equity_strong: number;
+            /**
+             * Street
+             * @enum {string}
+             */
+            street: "preflop" | "flop" | "turn" | "river" | "complete";
         };
         /** ToyRequest */
         ToyRequest: {
@@ -630,6 +694,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GameView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_review_api_v1_games__game_id__hands__number__review_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Player-Token": string;
+            };
+            path: {
+                game_id: string;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandReview"];
                 };
             };
             /** @description Validation Error */

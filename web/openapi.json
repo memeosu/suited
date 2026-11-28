@@ -426,6 +426,45 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "HandReview": {
+        "properties": {
+          "hand_number": {
+            "title": "Hand Number",
+            "type": "integer"
+          },
+          "hole": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Hole",
+            "type": "array"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewStage"
+            },
+            "title": "Stages",
+            "type": "array"
+          },
+          "strong_range": {
+            "title": "Strong Range",
+            "type": "string"
+          },
+          "strong_range_percent": {
+            "title": "Strong Range Percent",
+            "type": "number"
+          }
+        },
+        "required": [
+          "hand_number",
+          "hole",
+          "strong_range",
+          "strong_range_percent",
+          "stages"
+        ],
+        "title": "HandReview",
+        "type": "object"
+      },
       "HealthResponse": {
         "properties": {
           "status": {
@@ -706,6 +745,117 @@
           "hand_names"
         ],
         "title": "ResultView",
+        "type": "object"
+      },
+      "ReviewDecision": {
+        "properties": {
+          "action": {
+            "enum": [
+              "fold",
+              "check",
+              "call",
+              "bet",
+              "raise"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "amount": {
+            "title": "Amount",
+            "type": "integer"
+          },
+          "call_amount": {
+            "title": "Call Amount",
+            "type": "integer"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "to": {
+            "title": "To",
+            "type": "integer"
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "enum": [
+                  "above",
+                  "below",
+                  "close",
+                  "depends"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verdict"
+          }
+        },
+        "required": [
+          "action",
+          "amount",
+          "to",
+          "call_amount",
+          "price",
+          "verdict"
+        ],
+        "title": "ReviewDecision",
+        "type": "object"
+      },
+      "ReviewStage": {
+        "properties": {
+          "board": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Board",
+            "type": "array"
+          },
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewDecision"
+            },
+            "title": "Decisions",
+            "type": "array"
+          },
+          "equity_any": {
+            "title": "Equity Any",
+            "type": "number"
+          },
+          "equity_strong": {
+            "title": "Equity Strong",
+            "type": "number"
+          },
+          "street": {
+            "enum": [
+              "preflop",
+              "flop",
+              "turn",
+              "river",
+              "complete"
+            ],
+            "title": "Street",
+            "type": "string"
+          }
+        },
+        "required": [
+          "street",
+          "board",
+          "equity_any",
+          "equity_strong",
+          "decisions"
+        ],
+        "title": "ReviewStage",
         "type": "object"
       },
       "ToyRequest": {
@@ -1109,6 +1259,68 @@
           }
         },
         "summary": "Next Hand",
+        "tags": [
+          "games"
+        ]
+      }
+    },
+    "/api/v1/games/{game_id}/hands/{number}/review": {
+      "get": {
+        "operationId": "get_review_api_v1_games__game_id__hands__number__review_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "title": "Game Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "number",
+            "required": true,
+            "schema": {
+              "title": "Number",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Player-Token",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "X-Player-Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandReview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Review",
         "tags": [
           "games"
         ]

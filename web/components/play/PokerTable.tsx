@@ -1,6 +1,7 @@
 "use client";
 import { PlayingCard } from "@/components/Card";
 import ActionBar from "@/components/play/ActionBar";
+import HandReviewPanel from "@/components/play/HandReviewPanel";
 import { COMPUTER, YOU, describeEvent, describeResult, type ActionName, type GameView } from "@/lib/game";
 
 interface Props {
@@ -101,6 +102,8 @@ export default function PokerTable({ game, pending, error, onAction, onDeal, onL
         ) : null}
 
         {error && <p className="error" role="alert">{error}</p>}
+
+        {game.result && <HandReviewPanel key={game.hand_number} handNumber={game.hand_number} />}
       </div>
 
       <aside aria-labelledby="log-title">

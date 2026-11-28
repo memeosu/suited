@@ -34,6 +34,33 @@ test("plays a hand, then deals the next one", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test("reviews a finished hand without using the computer's cards", async ({ page }) => {
+  await startGame(page);
+  const open = page.getByRole("button", { name: "Review this hand" });
+  await playOutHand(page);
+
+  const reply = page.waitForResponse((r) => r.url().endsWith("/hands/1/review"));
+  await open.click();
+  expect((await reply).status()).toBe(200);
+  const panel = page.getByRole("region", { name: "Hand review" });
+  await expect(panel.getByRole("heading", { name: "preflop" })).toBeVisible();
+  await expect(panel.getByText("Against any two cards").first()).toBeVisible();
+  await expect(panel.getByText(/cannot tell you the best move/)).toBeVisible();
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+
+  await page.getByRole("button", { name: "Hide review" }).click();
+  await expect(panel).toHaveCount(0);
+
+  // The next hand starts without the old review.
+  await open.click();
+  await page.getByRole("button", { name: "Deal next hand" }).click();
+  await expect(page.getByText(/^Hand 2\./)).toBeVisible();
+  await expect(panel).toHaveCount(0);
+});
+
 test("keeps the same game after a reload", async ({ page }) => {
   await startGame(page);
   await playOutHand(page);

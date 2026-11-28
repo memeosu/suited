@@ -19,6 +19,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from pokerengine.bot import STYLES, choose_action
 from pokerengine.game import Match, StaleAction, shuffled_deck
+from pokerengine.review import review_hand
 from pydantic import BaseModel, ConfigDict, Field, StrictInt
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -111,6 +112,31 @@ class NewGameResponse(BaseModel):
     game: GameView
 
 
+class ReviewDecision(BaseModel):
+    action: ActionName
+    amount: int
+    to: int
+    call_amount: int
+    price: float | None  # share of the final pot that calling pays for
+    verdict: Literal["above", "below", "close", "depends"] | None
+
+
+class ReviewStage(BaseModel):
+    street: StreetName
+    board: list[str]
+    equity_any: float
+    equity_strong: float
+    decisions: list[ReviewDecision]
+
+
+class HandReview(BaseModel):
+    hand_number: int
+    hole: list[str]
+    strong_range: str
+    strong_range_percent: float
+    stages: list[ReviewStage]
+
+
 # ---------------------------------------------------------------- storage <-> engine
 
 
@@ -139,18 +165,37 @@ def _load(session: Session, game_id: str, token: str) -> GameRow:
     return row
 
 
-def _replay(row: GameRow) -> Match:
-    match = Match(
+def _empty_match(row: GameRow) -> Match:
+    return Match(
         row.starting_stack,
         small_blind=row.small_blind,
         big_blind=row.big_blind,
         first_button=row.first_button,
     )
+
+
+def _replay(row: GameRow) -> Match:
+    match = _empty_match(row)
     for hand_row in row.hands:
         hand = match.start_hand(deck=hand_row.deck)
         for a in hand_row.actions:
             hand.act(a.seat, a.action, a.amount_to, sequence=a.sequence)
     return match
+
+
+def _replay_for_review(row: GameRow, number: int) -> tuple[dict, list[dict]]:
+    """The person's view of a finished hand, and their view just before each of their actions."""
+    match = _empty_match(row)
+    for hand_row in row.hands:
+        hand = match.start_hand(deck=hand_row.deck)
+        decisions = []
+        for a in hand_row.actions:
+            if hand_row.number == number and a.seat == HUMAN:
+                decisions.append(match.view(HUMAN))
+            hand.act(a.seat, a.action, a.amount_to, sequence=a.sequence)
+        if hand_row.number == number:
+            return match.view(HUMAN), decisions
+    raise HTTPException(404, "hand not found")
 
 
 def _record(hand_row: HandRow, sequence: int, seat: int, action: str, to: int | None) -> None:
@@ -246,3 +291,12 @@ def next_hand(game_id: str, req: NextHandRequest, token: Token, session: Db):
     game = _view(row.id, row.style, match)
     _commit(session)
     return game
+
+
+@router.get("/games/{game_id}/hands/{number}/review", response_model=HandReview)
+def get_review(game_id: str, number: int, token: Token, session: Db):
+    final, decisions = _replay_for_review(_load(session, game_id, token), number)
+    # Only after the hand: during it, these numbers would be live help with the decision.
+    if final["result"] is None:
+        raise HTTPException(409, "the hand is not over")
+    return HandReview(hand_number=number, **review_hand(final, decisions))
