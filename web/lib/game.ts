@@ -8,6 +8,8 @@ export type GameView = Schemas["GameView"];
 export type GameEvent = Schemas["EventView"];
 export type ActionName = Schemas["ActionRequest"]["action"];
 export type StyleName = Schemas["NewGameRequest"]["style"];
+export type HandReview = Schemas["HandReview"];
+export type ReviewDecision = Schemas["ReviewDecision"];
 
 /** You are always seat 0; the computer is seat 1. */
 export const YOU = 0;
@@ -57,8 +59,36 @@ export const gameViewSchema = z.object({
 const newGameSchema = z.object({ token: z.string(), game: gameViewSchema });
 
 type MutuallyAssignable<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
+
 const schemaMatchesContract: MutuallyAssignable<z.infer<typeof gameViewSchema>, GameView> = true;
 void schemaMatchesContract;
+
+export const handReviewSchema = z.object({
+  hand_number: int,
+  hole: z.array(z.string()),
+  strong_range: z.string(),
+  strong_range_percent: z.number(),
+  stages: z.array(
+    z.object({
+      street,
+      board: z.array(z.string()),
+      equity_any: z.number(),
+      equity_strong: z.number(),
+      decisions: z.array(
+        z.object({
+          action: actionName,
+          amount: int,
+          to: int,
+          call_amount: int,
+          price: z.number().nullable(),
+          verdict: z.enum(["above", "below", "close", "depends"]).nullable(),
+        }),
+      ),
+    }),
+  ),
+});
+const reviewMatchesContract: MutuallyAssignable<z.infer<typeof handReviewSchema>, HandReview> = true;
+void reviewMatchesContract;
 
 export function parseResponse<T>(schema: z.ZodType<T>, data: unknown): T {
   const result = schema.safeParse(data);
@@ -93,6 +123,11 @@ export const gameApi = {
       body: JSON.stringify(body),
     });
     return parseResponse(gameViewSchema, data);
+  },
+  async review(s: Session, handNumber: number) {
+    const path = `/games/${encodeURIComponent(s.id)}/hands/${handNumber}/review`;
+    const data = await request<unknown>(path, { headers: auth(s) });
+    return parseResponse(handReviewSchema, data);
   },
   async nextHand(s: Session, handNumber: number) {
     const data = await request<unknown>(`/games/${encodeURIComponent(s.id)}/hands`, {
@@ -169,4 +204,33 @@ export function betPresets(game: GameView): BetPreset[] {
   ];
   // When two sizes collide, keep the later label so "All-in" is never hidden.
   return all.filter((p, i) => !all.slice(i + 1).some((q) => q.to === p.to));
+}
+
+/** A share as a whole percentage. Only a true 0 or 1 is shown as 0% or 100%. */
+export function percent(share: number): string {
+  if (share > 0 && share < 0.005) return "under 1%";
+  if (share < 1 && share >= 0.995) return "over 99%";
+  return `${Math.round(share * 100)}%`;
+}
+
+const VERDICTS = {
+  above: "Your equity was above that against both.",
+  below: "Your equity was below that against both.",
+  close: "Your equity was about the same, so it was close either way.",
+  depends: "Whether that was enough depends on which hands you assume.",
+} as const;
+
+/** One decision in a review: what you did, and how the price of calling compared. */
+export function describeDecision(d: ReviewDecision): { did: string; price: string | null } {
+  const n = (v: number) => v.toLocaleString("en-US");
+  const did = {
+    fold: "You folded.",
+    check: "You checked.",
+    call: `You called ${n(d.amount)}.`,
+    bet: `You bet ${n(d.to)}.`,
+    raise: `You raised to ${n(d.to)}.`,
+  }[d.action];
+  if (d.price === null || d.verdict === null) return { did, price: null };
+  const calling = d.action === "raise" ? "Just calling" : "Calling";
+  return { did, price: `${calling} needed ${percent(d.price)} to break even. ${VERDICTS[d.verdict]}` };
 }

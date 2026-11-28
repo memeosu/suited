@@ -224,3 +224,78 @@ def test_postgres_urls_get_the_driver_name():
     for url in ("postgres://u:p@h/db", "postgresql://u:p@h/db"):
         assert normalise_url(url) == "postgresql+psycopg://u:p@h/db"
     assert make_engine("sqlite://").dialect.name == "sqlite"
+
+
+# ---------------------------------------------------------------- hand review
+
+
+def review(client, game, headers, number=None):
+    number = number or game["hand_number"]
+    return client.get(f"{GAMES}/{game['id']}/hands/{number}/review", headers=headers)
+
+
+def play_passively(client, game, headers):
+    """Check or call to the end of the hand. Returns the game and how many actions we took."""
+    taken = 0
+    while game["result"] is None:
+        res = client.post(f"{GAMES}/{game['id']}/actions", json=passive_move(game), headers=headers)
+        assert res.status_code == 200, res.text
+        game = res.json()
+        taken += 1
+    return game, taken
+
+
+def test_review_lists_each_of_the_players_decisions(client):
+    game, headers = new_game(client)
+    game, taken = play_passively(client, game, headers)
+    res = review(client, game, headers)
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert body["hand_number"] == 1
+    assert body["hole"] == game["hole"]
+    assert sum(len(s["decisions"]) for s in body["stages"]) == taken
+    assert body["stages"][-1]["board"] == game["board"][: len(body["stages"][-1]["board"])]
+    for stage in body["stages"]:
+        assert 0 <= stage["equity_any"] <= 1 and 0 <= stage["equity_strong"] <= 1
+        for decision in stage["decisions"]:
+            assert (decision["price"] is None) == (decision["call_amount"] == 0)
+
+
+def test_review_is_refused_while_the_hand_is_being_played(client):
+    for _ in range(20):
+        game, headers = new_game(client)
+        if game["result"] is None:
+            res = review(client, game, headers)
+            assert res.status_code == 409
+            assert "not over" in res.json()["detail"]
+            return
+    raise AssertionError("no hand waited for the player")
+
+
+def test_an_earlier_hand_can_still_be_reviewed(client):
+    game, headers = new_game(client)
+    game, _ = play_passively(client, game, headers)
+    first = review(client, game, headers).json()
+    if game["match_winner"] is not None:
+        pytest.skip("the match ended in one hand")
+    game = client.post(
+        f"{GAMES}/{game['id']}/hands", json={"hand_number": 1}, headers=headers
+    ).json()
+    assert review(client, game, headers, number=1).json() == first
+
+
+def test_review_needs_the_right_token_and_an_existing_hand(client):
+    game, headers = new_game(client)
+    game = fold_to_finish(client, game, headers)
+    assert review(client, game, {"X-Player-Token": "wrong"}).status_code == 404
+    assert review(client, game, headers, number=99).status_code == 404
+    assert review(client, game, headers).status_code == 200
+
+
+def test_review_changes_nothing(client):
+    game, headers = new_game(client)
+    game = fold_to_finish(client, game, headers)
+    before = action_count(client, game)
+    review(client, game, headers)
+    assert action_count(client, game) == before
+    assert client.get(f"{GAMES}/{game['id']}", headers=headers).json() == game

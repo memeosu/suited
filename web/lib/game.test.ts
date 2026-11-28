@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { betPresets, describeEvent, describeResult, gameViewSchema, parseResponse, type GameView } from "./game";
+import {
+  betPresets,
+  describeDecision,
+  describeEvent,
+  describeResult,
+  percent,
+  gameViewSchema,
+  parseResponse,
+  type GameView,
+  type ReviewDecision,
+} from "./game";
 import { parseSession } from "./session";
 
 const base: GameView = {
@@ -74,5 +84,40 @@ describe("parseSession", () => {
       expect(parseSession(raw)).toBeNull();
     }
     expect(parseSession('{"id":"a","token":"b","extra":1}')).toEqual({ id: "a", token: "b" });
+  });
+});
+
+describe("percent", () => {
+  it("never rounds a possible result to 0% or 100%", () => {
+    expect([0, 0.002, 0.333, 0.998, 1].map(percent)).toEqual(["0%", "under 1%", "33%", "over 99%", "100%"]);
+  });
+});
+
+describe("describeDecision", () => {
+  const call: ReviewDecision = {
+    action: "call",
+    amount: 200,
+    to: 200,
+    call_amount: 200,
+    price: 1 / 3,
+    verdict: "below",
+  };
+
+  it("states the price of calling and how equity compared", () => {
+    expect(describeDecision(call)).toEqual({
+      did: "You called 200.",
+      price: "Calling needed 33% to break even. Your equity was below that against both.",
+    });
+  });
+
+  it("does not judge a raise as if it were a call", () => {
+    const text = describeDecision({ ...call, action: "raise", to: 900, verdict: "depends" });
+    expect(text.did).toBe("You raised to 900.");
+    expect(text.price).toMatch(/^Just calling needed 33%.*depends on which hands you assume/);
+  });
+
+  it("gives no price when there was nothing to call", () => {
+    const check: ReviewDecision = { ...call, action: "check", call_amount: 0, price: null, verdict: null };
+    expect(describeDecision(check)).toEqual({ did: "You checked.", price: null });
   });
 });
