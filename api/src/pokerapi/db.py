@@ -6,6 +6,9 @@ place and there is no saved snapshot that could disagree with the history.
 
 The unique constraints are what stop two requests arriving together from both being applied:
 only one row can exist for a given (hand, sequence) or (game, hand number).
+
+Private tables work the same way: a table stores its current hand's deck, starting stacks and
+actions, and the hand is rebuilt by replaying them.
 """
 
 from __future__ import annotations
@@ -17,9 +20,12 @@ from alembic import command
 from alembic.config import Config
 from sqlalchemy import (
     JSON,
+    BigInteger,
+    Boolean,
     DateTime,
     Engine,
     ForeignKey,
+    Index,
     Integer,
     String,
     UniqueConstraint,
@@ -76,6 +82,94 @@ class ActionRow(Base):
     seat: Mapped[int] = mapped_column(Integer)
     action: Mapped[str] = mapped_column(String(8))
     amount_to: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+class PlayerRow(Base):
+    """A person who plays at private tables: a browser guest or a Telegram user."""
+
+    __tablename__ = "players"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    # SHA-256 of the player's secret token; the token itself is never stored.
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    name: Mapped[str] = mapped_column(String(24))
+    telegram_id: Mapped[int | None] = mapped_column(BigInteger, unique=True, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
+
+
+class TableRow(Base):
+    __tablename__ = "tables"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    code: Mapped[str] = mapped_column(String(16), unique=True)  # the invite code
+    name: Mapped[str] = mapped_column(String(40))
+    owner_id: Mapped[str] = mapped_column(ForeignKey("players.id"))
+    small_blind: Mapped[int] = mapped_column(Integer)
+    big_blind: Mapped[int] = mapped_column(Integer)
+    starting_stack: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
+
+    seats: Mapped[list[TableSeatRow]] = relationship(order_by="TableSeatRow.seat")
+
+
+class TableSeatRow(Base):
+    __tablename__ = "table_seats"
+    __table_args__ = (
+        UniqueConstraint("table_id", "seat", name="uq_table_seats_table_seat"),
+        UniqueConstraint("table_id", "player_id", name="uq_table_seats_table_player"),
+        Index("ix_table_seats_player_id", "player_id"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    table_id: Mapped[str] = mapped_column(ForeignKey("tables.id", ondelete="CASCADE"))
+    seat: Mapped[int] = mapped_column(Integer)
+    player_id: Mapped[str] = mapped_column(ForeignKey("players.id"))
+    # Chips between hands; during a hand the live stacks come from the replayed hand.
+    stack: Mapped[int] = mapped_column(Integer)
+    leaving: Mapped[bool] = mapped_column(Boolean, default=False)
+    joined_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
+
+
+class TableHandRow(Base):
+    __tablename__ = "table_hands"
+    __table_args__ = (UniqueConstraint("table_id", "number", name="uq_table_hands_table_number"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    table_id: Mapped[str] = mapped_column(ForeignKey("tables.id", ondelete="CASCADE"))
+    number: Mapped[int] = mapped_column(Integer)
+    # Contains every player's cards: never send this column to a client.
+    deck: Mapped[list[int]] = mapped_column(JSON)
+    button: Mapped[int] = mapped_column(Integer)
+    start_stacks: Mapped[list[int]] = mapped_column(JSON)  # per seat, 0 for empty
+    player_ids: Mapped[list[str | None]] = mapped_column(JSON)  # per seat, null for empty
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    actions: Mapped[list[TableActionRow]] = relationship(order_by="TableActionRow.sequence")
+
+
+class TableActionRow(Base):
+    __tablename__ = "table_actions"
+    __table_args__ = (
+        UniqueConstraint("hand_id", "sequence", name="uq_table_actions_hand_sequence"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    hand_id: Mapped[int] = mapped_column(ForeignKey("table_hands.id", ondelete="CASCADE"))
+    sequence: Mapped[int] = mapped_column(Integer)
+    seat: Mapped[int] = mapped_column(Integer)
+    action: Mapped[str] = mapped_column(String(8))
+    amount_to: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    timed_out: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
 
 
 def normalise_url(url: str) -> str:

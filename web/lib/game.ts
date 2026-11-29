@@ -189,12 +189,18 @@ export interface BetPreset {
   to: number;
 }
 
+/** What bet sizes depend on; both the computer game and private tables can supply it. */
+export interface PresetInput {
+  committed: number[];
+  pot: number;
+  legal: { call_amount: number; min_to: number; max_to: number } | null;
+}
+
 /** Quick bet sizes as "to" amounts, kept inside the legal range without duplicates. */
-export function betPresets(game: GameView): BetPreset[] {
-  const legal = game.legal;
+export function sizePresets({ committed, pot, legal }: PresetInput): BetPreset[] {
   if (!legal || legal.max_to === 0) return [];
-  const current = Math.max(...game.committed);
-  const potAfterCall = game.pot + legal.call_amount;
+  const current = Math.max(0, ...committed);
+  const potAfterCall = pot + legal.call_amount;
   const clamp = (to: number) => Math.min(Math.max(to, legal.min_to), legal.max_to);
   const all: BetPreset[] = [
     { label: "Minimum", to: legal.min_to },
@@ -204,6 +210,10 @@ export function betPresets(game: GameView): BetPreset[] {
   ];
   // When two sizes collide, keep the later label so "All-in" is never hidden.
   return all.filter((p, i) => !all.slice(i + 1).some((q) => q.to === p.to));
+}
+
+export function betPresets(game: GameView): BetPreset[] {
+  return sizePresets({ committed: game.committed, pot: game.pot, legal: game.legal });
 }
 
 /** A share as a whole percentage. Only a true 0 or 1 is shown as 0% or 100%. */

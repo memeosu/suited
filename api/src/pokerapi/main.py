@@ -17,7 +17,7 @@ from pokerengine.game import StaleAction
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.concurrency import run_in_threadpool
 
-from . import __version__, games
+from . import __version__, games, tables
 from .cache import Cache, make_cache, make_key
 from .db import make_engine, upgrade
 from .ratelimit import TokenBucketLimiter
@@ -308,6 +308,8 @@ def create_app(settings: Settings | None = None, cache: Cache | None = None) -> 
         return ToyResponse(**res, cached=hit, elapsed_ms=ms(t0))
 
     app.include_router(games.router, prefix=API)
+    app.include_router(tables.players_router, prefix=API)
+    app.include_router(tables.router, prefix=API)
 
     return app
 

@@ -176,6 +176,7 @@ footer.site { color: var(--text-3); font-size: var(--text-caption); padding: 2re
 .pcard .corner { position: absolute; inset-block-start: 0.2em; inset-inline-start: 0.28em; display: flex; flex-direction: column; align-items: center; gap: 0.05em; }
 .pcard .corner .s { font-size: 0.75em; }
 .pcard .mid { position: absolute; inset: 0; display: grid; place-items: center; font-size: 1.9em; padding-block-start: 0.3em; padding-inline-start: 0.2em; }
+.pcard.xs { --cw: 2.25rem; }
 .pcard.sm { --cw: 3rem; }
 .pcard.lg { --cw: 5.25rem; }
 .pcard.fluid { --cw: 100%; width: 100%; font-size: clamp(0.65rem, 3.1vw, 1.1rem); }
@@ -313,3 +314,11 @@ svg text { fill: var(--text-2); font-size: 11px; }
   .spinner { animation-duration: 1.6s; }
   .outcome .bar > div, .multi .track > div { transition: none; }
 }
+
+/* private tables */
+.seat-box { min-width: 0; border-radius: 12px; padding: 0.6rem; background: var(--surface-2); box-shadow: var(--shadow-border); }
+.seat-box.acting { box-shadow: 0 0 0 2px var(--text); }
+.seat-box.won { box-shadow: 0 0 0 2px var(--win); }
+.seat-box.folded { opacity: 0.6; }
+.seat-box.empty { background: transparent; border: 1px dashed oklch(1 0 0 / 0.25); box-shadow: none; display: grid; place-items: center; text-align: center; color: var(--text-3); font-size: var(--text-caption); min-height: 6rem; }
+.table-title { font-family: var(--font-ui); font-size: var(--text-title); font-weight: 600; line-height: 1.2; letter-spacing: -0.015em; }

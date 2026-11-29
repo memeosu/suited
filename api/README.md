@@ -43,6 +43,9 @@ The server honours `$PORT` (default 8000), so it also works on Render/Fly.
 | `RATE_LIMIT_PER_MIN` / `RATE_LIMIT_BURST` | 120 / 40 | per-IP token bucket; 0 disables |
 | `TRUST_PROXY` | 0 | `1`: use the first `X-Forwarded-For` hop as client IP |
 | `DATABASE_URL` | `sqlite:///./poker.db` | game storage; `postgres://` URLs work. The Docker image defaults to a file in `/tmp`, which is lost on restart |
+| `TELEGRAM_BOT_TOKEN` | unset | signs Telegram Mini App data; without it Telegram sign-in returns 503. A secret: set it only in the host's dashboard |
+| `TABLE_TURN_SECONDS` | `30` | time to act at a private table before being checked or folded |
+| `TABLE_NEXT_HAND_SECONDS` | `5` | pause before a private table deals its next hand |
 
 Migrations run when the server starts. To add one: edit `db.py`, then add a file in
 `src/pokerapi/migrations/versions/`. A test fails if the models and migrations differ. After

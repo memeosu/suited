@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 const LINKS = [
   ["/", "Odds"],
   ["/play", "Play"],
+  ["/tables", "Play friends"],
   ["/ranges", "Hand charts"],
   ["/pushfold", "All-in or fold"],
   ["/solvers", "Poker AI"],
@@ -19,7 +20,7 @@ export default function Nav() {
         <Link href="/" className="brand">Poker Odds Lab</Link>
         <div className="links">
           {LINKS.map(([href, label]) => (
-            <Link key={href} href={href} className="link" aria-current={path === href ? "page" : undefined}>
+            <Link key={href} href={href} className="link" aria-current={path === href || (href !== "/" && path.startsWith(`${href}/`)) ? "page" : undefined}>
               {label}
             </Link>
           ))}
