@@ -498,6 +498,22 @@
         "title": "HealthResponse",
         "type": "object"
       },
+      "KickRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "seat": {
+            "exclusiveMaximum": 4.0,
+            "minimum": 0.0,
+            "title": "Seat",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "seat"
+        ],
+        "title": "KickRequest",
+        "type": "object"
+      },
       "LegalView": {
         "properties": {
           "actions": {
@@ -1370,6 +1386,10 @@
       },
       "TableSeatView": {
         "properties": {
+          "away": {
+            "title": "Away",
+            "type": "boolean"
+          },
           "leaving": {
             "title": "Leaving",
             "type": "boolean"
@@ -1396,7 +1416,8 @@
           "player_id",
           "name",
           "stack",
-          "leaving"
+          "leaving",
+          "away"
         ],
         "title": "TableSeatView",
         "type": "object"
@@ -1448,6 +1469,10 @@
             "title": "Can Rebuy",
             "type": "boolean"
           },
+          "closed": {
+            "title": "Closed",
+            "type": "boolean"
+          },
           "code": {
             "title": "Code",
             "type": "string"
@@ -1461,6 +1486,17 @@
                 "type": "null"
               }
             ]
+          },
+          "host": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host"
           },
           "id": {
             "title": "Id",
@@ -1529,6 +1565,8 @@
           "starting_stack",
           "turn_seconds",
           "you",
+          "host",
+          "closed",
           "seats",
           "hand",
           "next_hand_at",
@@ -2591,6 +2629,114 @@
         ]
       }
     },
+    "/api/v1/tables/{table_id}/back": {
+      "post": {
+        "description": "Stop sitting out after missed turns: be dealt into the next hand again.",
+        "operationId": "come_back_api_v1_tables__table_id__back_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "table_id",
+            "required": true,
+            "schema": {
+              "title": "Table Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Player-Token",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "X-Player-Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Come Back",
+        "tags": [
+          "tables"
+        ]
+      }
+    },
+    "/api/v1/tables/{table_id}/close": {
+      "post": {
+        "description": "The host ends the game: the hand in play is finished at once and no more are dealt.",
+        "operationId": "close_table_api_v1_tables__table_id__close_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "table_id",
+            "required": true,
+            "schema": {
+              "title": "Table Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Player-Token",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "X-Player-Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Close Table",
+        "tags": [
+          "tables"
+        ]
+      }
+    },
     "/api/v1/tables/{table_id}/hands": {
       "post": {
         "operationId": "deal_hand_api_v1_tables__table_id__hands_post",
@@ -2649,6 +2795,70 @@
           }
         },
         "summary": "Deal Hand",
+        "tags": [
+          "tables"
+        ]
+      }
+    },
+    "/api/v1/tables/{table_id}/kick": {
+      "post": {
+        "description": "The host removes a player. They cannot join again with the invite.",
+        "operationId": "kick_player_api_v1_tables__table_id__kick_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "table_id",
+            "required": true,
+            "schema": {
+              "title": "Table Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Player-Token",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "X-Player-Token",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KickRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Kick Player",
         "tags": [
           "tables"
         ]

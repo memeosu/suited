@@ -14,7 +14,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from pokerapi import tables
-from pokerapi.db import PlayerRow, TableActionRow, TableHandRow
+from pokerapi.db import PlayerRow, TableActionRow, TableHandRow, TableSeatRow
 from pokerapi.settings import Settings
 from pokerapi.telegram import InvalidInitData, validate_init_data
 
@@ -770,3 +770,168 @@ def test_table_state_survives_a_server_restart():
         view = get_table(first, table_id, heads[0])
     with make_client() as second:
         assert get_table(second, table_id, heads[0])["hand"]["events"] == view["hand"]["events"]
+
+
+# ------------------------------------------------ the host, and players who go quiet
+
+
+def poll_all(client, table_id, heads):
+    """Every player looks at the table, as their open pages do; returns the last view."""
+    view = None
+    for h in heads:
+        view = get_table(client, table_id, h)
+    return view
+
+
+def kick(client, table_id, headers, seat):
+    return client.post(f"{TABLES}/{table_id}/kick", json={"seat": seat}, headers=headers)
+
+
+def missed_turns(client, table_id, seat):
+    with Session(client.app.state.db) as session:
+        return session.scalar(
+            select(TableSeatRow.missed_turns).where(
+                TableSeatRow.table_id == table_id, TableSeatRow.seat == seat
+            )
+        )
+
+
+def test_the_creator_is_the_host_and_the_host_passes_on(client):
+    table_id, _, heads = make_table(client, 3, deal=False)
+    assert get_table(client, table_id, heads[2])["host"] == 0
+    assert client.post(f"{TABLES}/{table_id}/leave", headers=heads[0]).status_code == 204
+    assert get_table(client, table_id, heads[2])["host"] == 1
+
+
+def test_the_host_removes_a_player_who_cannot_come_back(client):
+    table_id, code, heads = make_table(client, 3, deal=False)
+    assert kick(client, table_id, heads[1], 2).status_code == 403  # only the host
+    assert kick(client, table_id, heads[0], 0).status_code == 409  # not themselves
+    assert kick(client, table_id, heads[0], 3).status_code == 404  # an empty seat
+    assert kick(client, table_id, heads[0], 4).status_code == 422
+    res = kick(client, table_id, heads[0], 2)
+    assert res.status_code == 200 and res.json()["seats"][2] is None
+    assert client.get(f"{TABLES}/{table_id}", headers=heads[2]).status_code == 404
+    assert client.post(f"{TABLES}/join/{code}", headers=heads[2]).status_code == 403
+    # Somebody else can take the seat.
+    newcomer, _ = sign_up(client, "New")
+    assert client.post(f"{TABLES}/join/{code}", headers=newcomer).json()["you"] == 2
+
+
+def test_a_player_removed_during_a_hand_is_folded_and_freed_at_the_end(client, clock):
+    table_id, code, heads = three_handed(client, clock)
+    view = get_table(client, table_id, heads[0])
+    host = view["host"]
+    target = view["hand"]["actor"]
+    if target == host:  # remove somebody else, whose turn comes later
+        target = (host + 1) % 3
+    assert kick(client, table_id, heads[host], target).status_code == 200
+    view = get_table(client, table_id, heads[host])
+    assert view["seats"][target]["leaving"] is True
+    while view["hand"]["result"] is None:
+        view = passive_step(client, table_id, heads)
+    assert view["hand"]["players"][target]["folded"] is True
+    assert get_table(client, table_id, heads[host])["seats"][target] is None
+    assert client.post(f"{TABLES}/join/{code}", headers=heads[target]).status_code == 403
+
+
+def test_closing_finishes_the_hand_and_deals_no_more(client, clock):
+    table_id, code, heads = three_handed(client, clock)
+    url = f"{TABLES}/{table_id}"
+    assert client.post(f"{url}/close", headers=heads[1]).status_code == 403
+    res = client.post(f"{url}/close", headers=heads[0])
+    assert res.status_code == 200
+    view = res.json()
+    assert view["closed"] is True
+    assert view["hand"]["result"] is not None  # every turn left was played at once
+    total = sum(s["stack"] for s in view["seats"] if s is not None)
+    assert total == 3 * tables.STARTING_STACK
+    clock.advance(60)
+    view = poll_all(client, table_id, heads)
+    assert view["hand"]["number"] == 1
+    assert view["can_deal"] is False and view["next_hand_at"] is None
+    assert view["can_rebuy"] is False
+    deal = client.post(f"{url}/hands", json={"hand_number": 1}, headers=heads[0])
+    assert deal.status_code == 409
+    newcomer, _ = sign_up(client, "Late")
+    assert client.post(f"{TABLES}/join/{code}", headers=newcomer).status_code == 409
+    assert client.get(TABLES, headers=heads[0]).json() == []
+    assert client.post(f"{url}/close", headers=heads[0]).status_code == 200  # closing again
+
+
+def test_a_player_who_goes_quiet_sits_out(client, clock):
+    table_id, _, heads = make_table(client, 3, deal=False)
+    clock.advance(100)  # nobody has looked for a while
+    view = poll_all(client, table_id, heads[:2])  # two of them come back
+    assert [s["away"] for s in view["seats"][:3]] == [False, False, True]
+    clock.advance(6)
+    view = poll_all(client, table_id, heads[:2])
+    assert view["hand"]["number"] == 1
+    dealt = [p is not None and p["dealt"] for p in view["hand"]["players"][:3]]
+    assert dealt == [True, True, False]
+    # The quiet player opens the page again and is dealt into the next hand.
+    assert get_table(client, table_id, heads[2])["seats"][2]["away"] is False
+
+
+def test_a_table_where_everyone_has_gone_stops_dealing(client, clock):
+    table_id, _, heads = make_table(client, 2)
+    clock.advance(10_000)
+    view = get_table(client, table_id, heads[0])
+    assert view["hand"]["number"] == 1 and view["hand"]["result"] is not None
+    assert view["seats"][1]["away"] is True
+    clock.advance(10)
+    view = get_table(client, table_id, heads[0])
+    assert view["hand"]["number"] == 1  # one player is not enough
+    assert view["next_hand_at"] is None and view["can_deal"] is False
+
+
+def test_two_missed_turns_sit_a_player_out_until_they_come_back(client, clock):
+    table_id, _, heads = three_handed(client, clock)
+    sleeper = 2
+    for _ in range(200):
+        view = poll_all(client, table_id, heads)
+        if view["seats"][sleeper]["away"]:
+            break
+        hand = view["hand"]
+        if hand["result"] is not None:
+            clock.advance(6)
+        elif hand["actor"] == sleeper:
+            clock.advance(31)  # the page is open, but nobody presses anything
+        else:
+            passive_step(client, table_id, heads)
+    else:
+        pytest.fail("the player never sat out")
+    assert missed_turns(client, table_id, sleeper) == 2
+    # Finish the hand; the next one is dealt without the sleeper.
+    view = poll_all(client, table_id, heads)
+    while view["hand"]["result"] is None:
+        view = passive_step(client, table_id, heads)
+    clock.advance(6)
+    view = poll_all(client, table_id, heads)
+    assert view["hand"]["result"] is None
+    assert view["hand"]["players"][sleeper] is None
+    # "I'm back": dealt in again from the next hand.
+    res = client.post(f"{TABLES}/{table_id}/back", headers=heads[sleeper])
+    assert res.status_code == 200 and res.json()["seats"][sleeper]["away"] is False
+    assert missed_turns(client, table_id, sleeper) == 0
+
+
+def test_acting_resets_missed_turns(client, clock):
+    table_id, _, heads = three_handed(client, clock)
+    first = poll_all(client, table_id, heads)["hand"]["actor"]
+    clock.advance(31)
+    view = poll_all(client, table_id, heads)  # their turn timed out once
+    assert missed_turns(client, table_id, first) == 1
+    for _ in range(50):
+        hand = view["hand"]
+        if hand["result"] is not None:
+            clock.advance(6)
+            view = poll_all(client, table_id, heads)
+        elif hand["actor"] == first:
+            break
+        else:
+            view = passive_step(client, table_id, heads)
+    mine = get_table(client, table_id, heads[first])["hand"]
+    action = "check" if "check" in mine["legal"]["actions"] else "call"
+    assert act(client, table_id, heads[first], mine, action).status_code == 200
+    assert missed_turns(client, table_id, first) == 0

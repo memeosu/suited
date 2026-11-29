@@ -44,6 +44,8 @@ STARTING_STACK = 10_000
 SMALL_BLIND = 50
 BIG_BLIND = 100
 _UPKEEP_ROUNDS = 6
+MISSED_TURNS_TO_SIT_OUT = 2
+_TOUCH_EVERY = timedelta(seconds=5)  # how often a player's last_seen_at is written
 
 Name24 = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=24)]
 Name40 = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)]
@@ -94,6 +96,10 @@ class TableActionRequest(_Request):
     to: StrictInt | None = Field(default=None, ge=0)
 
 
+class KickRequest(_Request):
+    seat: StrictInt = Field(ge=0, lt=MAX_SEATS)
+
+
 class DealRequest(_Request):
     # The hand the player last saw (0 before the first), so a double click deals only once.
     hand_number: StrictInt = Field(ge=0)
@@ -115,6 +121,8 @@ class TableSeatView(BaseModel):
     name: str
     stack: int  # chips behind right now
     leaving: bool
+    # Sitting out: gone quiet or missed turns in a row. Not dealt in; acts at once if in a hand.
+    away: bool
 
 
 class TableLegalView(BaseModel):
@@ -182,6 +190,8 @@ class TableView(BaseModel):
     starting_stack: int
     turn_seconds: float
     you: int | None
+    host: int | None  # the seat that can remove players and close the table
+    closed: bool
     seats: list[TableSeatView | None]
     hand: TableHandView | None
     next_hand_at: datetime | None
@@ -282,6 +292,32 @@ class _State:
     hand_row: TableHandRow | None  # the latest hand
     hand: TableHand | None  # the latest hand, replayed
     names: dict[str, str]
+    now: datetime
+    away_after: timedelta
+
+    @property
+    def closed(self) -> bool:
+        return self.table.closed_at is not None
+
+    def is_away(self, seat: int) -> bool:
+        row = self.seats.get(seat)
+        if row is None:
+            return False
+        if row.missed_turns >= MISSED_TURNS_TO_SIT_OUT:
+            return True
+        seen = _utc(row.last_seen_at or row.joined_at)
+        return self.now - seen > self.away_after
+
+    def acts_at_once(self, seat: int) -> bool:
+        """The timer plays this seat's turn without waiting: it is leaving, away or closed."""
+        return self.closed or self.is_leaving(seat) or self.is_away(seat)
+
+    def host(self) -> int | None:
+        """The owner's seat; if the owner has left, the lowest seat still taken."""
+        for seat, row in self.seats.items():
+            if row.player_id == self.table.owner_id:
+                return seat
+        return min(self.seats, default=None)
 
     @property
     def live(self) -> bool:
@@ -310,7 +346,12 @@ class _State:
         return row is not None and row.leaving and row.player_id == self.hand_row.player_ids[seat]
 
     def funded(self) -> int:
-        return sum(1 for row in self.seats.values() if row.stack > 0)
+        """Seats that would be dealt into a new hand: chips, present and not leaving."""
+        return sum(1 for seat in self.seats if self.deals_in(seat))
+
+    def deals_in(self, seat: int) -> bool:
+        row = self.seats[seat]
+        return row.stack > 0 and not row.leaving and not self.is_away(seat)
 
     def deal_due(self, pause: timedelta) -> datetime:
         """When the next hand is dealt automatically.
@@ -353,7 +394,7 @@ def _names(session: Session, ids) -> dict[str, str]:
     return {player_id: name for player_id, name in rows}
 
 
-def _load_state(session: Session, table_id: str) -> _State:
+def _load_state(session: Session, table_id: str, now: datetime, away_after: timedelta) -> _State:
     table = session.scalar(
         select(TableRow)
         .where(TableRow.id == table_id)
@@ -373,6 +414,8 @@ def _load_state(session: Session, table_id: str) -> _State:
         hand_row=hand_row,
         hand=None if hand_row is None else _replay(table, hand_row),
         names=names,
+        now=now,
+        away_after=away_after,
     )
 
 
@@ -383,7 +426,8 @@ def _last_activity(hand_row: TableHandRow) -> datetime:
 
 def _deal(session: Session, state: _State, now: datetime) -> None:
     previous = state.hand_row
-    stacks = [state.seats[s].stack if s in state.seats else 0 for s in range(MAX_SEATS)]
+    dealt = [s in state.seats and state.deals_in(s) for s in range(MAX_SEATS)]
+    stacks = [state.seats[s].stack if dealt[s] else 0 for s in range(MAX_SEATS)]
     session.add(
         TableHandRow(
             table_id=state.table.id,
@@ -391,7 +435,7 @@ def _deal(session: Session, state: _State, now: datetime) -> None:
             deck=shuffled_deck(),
             button=next_button(stacks, None if previous is None else previous.button),
             start_stacks=stacks,
-            player_ids=[state.seats[s].player_id if s in state.seats else None for s in range(4)],
+            player_ids=[state.seats[s].player_id if dealt[s] else None for s in range(MAX_SEATS)],
             started_at=now,
             actions=[],
         )
@@ -410,11 +454,11 @@ def _apply_due(session: Session, state: _State, settings: Settings, now: datetim
         while not hand.is_complete:
             seat = hand.actor
             assert seat is not None
-            leaving = state.is_leaving(seat)
+            at_once = state.acts_at_once(seat)
             due = last + timedelta(seconds=settings.table_turn_seconds)
-            if not leaving and now < due:
+            if not at_once and now < due:
                 break
-            at = max(last, now if leaving else due)
+            at = max(last, now if at_once else due)
             move = hand.default_action()
             sequence = hand.sequence
             hand.act(seat, move, sequence=sequence)
@@ -428,6 +472,9 @@ def _apply_due(session: Session, state: _State, settings: Settings, now: datetim
                     created_at=at,
                 )
             )
+            row = state.seats.get(seat)
+            if row is not None and row.player_id == hr.player_ids[seat] and not at_once:
+                row.missed_turns += 1  # the player let the clock run out
             last = at
             changed = True
         # 2. Finish a completed hand: whoever sets finished_at first copies the stacks.
@@ -458,8 +505,8 @@ def _apply_due(session: Session, state: _State, settings: Settings, now: datetim
             )
             return True
         return changed
-    # 3. Deal: at least two funded players and the pause after the last hand or arrival.
-    if state.funded() >= 2:
+    # 3. Deal: an open table, two players with chips who are still here, and the pause.
+    if not state.closed and state.funded() >= 2:
         if now >= state.deal_due(timedelta(seconds=settings.table_next_hand_seconds)):
             _deal(session, state, now)
             return True
@@ -468,8 +515,9 @@ def _apply_due(session: Session, state: _State, settings: Settings, now: datetim
 
 def _upkeep(session: Session, table_id: str, settings: Settings, now: datetime) -> _State:
     """Apply timeouts, finish a completed hand and deal when due, then return the table."""
+    away_after = timedelta(seconds=settings.table_away_seconds)
     for _ in range(_UPKEEP_ROUNDS):
-        state = _load_state(session, table_id)
+        state = _load_state(session, table_id, now, away_after)
         try:
             if not _apply_due(session, state, settings, now):
                 return state
@@ -478,7 +526,7 @@ def _upkeep(session: Session, table_id: str, settings: Settings, now: datetime) 
             # Another request got there first (same action, same hand number): reload.
             session.rollback()
     session.rollback()
-    return _load_state(session, table_id)
+    return _load_state(session, table_id, now, away_after)
 
 
 # ---------------------------------------------------------------- views
@@ -543,17 +591,20 @@ def _table_view(state: _State, player: PlayerRow, settings: Settings) -> TableVi
             name=state.names.get(row.player_id, "?"),
             stack=state.stack_of(s),
             leaving=row.leaving,
+            away=state.is_away(s),
         )
     idle = not state.live
-    can_deal = you is not None and idle and state.funded() >= 2
+    open_ = not state.closed
+    can_deal = you is not None and open_ and idle and state.funded() >= 2
     can_rebuy = (
         you is not None
+        and open_
         and not state.dealt_in_live_hand(you)
         and state.seats[you].stack == 0
         and not state.seats[you].leaving
     )
     next_hand_at = None
-    if idle and state.funded() >= 2:
+    if open_ and idle and state.funded() >= 2:
         next_hand_at = state.deal_due(timedelta(seconds=settings.table_next_hand_seconds))
     return TableView(
         id=table.id,
@@ -564,6 +615,8 @@ def _table_view(state: _State, player: PlayerRow, settings: Settings) -> TableVi
         starting_stack=table.starting_stack,
         turn_seconds=settings.table_turn_seconds,
         you=you,
+        host=state.host(),
+        closed=state.closed,
         seats=seats,
         hand=_hand_view(state, player, settings),
         next_hand_at=next_hand_at,
@@ -604,6 +657,43 @@ def _require_member(session: Session, table_id: str, player: PlayerRow) -> None:
         raise HTTPException(404, "table not found")
 
 
+def _touch(session: Session, table_id: str, player: PlayerRow) -> None:
+    """Note that the player is still at the table (written at most every few seconds)."""
+    now = _now()
+    session.execute(
+        update(TableSeatRow)
+        .where(
+            TableSeatRow.table_id == table_id,
+            TableSeatRow.player_id == player.id,
+            TableSeatRow.last_seen_at.is_(None) | (TableSeatRow.last_seen_at < now - _TOUCH_EVERY),
+        )
+        .values(last_seen_at=now)
+        .execution_options(synchronize_session=False)
+    )
+    session.commit()
+
+
+def _require_host(state: _State, player: PlayerRow) -> int:
+    seat = _require_seat(state, player)
+    if seat != state.host():
+        raise HTTPException(403, "only the host can do that")
+    return seat
+
+
+def _require_open(state: _State) -> None:
+    if state.closed:
+        raise HTTPException(409, "the table is closed")
+
+
+def _remove_seat(session: Session, state: _State, seat: int) -> None:
+    """Free a seat now, or when the hand it is dealt into ends (its turns are played at once)."""
+    row = state.seats[seat]
+    if state.dealt_in_live_hand(seat):
+        session.execute(update(TableSeatRow).where(TableSeatRow.id == row.id).values(leaving=True))
+    else:
+        session.execute(delete(TableSeatRow).where(TableSeatRow.id == row.id))
+
+
 def _require_seat(state: _State, player: PlayerRow) -> int:
     for seat, row in state.seats.items():
         if row.player_id == player.id:
@@ -634,7 +724,12 @@ def create_table(req: NewTableRequest, me: Me, request: Request, session: Db):
         created_at=now,
         seats=[
             TableSeatRow(
-                seat=0, player_id=me.id, stack=STARTING_STACK, leaving=False, joined_at=now
+                seat=0,
+                player_id=me.id,
+                stack=STARTING_STACK,
+                leaving=False,
+                joined_at=now,
+                last_seen_at=now,
             )
         ],
     )
@@ -660,7 +755,9 @@ def list_tables(me: Me, session: Db):
         ).all()
     )
     tables = session.scalars(
-        select(TableRow).where(TableRow.id.in_(ids)).order_by(TableRow.created_at.desc())
+        select(TableRow)
+        .where(TableRow.id.in_(ids), TableRow.closed_at.is_(None))
+        .order_by(TableRow.created_at.desc())
     ).all()
     return [
         TableSummary(
@@ -685,7 +782,12 @@ def preview_table(code: str, me: Me, session: Db):
 
 @router.post("/tables/join/{code}", response_model=TableView)
 def join_table(code: str, me: Me, request: Request, session: Db):
-    table_id = _table_by_code(session, code).id
+    table = _table_by_code(session, code)
+    if me.id in (table.banned_ids or []):
+        raise HTTPException(403, "the host removed you from this table")
+    if table.closed_at is not None:
+        raise HTTPException(409, "the table is closed")
+    table_id = table.id
     for _ in range(MAX_SEATS + 1):
         seats = session.scalars(
             select(TableSeatRow)
@@ -699,6 +801,7 @@ def join_table(code: str, me: Me, request: Request, session: Db):
                     update(TableSeatRow).where(TableSeatRow.id == mine.id).values(leaving=False)
                 )
                 session.commit()
+            _touch(session, table_id, me)
             break
         taken = {row.seat for row in seats}
         free = [s for s in range(MAX_SEATS) if s not in taken]
@@ -714,6 +817,7 @@ def join_table(code: str, me: Me, request: Request, session: Db):
                 stack=stack,
                 leaving=False,
                 joined_at=now,
+                last_seen_at=now,
             )
         )
         try:
@@ -730,12 +834,14 @@ def join_table(code: str, me: Me, request: Request, session: Db):
 @router.get("/tables/{table_id}", response_model=TableView)
 def get_table(table_id: str, me: Me, request: Request, session: Db):
     _require_member(session, table_id, me)
+    _touch(session, table_id, me)
     return _respond(session, request, table_id, me)
 
 
 @router.post("/tables/{table_id}/actions", response_model=TableView)
 def post_action(table_id: str, req: TableActionRequest, me: Me, request: Request, session: Db):
     _require_member(session, table_id, me)
+    _touch(session, table_id, me)
     settings = _settings(request)
     state = _upkeep(session, table_id, settings, _now())
     hr, hand = state.hand_row, state.hand
@@ -758,6 +864,11 @@ def post_action(table_id: str, req: TableActionRequest, me: Me, request: Request
             created_at=_now(),
         )
     )
+    session.execute(
+        update(TableSeatRow)
+        .where(TableSeatRow.table_id == table_id, TableSeatRow.player_id == me.id)
+        .values(missed_turns=0)
+    )
     _commit(session)
     return _respond(session, request, table_id, me)
 
@@ -765,15 +876,17 @@ def post_action(table_id: str, req: TableActionRequest, me: Me, request: Request
 @router.post("/tables/{table_id}/hands", response_model=TableView)
 def deal_hand(table_id: str, req: DealRequest, me: Me, request: Request, session: Db):
     _require_member(session, table_id, me)
+    _touch(session, table_id, me)
     state = _upkeep(session, table_id, _settings(request), _now())
     _require_seat(state, me)
+    _require_open(state)
     latest = 0 if state.hand_row is None else state.hand_row.number
     if req.hand_number != latest:
         raise StaleAction("the next hand has already been dealt")
     if state.live:
         raise HTTPException(409, "the hand is still being played")
     if state.funded() < 2:
-        raise HTTPException(409, "at least two players need chips to deal")
+        raise HTTPException(409, "at least two players who are here need chips to deal")
     _deal(session, state, _now())
     _commit(session)
     return _respond(session, request, table_id, me)
@@ -782,8 +895,10 @@ def deal_hand(table_id: str, req: DealRequest, me: Me, request: Request, session
 @router.post("/tables/{table_id}/rebuy", response_model=TableView)
 def rebuy(table_id: str, me: Me, request: Request, session: Db):
     _require_member(session, table_id, me)
+    _touch(session, table_id, me)
     state = _upkeep(session, table_id, _settings(request), _now())
     seat = _require_seat(state, me)
+    _require_open(state)
     row = state.seats[seat]
     if state.dealt_in_live_hand(seat):
         raise HTTPException(409, "wait until the hand is over")
@@ -806,12 +921,57 @@ def leave_table(table_id: str, me: Me, request: Request, session: Db):
     settings = _settings(request)
     state = _upkeep(session, table_id, settings, _now())
     seat = _require_seat(state, me)
-    row = state.seats[seat]
-    if state.dealt_in_live_hand(seat):
-        # Still in the hand: its turns time out at once and the seat is freed when it ends.
-        session.execute(update(TableSeatRow).where(TableSeatRow.id == row.id).values(leaving=True))
-    else:
-        session.execute(delete(TableSeatRow).where(TableSeatRow.id == row.id))
+    _remove_seat(session, state, seat)
     session.commit()
     _upkeep(session, table_id, settings, _now())
     return Response(status_code=204)
+
+
+@router.post("/tables/{table_id}/back", response_model=TableView)
+def come_back(table_id: str, me: Me, request: Request, session: Db):
+    """Stop sitting out after missed turns: be dealt into the next hand again."""
+    _require_member(session, table_id, me)
+    _touch(session, table_id, me)
+    state = _upkeep(session, table_id, _settings(request), _now())
+    seat = _require_seat(state, me)
+    session.execute(
+        update(TableSeatRow).where(TableSeatRow.id == state.seats[seat].id).values(missed_turns=0)
+    )
+    session.commit()
+    return _respond(session, request, table_id, me)
+
+
+@router.post("/tables/{table_id}/kick", response_model=TableView)
+def kick_player(table_id: str, req: KickRequest, me: Me, request: Request, session: Db):
+    """The host removes a player. They cannot join again with the invite."""
+    _require_member(session, table_id, me)
+    _touch(session, table_id, me)
+    state = _upkeep(session, table_id, _settings(request), _now())
+    host = _require_host(state, me)
+    if req.seat == host:
+        raise HTTPException(409, "the host cannot remove themselves; leave the table instead")
+    if req.seat not in state.seats:
+        raise HTTPException(404, "nobody sits there")
+    target = state.seats[req.seat].player_id
+    banned = list(state.table.banned_ids or [])
+    if target not in banned:
+        state.table.banned_ids = [*banned, target]
+    _remove_seat(session, state, req.seat)
+    session.commit()
+    return _respond(session, request, table_id, me)
+
+
+@router.post("/tables/{table_id}/close", response_model=TableView)
+def close_table(table_id: str, me: Me, request: Request, session: Db):
+    """The host ends the game: the hand in play is finished at once and no more are dealt."""
+    _require_member(session, table_id, me)
+    state = _upkeep(session, table_id, _settings(request), _now())
+    _require_host(state, me)
+    if not state.closed:
+        session.execute(
+            update(TableRow)
+            .where(TableRow.id == table_id, TableRow.closed_at.is_(None))
+            .values(closed_at=_now())
+        )
+        session.commit()
+    return _respond(session, request, table_id, me)

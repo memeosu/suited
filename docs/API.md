@@ -80,10 +80,13 @@ Tables (all need the `X-Player-Token` header; an unknown token gets 401):
 | `POST /tables/{id}/hands` | `{"hand_number"}` (the last hand seen, 0 before the first) | table view with the next hand, dealt now |
 | `POST /tables/{id}/rebuy` | | table view; refills a stack of 0 |
 | `POST /tables/{id}/leave` | | 204 |
+| `POST /tables/{id}/back` | | table view; stop sitting out after missed turns |
+| `POST /tables/{id}/kick` | `{"seat"}` | table view; host only. The player cannot rejoin |
+| `POST /tables/{id}/close` | | table view; host only. Ends the game for everyone |
 
 Table view: `{"id", "code", "name", "small_blind", "big_blind", "starting_stack",
-"turn_seconds", "you": seat or null, "seats": [null or {"seat", "player_id", "name", "stack",
-"leaving"}] x4, "hand": null or {"number", "button", "street", "board", "hole", "pot", "actor",
+"turn_seconds", "you": seat or null, "host": seat or null, "closed", "seats": [null or {"seat",
+"player_id", "name", "stack", "leaving", "away"}] x4, "hand": null or {"number", "button", "street", "board", "hole", "pot", "actor",
 "sequence", "legal", "players": [null or {"seat", "dealt", "stack", "committed", "total_in",
 "folded", "all_in", "hole", "name"}] x4, "events", "result", "turn_deadline"},
 "next_hand_at", "can_deal", "can_rebuy"}`.
@@ -106,6 +109,16 @@ Table view: `{"id", "code", "name", "small_blind", "big_blind", "starting_stack"
 - `rebuy` needs a stack of 0 and no live hand for the seat (`can_rebuy`). `leave` frees the seat
   at once between hands; during a hand the seat is marked `leaving`, folds when its turn comes
   and is freed when the hand ends. Joining again before then cancels it.
+- The host is the player who created the table, or, once they leave, the lowest seat taken.
+  `kick` works like `leave` for that seat, and the player's later joins get 403. `close` plays
+  every remaining turn of the hand in play at once (check if free, otherwise fold), then deals
+  no more: joining, dealing and rebuying get 409, and the table drops out of `GET /tables`.
+- A seat is `away` (sitting out) when its player has not sent a request to the table for
+  `TABLE_AWAY_SECONDS` (default 90; an open page polls every 2 seconds), or when the timer has
+  played two of their turns in a row. Away seats are not dealt in, and if one is in the hand
+  its turns are played at once. Opening the page again, or `back` after missed turns, ends it.
+  So a table everyone has closed stops dealing instead of running down the clock.
+- 403: only the host can remove players or close the table, or you were removed.
 - 404: not seated at the table (and the table does not exist, the answer is the same). 409: the
   table moved on (repeat, double click or second tab), the table is full, nothing to rebuy, or
   not enough players to deal. 422: the move is not allowed or not your turn. 503: no database,

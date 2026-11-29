@@ -46,6 +46,7 @@ The server honours `$PORT` (default 8000), so it also works on Render/Fly.
 | `TELEGRAM_BOT_TOKEN` | unset | signs Telegram Mini App data; without it Telegram sign-in returns 503. A secret: set it only in the host's dashboard |
 | `TABLE_TURN_SECONDS` | `30` | time to act at a private table before being checked or folded |
 | `TABLE_NEXT_HAND_SECONDS` | `5` | pause before a private table deals its next hand |
+| `TABLE_AWAY_SECONDS` | `90` | a player not seen at a table for this long sits out |
 
 Migrations run when the server starts. To add one: edit `db.py`, then add a file in
 `src/pokerapi/migrations/versions/`. A test fails if the models and migrations differ. After

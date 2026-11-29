@@ -28,6 +28,7 @@ class Settings:
     TABLE_TURN_SECONDS   time a player has to act at a private table before being checked or
                          folded (default 30)
     TABLE_NEXT_HAND_SECONDS  pause before a private table deals its next hand (default 5)
+    TABLE_AWAY_SECONDS   a player not seen at a table for this long sits out (default 90)
     """
 
     allowed_origins: list[str] = field(default_factory=lambda: ["http://localhost:3000"])
@@ -42,6 +43,7 @@ class Settings:
     telegram_bot_token: str | None = field(default=None, repr=False)  # a secret: never print it
     table_turn_seconds: float = 30.0
     table_next_hand_seconds: float = 5.0
+    table_away_seconds: float = 90.0
 
     @classmethod
     def from_env(cls, env: dict[str, str] | None = None) -> Settings:
@@ -59,4 +61,5 @@ class Settings:
             telegram_bot_token=e.get("TELEGRAM_BOT_TOKEN") or None,
             table_turn_seconds=float(e.get("TABLE_TURN_SECONDS", 30)),
             table_next_hand_seconds=float(e.get("TABLE_NEXT_HAND_SECONDS", 5)),
+            table_away_seconds=float(e.get("TABLE_AWAY_SECONDS", 90)),
         )
