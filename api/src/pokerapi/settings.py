@@ -23,6 +23,11 @@ class Settings:
     RATE_LIMIT_BURST     token bucket capacity (default 40)
     TRUST_PROXY          "1": use the first X-Forwarded-For hop as the client IP
     DATABASE_URL         game storage (default: a local SQLite file; use Postgres in production)
+    TELEGRAM_BOT_TOKEN   bot token that signs Telegram Mini App data; without it Telegram
+                         sign-in is off (503). A secret: set it only in the host's dashboard
+    TABLE_TURN_SECONDS   time a player has to act at a private table before being checked or
+                         folded (default 30)
+    TABLE_NEXT_HAND_SECONDS  pause before a private table deals its next hand (default 5)
     """
 
     allowed_origins: list[str] = field(default_factory=lambda: ["http://localhost:3000"])
@@ -34,6 +39,9 @@ class Settings:
     rate_limit_burst: int = 40
     trust_proxy: bool = False
     database_url: str = "sqlite:///./poker.db"
+    telegram_bot_token: str | None = field(default=None, repr=False)  # a secret: never print it
+    table_turn_seconds: float = 30.0
+    table_next_hand_seconds: float = 5.0
 
     @classmethod
     def from_env(cls, env: dict[str, str] | None = None) -> Settings:
@@ -48,4 +56,7 @@ class Settings:
             rate_limit_burst=int(e.get("RATE_LIMIT_BURST", 40)),
             trust_proxy=e.get("TRUST_PROXY", "0") in ("1", "true", "True"),
             database_url=e.get("DATABASE_URL") or "sqlite:///./poker.db",
+            telegram_bot_token=e.get("TELEGRAM_BOT_TOKEN") or None,
+            table_turn_seconds=float(e.get("TABLE_TURN_SECONDS", 30)),
+            table_next_hand_seconds=float(e.get("TABLE_NEXT_HAND_SECONDS", 5)),
         )

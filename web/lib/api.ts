@@ -88,6 +88,7 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   } catch {
     throw new ApiError("Unable to reach the server. Check your connection and try again.", 0);
   }
+  if (res.status === 204) return undefined as T;
   if (res.ok) return (await res.json()) as T;
 
   let detail = "";

@@ -53,5 +53,67 @@ The player is seat 0 and the computer seat 1. Exact shapes are in `web/openapi.j
   `price` is the share of the final pot that calling paid for, or `null` with no bet to call;
   `verdict` is `above`, `below`, `close` (within 1.5 points) or `depends`.
 
+## Private tables (play money)
+
+Up to four people play at a table they share by invite code. No computer players. Chips are
+free: there is no buying, cashing out, transfer or payment. Exact shapes are in
+`web/openapi.json` or `/docs`.
+
+Players (all `/api/v1`):
+
+| Request | Body | Reply |
+|---|---|---|
+| `POST /players` | `{"name"}` (1 to 24 characters, trimmed) | 201 `{"token", "player": {"id", "name"}}` |
+| `POST /players/telegram` | `{"init_data"}` (Telegram Mini App init data) | the same, a new token each time |
+| `GET /players/me` | | `{"id", "name"}` |
+
+Tables (all need the `X-Player-Token` header; an unknown token gets 401):
+
+| Request | Body | Reply |
+|---|---|---|
+| `POST /tables` | `{"name"?}` | 201 table view; the creator takes seat 0 |
+| `GET /tables` | | `[{"id", "code", "name", "players", "your_seat"}]`, the caller's tables |
+| `GET /tables/join/{code}` | | `{"code", "name", "seats": [name or null] x4}` |
+| `POST /tables/join/{code}` | | table view; takes the lowest free seat with the starting stack |
+| `GET /tables/{id}` | | table view (poll this every 2 seconds) |
+| `POST /tables/{id}/actions` | `{"hand_number", "sequence", "action", "to"?}` | table view |
+| `POST /tables/{id}/hands` | `{"hand_number"}` (the last hand seen, 0 before the first) | table view with the next hand, dealt now |
+| `POST /tables/{id}/rebuy` | | table view; refills a stack of 0 |
+| `POST /tables/{id}/leave` | | 204 |
+
+Table view: `{"id", "code", "name", "small_blind", "big_blind", "starting_stack",
+"turn_seconds", "you": seat or null, "seats": [null or {"seat", "player_id", "name", "stack",
+"leaving"}] x4, "hand": null or {"number", "button", "street", "board", "hole", "pot", "actor",
+"sequence", "legal", "players": [null or {"seat", "dealt", "stack", "committed", "total_in",
+"folded", "all_in", "hole", "name"}] x4, "events", "result", "turn_deadline"},
+"next_hand_at", "can_deal", "can_rebuy"}`.
+
+- Seats are numbered 0 to 3. `seats[].stack` is the chips behind right now, blinds and bets
+  included. `players[].hole` is your own cards, or `null`; other seats only show cards after a
+  showdown, and never for a folded seat. The deck is never sent.
+- `legal` is only set for the seat to act: `{"actions", "call_amount", "min_to", "max_to"}`.
+  `min_to` and `max_to` are `null` when no bet or raise is possible (nobody could respond).
+  `to` is the total put in on this street after a bet or raise.
+- `result` (after a hand): `{"pots": [{"amount", "winners"}], "payouts", "showdown",
+  "hand_names"}`. `payouts` is the chips each seat won, not net of what it put in.
+- A hand is dealt when at least two seated players have chips, `TABLE_NEXT_HAND_SECONDS`
+  (default 5) after the later of the last hand ending and the latest player joining
+  (`next_hand_at`; so friends who join within that pause are dealt into the first hand), or at
+  once with `POST /tables/{id}/hands`. Players who join during a hand are dealt in next hand.
+- A player who has not acted by `turn_deadline` (`TABLE_TURN_SECONDS`, default 30) is checked
+  if that is free, otherwise folded. There is no background worker: the next request for the
+  table applies it, so a table nobody is looking at does not move.
+- `rebuy` needs a stack of 0 and no live hand for the seat (`can_rebuy`). `leave` frees the seat
+  at once between hands; during a hand the seat is marked `leaving`, folds when its turn comes
+  and is freed when the hand ends. Joining again before then cancels it.
+- 404: not seated at the table (and the table does not exist, the answer is the same). 409: the
+  table moved on (repeat, double click or second tab), the table is full, nothing to rebuy, or
+  not enough players to deal. 422: the move is not allowed or not your turn. 503: no database,
+  or for Telegram sign-in no `TELEGRAM_BOT_TOKEN`.
+- Telegram sign-in checks the init data signature as Telegram documents it, rejects data older
+  than 24 hours (401), and creates or reuses the player for that Telegram user id. The bot
+  token is only read from the server environment and is never returned or logged. A new
+  sign-in replaces the previous token for that player.
+
 ## GET /health
 `{"status": "ok", "version": "0.1.0"}`

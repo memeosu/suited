@@ -106,6 +106,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/players": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Player */
+        post: operations["create_player_api_v1_players_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/players/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Me */
+        get: operations["get_me_api_v1_players_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/players/telegram": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Telegram Sign In */
+        post: operations["telegram_sign_in_api_v1_players_telegram_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ranges/parse": {
         parameters: {
             query?: never;
@@ -157,6 +208,127 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Tables */
+        get: operations["list_tables_api_v1_tables_get"];
+        put?: never;
+        /** Create Table */
+        post: operations["create_table_api_v1_tables_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tables/join/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Preview Table */
+        get: operations["preview_table_api_v1_tables_join__code__get"];
+        put?: never;
+        /** Join Table */
+        post: operations["join_table_api_v1_tables_join__code__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tables/{table_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Table */
+        get: operations["get_table_api_v1_tables__table_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tables/{table_id}/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Action */
+        post: operations["post_action_api_v1_tables__table_id__actions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tables/{table_id}/hands": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deal Hand */
+        post: operations["deal_hand_api_v1_tables__table_id__hands_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tables/{table_id}/leave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Leave Table */
+        post: operations["leave_table_api_v1_tables__table_id__leave_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tables/{table_id}/rebuy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rebuy */
+        post: operations["rebuy_api_v1_tables__table_id__rebuy_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -198,6 +370,11 @@ export interface components {
             exploitability: number;
             /** Iteration */
             iteration: number;
+        };
+        /** DealRequest */
+        DealRequest: {
+            /** Hand Number */
+            hand_number: number;
         };
         /** EquityRequest */
         EquityRequest: {
@@ -367,10 +544,33 @@ export interface components {
             /** Token */
             token: string;
         };
+        /** NewPlayerRequest */
+        NewPlayerRequest: {
+            /** Name */
+            name: string;
+        };
+        /** NewTableRequest */
+        NewTableRequest: {
+            /** Name */
+            name?: string | null;
+        };
         /** NextHandRequest */
         NextHandRequest: {
             /** Hand Number */
             hand_number: number;
+        };
+        /** PlayerInfo */
+        PlayerInfo: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** PlayerResponse */
+        PlayerResponse: {
+            player: components["schemas"]["PlayerInfo"];
+            /** Token */
+            token: string;
         };
         /** PushFoldRequest */
         PushFoldRequest: {
@@ -464,6 +664,184 @@ export interface components {
              * @enum {string}
              */
             street: "preflop" | "flop" | "turn" | "river" | "complete";
+        };
+        /** TableActionRequest */
+        TableActionRequest: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "fold" | "check" | "call" | "bet" | "raise";
+            /** Hand Number */
+            hand_number: number;
+            /** Sequence */
+            sequence: number;
+            /** To */
+            to?: number | null;
+        };
+        /** TableEventView */
+        TableEventView: {
+            /** Action */
+            action: string;
+            /** Amount */
+            amount: number;
+            /** Seat */
+            seat: number;
+            /**
+             * Street
+             * @enum {string}
+             */
+            street: "preflop" | "flop" | "turn" | "river" | "complete";
+            /** To */
+            to: number;
+        };
+        /** TableHandPlayer */
+        TableHandPlayer: {
+            /** All In */
+            all_in: boolean;
+            /** Committed */
+            committed: number;
+            /** Dealt */
+            dealt: boolean;
+            /** Folded */
+            folded: boolean;
+            /** Hole */
+            hole: string[] | null;
+            /** Name */
+            name: string;
+            /** Seat */
+            seat: number;
+            /** Stack */
+            stack: number;
+            /** Total In */
+            total_in: number;
+        };
+        /** TableHandView */
+        TableHandView: {
+            /** Actor */
+            actor: number | null;
+            /** Board */
+            board: string[];
+            /** Button */
+            button: number;
+            /** Events */
+            events: components["schemas"]["TableEventView"][];
+            /** Hole */
+            hole: string[];
+            legal: components["schemas"]["TableLegalView"] | null;
+            /** Number */
+            number: number;
+            /** Players */
+            players: (components["schemas"]["TableHandPlayer"] | null)[];
+            /** Pot */
+            pot: number;
+            result: components["schemas"]["TableResultView"] | null;
+            /** Sequence */
+            sequence: number;
+            /**
+             * Street
+             * @enum {string}
+             */
+            street: "preflop" | "flop" | "turn" | "river" | "complete";
+            /** Turn Deadline */
+            turn_deadline: string | null;
+        };
+        /** TableLegalView */
+        TableLegalView: {
+            /** Actions */
+            actions: ("fold" | "check" | "call" | "bet" | "raise")[];
+            /** Call Amount */
+            call_amount: number;
+            /** Max To */
+            max_to: number | null;
+            /** Min To */
+            min_to: number | null;
+        };
+        /** TablePotView */
+        TablePotView: {
+            /** Amount */
+            amount: number;
+            /** Winners */
+            winners: number[];
+        };
+        /** TablePreview */
+        TablePreview: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Seats */
+            seats: (string | null)[];
+        };
+        /** TableResultView */
+        TableResultView: {
+            /** Hand Names */
+            hand_names: (string | null)[];
+            /** Payouts */
+            payouts: number[];
+            /** Pots */
+            pots: components["schemas"]["TablePotView"][];
+            /** Showdown */
+            showdown: boolean;
+        };
+        /** TableSeatView */
+        TableSeatView: {
+            /** Leaving */
+            leaving: boolean;
+            /** Name */
+            name: string;
+            /** Player Id */
+            player_id: string;
+            /** Seat */
+            seat: number;
+            /** Stack */
+            stack: number;
+        };
+        /** TableSummary */
+        TableSummary: {
+            /** Code */
+            code: string;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Players */
+            players: number;
+            /** Your Seat */
+            your_seat: number;
+        };
+        /** TableView */
+        TableView: {
+            /** Big Blind */
+            big_blind: number;
+            /** Can Deal */
+            can_deal: boolean;
+            /** Can Rebuy */
+            can_rebuy: boolean;
+            /** Code */
+            code: string;
+            hand: components["schemas"]["TableHandView"] | null;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Next Hand At */
+            next_hand_at: string | null;
+            /** Seats */
+            seats: (components["schemas"]["TableSeatView"] | null)[];
+            /** Small Blind */
+            small_blind: number;
+            /** Starting Stack */
+            starting_stack: number;
+            /** Turn Seconds */
+            turn_seconds: number;
+            /** You */
+            you: number | null;
+        };
+        /** TelegramSignInRequest */
+        TelegramSignInRequest: {
+            /** Init Data */
+            init_data: string;
         };
         /** ToyRequest */
         ToyRequest: {
@@ -741,6 +1119,103 @@ export interface operations {
             };
         };
     };
+    create_player_api_v1_players_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewPlayerRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayerResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_me_api_v1_players_me_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Player-Token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayerInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    telegram_sign_in_api_v1_players_telegram_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TelegramSignInRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayerResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     post_parse_api_v1_ranges_parse_post: {
         parameters: {
             query?: never;
@@ -827,6 +1302,309 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ToyResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_tables_api_v1_tables_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Player-Token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_table_api_v1_tables_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Player-Token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewTableRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_table_api_v1_tables_join__code__get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Player-Token": string;
+            };
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TablePreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    join_table_api_v1_tables_join__code__post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Player-Token": string;
+            };
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_table_api_v1_tables__table_id__get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Player-Token": string;
+            };
+            path: {
+                table_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_action_api_v1_tables__table_id__actions_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Player-Token": string;
+            };
+            path: {
+                table_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TableActionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deal_hand_api_v1_tables__table_id__hands_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Player-Token": string;
+            };
+            path: {
+                table_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DealRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    leave_table_api_v1_tables__table_id__leave_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Player-Token": string;
+            };
+            path: {
+                table_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rebuy_api_v1_tables__table_id__rebuy_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Player-Token": string;
+            };
+            path: {
+                table_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableView"];
                 };
             };
             /** @description Validation Error */

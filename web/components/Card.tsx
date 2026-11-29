@@ -26,7 +26,7 @@ export function CardFaceContent({ card }: { card: string }) {
 }
 
 /** A playing card face. */
-export function PlayingCard({ card, size = "md" }: { card: string; size?: "sm" | "md" | "lg" }) {
+export function PlayingCard({ card, size = "md" }: { card: string; size?: "xs" | "sm" | "md" | "lg" }) {
   return (
     <span
       className={`pcard ${size === "md" ? "" : size} ${isRed(card) ? "red" : ""}`}

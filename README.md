@@ -1,13 +1,15 @@
 # Poker Equity Engine + Solver
 
 A poker analysis tool built for study: hand evaluation, equity calculation, range tools,
-game-theory solvers, a heads-up push/fold Nash solver, and a play-money Texas Hold'em game against
-the computer. It runs as a Python engine, a
+game-theory solvers, a heads-up push/fold Nash solver, and play-money Texas Hold'em: against
+the computer, or with up to three friends at a private table that also runs as a Telegram
+Mini App. It runs as a Python engine, a
 FastAPI service and a Next.js front end.
 
 **Live demo:** [poker-equity-engine.vercel.app](https://poker-equity-engine.vercel.app)
 (API: [poker-equity-engine.onrender.com](https://poker-equity-engine.onrender.com/docs)).
-You can [play a hand](https://poker-equity-engine.vercel.app/play) there. Games are saved in a
+You can [play a hand](https://poker-equity-engine.vercel.app/play) or
+[open a private table](https://poker-equity-engine.vercel.app/tables) there. Games are saved in a
 hosted PostgreSQL database (Neon). The API runs on a free Render instance that sleeps when idle,
 so the first request after a quiet period can take up to a minute while it wakes up.
 
@@ -45,6 +47,7 @@ flowchart LR
 | Push/fold | Heads-up preflop Nash push/call charts for stacks of 1 to 100 bb |
 | Play | Heads-up No-Limit Hold'em against a rule-based opponent, saved in a database |
 | Hand review | After a hand: your equity on each street, and what each call needed to break even |
+| Private tables | 2 to 4 friends by invite link, side pots, turn timer; in a browser or Telegram |
 
 ## How one move works
 
@@ -66,6 +69,23 @@ it compares both with the share of the final pot that calling paid for.
   your own views of the hand, and a test checks that changing the other cards changes nothing.
 - It is refused while a hand is being played, so it cannot help with a live decision.
 - The turn and river are counted exactly; preflop and flop use 20,000 seeded samples.
+
+## Private tables and Telegram
+
+A player creates a table and shares the invite link. Up to four people sit down, and the table
+deals by itself a few seconds after the last arrival.
+
+- **Rules engine:** `pokerengine.table` handles 2 to 4 players: blinds and action order,
+  minimum raises, short all-ins that do not reopen the betting, and side pots with odd chips.
+  A seeded test plays 4,000 random hands and checks that no chip is created or lost.
+- **Storage:** only the current hand is replayed, because each hand stores its starting
+  stacks. Unique constraints decide simultaneous requests, as in the computer game.
+- **Turn timer:** a player who does not act in 30 seconds checks if that is free, otherwise
+  folds. The next request to the table applies it, so no background worker is needed.
+- **Telegram:** inside Telegram the Mini App signs the player in with the signed init data,
+  which the API checks against the bot token. Invites become `t.me` links that open the
+  table. Setup is in `docs/TELEGRAM.md`.
+- Each browser polls the table every 2 seconds and receives only its own cards.
 
 ## Results
 
@@ -104,8 +124,8 @@ HTTP overhead dominates.
 
 - `engine`: rules, matches, the computer opponent and the hand review, plus the evaluator, equity and solvers.
   A slow test checks every 7-card hand.
-- `api`: endpoints, validation, caching, rate limiting, and games (hidden cards, repeated and
-  simultaneous requests, restart). CI runs these on SQLite and again on PostgreSQL.
+- `api`: endpoints, validation, caching, rate limiting, games and private tables (hidden
+  cards, repeated and simultaneous requests, timeouts, Telegram signatures, restart). CI runs these on SQLite and again on PostgreSQL.
 - `web`: Vitest unit tests, and Playwright tests that play the real app in desktop and phone
   sizes (`npm run test:e2e`, after `npx playwright install chromium`).
 
@@ -155,6 +175,9 @@ docker run --rm -p 8000:8000 -e ALLOWED_ORIGINS=http://localhost:3000 poker-api
 - **The hand review is deliberately narrow.** The strong-hand set is fixed and does not
   narrow as the betting goes on, and breaking even ignores later bets and raising. It cannot
   say what the best move was.
+- **Tables poll instead of pushing.** Polling every 2 seconds is simple and works on one
+  sleeping free instance. Many busy tables would need WebSockets or server-sent events and a
+  shared message bus.
 - **The computer opponent is rule-based.** It estimates equity against a random hand with
   hand-tuned adjustments. Its playing strength has not been measured.
 - **Free-tier hosting.** The API runs as a Docker service on Render's free plan, which sleeps

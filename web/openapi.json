@@ -64,6 +64,21 @@
         "title": "CurvePoint",
         "type": "object"
       },
+      "DealRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "hand_number": {
+            "minimum": 0.0,
+            "title": "Hand Number",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "hand_number"
+        ],
+        "title": "DealRequest",
+        "type": "object"
+      },
       "EquityRequest": {
         "additionalProperties": false,
         "properties": {
@@ -555,6 +570,42 @@
         "title": "NewGameResponse",
         "type": "object"
       },
+      "NewPlayerRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "maxLength": 24,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "NewPlayerRequest",
+        "type": "object"
+      },
+      "NewTableRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "title": "NewTableRequest",
+        "type": "object"
+      },
       "NextHandRequest": {
         "additionalProperties": false,
         "properties": {
@@ -568,6 +619,41 @@
           "hand_number"
         ],
         "title": "NextHandRequest",
+        "type": "object"
+      },
+      "PlayerInfo": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "PlayerInfo",
+        "type": "object"
+      },
+      "PlayerResponse": {
+        "properties": {
+          "player": {
+            "$ref": "#/components/schemas/PlayerInfo"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "player"
+        ],
+        "title": "PlayerResponse",
         "type": "object"
       },
       "PushFoldRequest": {
@@ -856,6 +942,616 @@
           "decisions"
         ],
         "title": "ReviewStage",
+        "type": "object"
+      },
+      "TableActionRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "fold",
+              "check",
+              "call",
+              "bet",
+              "raise"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "hand_number": {
+            "minimum": 1.0,
+            "title": "Hand Number",
+            "type": "integer"
+          },
+          "sequence": {
+            "minimum": 0.0,
+            "title": "Sequence",
+            "type": "integer"
+          },
+          "to": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To"
+          }
+        },
+        "required": [
+          "hand_number",
+          "sequence",
+          "action"
+        ],
+        "title": "TableActionRequest",
+        "type": "object"
+      },
+      "TableEventView": {
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "amount": {
+            "title": "Amount",
+            "type": "integer"
+          },
+          "seat": {
+            "title": "Seat",
+            "type": "integer"
+          },
+          "street": {
+            "enum": [
+              "preflop",
+              "flop",
+              "turn",
+              "river",
+              "complete"
+            ],
+            "title": "Street",
+            "type": "string"
+          },
+          "to": {
+            "title": "To",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "street",
+          "seat",
+          "action",
+          "amount",
+          "to"
+        ],
+        "title": "TableEventView",
+        "type": "object"
+      },
+      "TableHandPlayer": {
+        "properties": {
+          "all_in": {
+            "title": "All In",
+            "type": "boolean"
+          },
+          "committed": {
+            "title": "Committed",
+            "type": "integer"
+          },
+          "dealt": {
+            "title": "Dealt",
+            "type": "boolean"
+          },
+          "folded": {
+            "title": "Folded",
+            "type": "boolean"
+          },
+          "hole": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hole"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "seat": {
+            "title": "Seat",
+            "type": "integer"
+          },
+          "stack": {
+            "title": "Stack",
+            "type": "integer"
+          },
+          "total_in": {
+            "title": "Total In",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "seat",
+          "dealt",
+          "stack",
+          "committed",
+          "total_in",
+          "folded",
+          "all_in",
+          "hole",
+          "name"
+        ],
+        "title": "TableHandPlayer",
+        "type": "object"
+      },
+      "TableHandView": {
+        "properties": {
+          "actor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor"
+          },
+          "board": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Board",
+            "type": "array"
+          },
+          "button": {
+            "title": "Button",
+            "type": "integer"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/TableEventView"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "hole": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Hole",
+            "type": "array"
+          },
+          "legal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TableLegalView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "players": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/TableHandPlayer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Players",
+            "type": "array"
+          },
+          "pot": {
+            "title": "Pot",
+            "type": "integer"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TableResultView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sequence": {
+            "title": "Sequence",
+            "type": "integer"
+          },
+          "street": {
+            "enum": [
+              "preflop",
+              "flop",
+              "turn",
+              "river",
+              "complete"
+            ],
+            "title": "Street",
+            "type": "string"
+          },
+          "turn_deadline": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Turn Deadline"
+          }
+        },
+        "required": [
+          "number",
+          "button",
+          "street",
+          "board",
+          "hole",
+          "pot",
+          "actor",
+          "sequence",
+          "legal",
+          "players",
+          "events",
+          "result",
+          "turn_deadline"
+        ],
+        "title": "TableHandView",
+        "type": "object"
+      },
+      "TableLegalView": {
+        "properties": {
+          "actions": {
+            "items": {
+              "enum": [
+                "fold",
+                "check",
+                "call",
+                "bet",
+                "raise"
+              ],
+              "type": "string"
+            },
+            "title": "Actions",
+            "type": "array"
+          },
+          "call_amount": {
+            "title": "Call Amount",
+            "type": "integer"
+          },
+          "max_to": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max To"
+          },
+          "min_to": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min To"
+          }
+        },
+        "required": [
+          "actions",
+          "call_amount",
+          "min_to",
+          "max_to"
+        ],
+        "title": "TableLegalView",
+        "type": "object"
+      },
+      "TablePotView": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "integer"
+          },
+          "winners": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Winners",
+            "type": "array"
+          }
+        },
+        "required": [
+          "amount",
+          "winners"
+        ],
+        "title": "TablePotView",
+        "type": "object"
+      },
+      "TablePreview": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "seats": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Seats",
+            "type": "array"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "seats"
+        ],
+        "title": "TablePreview",
+        "type": "object"
+      },
+      "TableResultView": {
+        "properties": {
+          "hand_names": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Hand Names",
+            "type": "array"
+          },
+          "payouts": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Payouts",
+            "type": "array"
+          },
+          "pots": {
+            "items": {
+              "$ref": "#/components/schemas/TablePotView"
+            },
+            "title": "Pots",
+            "type": "array"
+          },
+          "showdown": {
+            "title": "Showdown",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "pots",
+          "payouts",
+          "showdown",
+          "hand_names"
+        ],
+        "title": "TableResultView",
+        "type": "object"
+      },
+      "TableSeatView": {
+        "properties": {
+          "leaving": {
+            "title": "Leaving",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "string"
+          },
+          "seat": {
+            "title": "Seat",
+            "type": "integer"
+          },
+          "stack": {
+            "title": "Stack",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "seat",
+          "player_id",
+          "name",
+          "stack",
+          "leaving"
+        ],
+        "title": "TableSeatView",
+        "type": "object"
+      },
+      "TableSummary": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "players": {
+            "title": "Players",
+            "type": "integer"
+          },
+          "your_seat": {
+            "title": "Your Seat",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "players",
+          "your_seat"
+        ],
+        "title": "TableSummary",
+        "type": "object"
+      },
+      "TableView": {
+        "properties": {
+          "big_blind": {
+            "title": "Big Blind",
+            "type": "integer"
+          },
+          "can_deal": {
+            "title": "Can Deal",
+            "type": "boolean"
+          },
+          "can_rebuy": {
+            "title": "Can Rebuy",
+            "type": "boolean"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "hand": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TableHandView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "next_hand_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Hand At"
+          },
+          "seats": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/TableSeatView"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Seats",
+            "type": "array"
+          },
+          "small_blind": {
+            "title": "Small Blind",
+            "type": "integer"
+          },
+          "starting_stack": {
+            "title": "Starting Stack",
+            "type": "integer"
+          },
+          "turn_seconds": {
+            "title": "Turn Seconds",
+            "type": "number"
+          },
+          "you": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "You"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "small_blind",
+          "big_blind",
+          "starting_stack",
+          "turn_seconds",
+          "you",
+          "seats",
+          "hand",
+          "next_hand_at",
+          "can_deal",
+          "can_rebuy"
+        ],
+        "title": "TableView",
+        "type": "object"
+      },
+      "TelegramSignInRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "init_data": {
+            "maxLength": 8192,
+            "minLength": 1,
+            "title": "Init Data",
+            "type": "string"
+          }
+        },
+        "required": [
+          "init_data"
+        ],
+        "title": "TelegramSignInRequest",
         "type": "object"
       },
       "ToyRequest": {
@@ -1326,6 +2022,132 @@
         ]
       }
     },
+    "/api/v1/players": {
+      "post": {
+        "operationId": "create_player_api_v1_players_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewPlayerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Player",
+        "tags": [
+          "players"
+        ]
+      }
+    },
+    "/api/v1/players/me": {
+      "get": {
+        "operationId": "get_me_api_v1_players_me_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Player-Token",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "X-Player-Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Me",
+        "tags": [
+          "players"
+        ]
+      }
+    },
+    "/api/v1/players/telegram": {
+      "post": {
+        "operationId": "telegram_sign_in_api_v1_players_telegram_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TelegramSignInRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Telegram Sign In",
+        "tags": [
+          "players"
+        ]
+      }
+    },
     "/api/v1/ranges/parse": {
       "post": {
         "operationId": "post_parse_api_v1_ranges_parse_post",
@@ -1446,6 +2268,488 @@
         "summary": "Post Toy",
         "tags": [
           "solvers"
+        ]
+      }
+    },
+    "/api/v1/tables": {
+      "get": {
+        "operationId": "list_tables_api_v1_tables_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Player-Token",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "X-Player-Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TableSummary"
+                  },
+                  "title": "Response List Tables Api V1 Tables Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Tables",
+        "tags": [
+          "tables"
+        ]
+      },
+      "post": {
+        "operationId": "create_table_api_v1_tables_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Player-Token",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "X-Player-Token",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewTableRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Table",
+        "tags": [
+          "tables"
+        ]
+      }
+    },
+    "/api/v1/tables/join/{code}": {
+      "get": {
+        "operationId": "preview_table_api_v1_tables_join__code__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Player-Token",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "X-Player-Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TablePreview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview Table",
+        "tags": [
+          "tables"
+        ]
+      },
+      "post": {
+        "operationId": "join_table_api_v1_tables_join__code__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Player-Token",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "X-Player-Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Join Table",
+        "tags": [
+          "tables"
+        ]
+      }
+    },
+    "/api/v1/tables/{table_id}": {
+      "get": {
+        "operationId": "get_table_api_v1_tables__table_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "table_id",
+            "required": true,
+            "schema": {
+              "title": "Table Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Player-Token",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "X-Player-Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Table",
+        "tags": [
+          "tables"
+        ]
+      }
+    },
+    "/api/v1/tables/{table_id}/actions": {
+      "post": {
+        "operationId": "post_action_api_v1_tables__table_id__actions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "table_id",
+            "required": true,
+            "schema": {
+              "title": "Table Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Player-Token",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "X-Player-Token",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TableActionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Action",
+        "tags": [
+          "tables"
+        ]
+      }
+    },
+    "/api/v1/tables/{table_id}/hands": {
+      "post": {
+        "operationId": "deal_hand_api_v1_tables__table_id__hands_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "table_id",
+            "required": true,
+            "schema": {
+              "title": "Table Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Player-Token",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "X-Player-Token",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DealRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Deal Hand",
+        "tags": [
+          "tables"
+        ]
+      }
+    },
+    "/api/v1/tables/{table_id}/leave": {
+      "post": {
+        "operationId": "leave_table_api_v1_tables__table_id__leave_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "table_id",
+            "required": true,
+            "schema": {
+              "title": "Table Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Player-Token",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "X-Player-Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Leave Table",
+        "tags": [
+          "tables"
+        ]
+      }
+    },
+    "/api/v1/tables/{table_id}/rebuy": {
+      "post": {
+        "operationId": "rebuy_api_v1_tables__table_id__rebuy_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "table_id",
+            "required": true,
+            "schema": {
+              "title": "Table Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Player-Token",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "X-Player-Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rebuy",
+        "tags": [
+          "tables"
         ]
       }
     },
