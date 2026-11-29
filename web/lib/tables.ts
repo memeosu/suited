@@ -82,9 +82,18 @@ export const tableViewSchema = z.object({
   starting_stack: int,
   turn_seconds: int,
   you: int.nullable(),
+  host: int.nullable(),
+  closed: z.boolean(),
   seats: z.array(
     z
-      .object({ seat: int, player_id: z.string(), name: z.string(), stack: int, leaving: z.boolean() })
+      .object({
+        seat: int,
+        player_id: z.string(),
+        name: z.string(),
+        stack: int,
+        leaving: z.boolean(),
+        away: z.boolean(),
+      })
       .nullable(),
   ),
   hand: tableHandSchema.nullable(),
@@ -188,6 +197,25 @@ export const tablesApi = {
   },
   async rebuy(p: Player, id: string) {
     const data = await request<unknown>(`${tablePath(id)}/rebuy`, { method: "POST", headers: auth(p) });
+    return parseResponse(tableViewSchema, data);
+  },
+  /** Stop sitting out after missed turns. */
+  async back(p: Player, id: string) {
+    const data = await request<unknown>(`${tablePath(id)}/back`, { method: "POST", headers: auth(p) });
+    return parseResponse(tableViewSchema, data);
+  },
+  /** The host removes the player in a seat; they cannot rejoin with the invite. */
+  async kick(p: Player, id: string, seat: number) {
+    const data = await request<unknown>(`${tablePath(id)}/kick`, {
+      method: "POST",
+      headers: auth(p),
+      body: json({ seat } satisfies Schemas["KickRequest"]),
+    });
+    return parseResponse(tableViewSchema, data);
+  },
+  /** The host ends the game for everyone. */
+  async close(p: Player, id: string) {
+    const data = await request<unknown>(`${tablePath(id)}/close`, { method: "POST", headers: auth(p) });
     return parseResponse(tableViewSchema, data);
   },
   async leave(p: Player, id: string): Promise<void> {
@@ -331,6 +359,7 @@ export function secondsUntil(deadline: string | null, now: number): number | nul
 export function tableStatus(view: TableView, now: number): string {
   const hand = view.hand;
   const seated = view.seats.filter(Boolean).length;
+  if (view.closed) return "The host closed this table. No more hands will be dealt.";
   if (hand && !hand.result) {
     if (hand.actor === null) return "Dealing the rest of the cards.";
     const left = secondsUntil(hand.turn_deadline, now);
@@ -340,7 +369,14 @@ export function tableStatus(view: TableView, now: number): string {
   }
   const wait = secondsUntil(view.next_hand_at, now);
   if (seated < 2) return "Waiting for a friend to join. Share the invite link below.";
-  if (!view.can_deal) return "Waiting for at least two players with chips.";
+  const you = view.you === null ? null : view.seats[view.you];
+  if (you?.away) return "You are sitting out. Press I'm back to be dealt in.";
+  if (!view.can_deal) {
+    const away = view.seats.some((s) => s?.away);
+    return away
+      ? "Waiting for at least two players who are here and have chips. Players who are sitting out are not dealt in."
+      : "Waiting for at least two players with chips.";
+  }
   if (wait !== null && wait > 0) return `Next hand in ${wait}s.`;
   return "Dealing the next hand.";
 }

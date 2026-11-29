@@ -129,3 +129,43 @@ test("the invite panel offers Share in Telegram only inside Telegram", async ({ 
   await expect(page.getByRole("button", { name: "Copy link" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Share in Telegram" })).toHaveCount(0);
 });
+
+test("the host removes a player and closes the table", async ({ page, browser }) => {
+  page.on("dialog", (d) => void d.accept());
+  const link = await createTable(page, "Alice");
+  const bob = await joinByLink(browser, link, "Bob");
+  const carol = await joinByLink(browser, link, "Carol");
+
+  // Only the host sees Remove, and not on their own seat.
+  await expect(page.getByRole("button", { name: "Remove Carol from the table" })).toBeVisible();
+  await expect(bob.page.getByRole("button", { name: /^Remove / })).toHaveCount(0);
+  await expect(bob.page.getByRole("button", { name: "Close table" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Alice's seat" }).or(page.getByRole("region", { name: "Your seat" })).getByText("Host")).toBeVisible();
+
+  await page.getByRole("button", { name: "Remove Carol from the table" }).click();
+  // Removed during a hand: Carol is folded and her seat is freed when the hand ends.
+  const carolSeat = page.getByRole("region", { name: "Carol's seat" });
+  const fold = (p: Page) => p.getByRole("button", { name: "Fold" });
+  for (let i = 0; i < 20 && (await carolSeat.count()) > 0; i++) {
+    for (const p of [page, bob.page]) {
+      if (await fold(p).isVisible()) await fold(p).click().catch(() => undefined);
+    }
+    await page.waitForTimeout(500);
+  }
+  await expect(carolSeat).toHaveCount(0);
+  await expect(carol.page.getByText(/no longer seated|not seated at this table/)).toBeVisible();
+
+  // The invite no longer works for Carol.
+  await carol.page.goto(link);
+  await carol.page.getByRole("button", { name: "Take a seat" }).click();
+  await expect(carol.page.getByRole("alert").filter({ hasText: "The host removed you" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Close table" }).click();
+  for (const p of [page, bob.page]) {
+    await expect(p.getByTestId("status")).toContainText("The host closed this table");
+  }
+  await expect(page.getByRole("button", { name: "Close table" })).toHaveCount(0);
+
+  await bob.context.close();
+  await carol.context.close();
+});

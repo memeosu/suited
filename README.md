@@ -47,7 +47,7 @@ flowchart LR
 | Push/fold | Heads-up preflop Nash push/call charts for stacks of 1 to 100 bb |
 | Play | Heads-up No-Limit Hold'em against a rule-based opponent, saved in a database |
 | Hand review | After a hand: your equity on each street, and what each call needed to break even |
-| Private tables | 2 to 4 friends by invite link, side pots, turn timer; in a browser or Telegram |
+| Private tables | 2 to 4 friends by invite link, side pots, turn timer, host controls; in a browser or Telegram |
 
 ## How one move works
 
@@ -82,6 +82,11 @@ deals by itself a few seconds after the last arrival.
   stacks. Unique constraints decide simultaneous requests, as in the computer game.
 - **Turn timer:** a player who does not act in 30 seconds checks if that is free, otherwise
   folds. The next request to the table applies it, so no background worker is needed.
+- **Sitting out:** a player whose page has been closed for 90 seconds, or who lets the timer
+  play two turns in a row, is not dealt in until they come back. A table everyone has left
+  stops dealing instead of running down the clock.
+- **Host:** the player who created the table can remove a player, who cannot rejoin with the
+  invite, and close the table, which ends the hand in play and deals no more.
 - **Telegram:** inside Telegram the Mini App signs the player in with the signed init data,
   which the API checks against the bot token. Invites become `t.me` links that open the
   table. Setup is in `docs/TELEGRAM.md`.

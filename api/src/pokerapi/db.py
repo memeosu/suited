@@ -112,6 +112,10 @@ class TableRow(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
+    # Set when the host closes the table: no more hands, nobody new can join.
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Players the host removed; they cannot join again.
+    banned_ids: Mapped[list[str]] = mapped_column(JSON, default=list)
 
     seats: Mapped[list[TableSeatRow]] = relationship(order_by="TableSeatRow.seat")
 
@@ -134,6 +138,10 @@ class TableSeatRow(Base):
     joined_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
+    # The player's last request to the table; long silence means they have gone.
+    last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Turns in a row the timer played for them; reset when they act or come back.
+    missed_turns: Mapped[int] = mapped_column(Integer, default=0)
 
 
 class TableHandRow(Base):

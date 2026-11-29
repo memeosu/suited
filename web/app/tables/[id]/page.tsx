@@ -13,7 +13,10 @@ import { tablesApi, type Player, type TableActionName, type TableView } from "@/
 type Move =
   | { kind: "act"; action: TableActionName; to?: number }
   | { kind: "deal" }
-  | { kind: "rebuy" };
+  | { kind: "rebuy" }
+  | { kind: "back" }
+  | { kind: "kick"; seat: number }
+  | { kind: "close" };
 
 const tableKey = (id: string) => ["table", id] as const;
 
@@ -39,6 +42,12 @@ function TableScreen({ player, id }: { player: Player; id: string }) {
           return tablesApi.deal(player, id, view.hand?.number ?? 0);
         case "rebuy":
           return tablesApi.rebuy(player, id);
+        case "back":
+          return tablesApi.back(player, id);
+        case "kick":
+          return tablesApi.kick(player, id, move.seat);
+        case "close":
+          return tablesApi.close(player, id);
         case "act":
           return tablesApi.act(player, id, {
             // The server rejects these if the table has moved on, so a double tap or a second
@@ -90,7 +99,10 @@ function TableScreen({ player, id }: { player: Player; id: string }) {
         onAction={(action, to) => move.mutate({ move: { kind: "act", action, to }, view: table.data })}
         onDeal={() => move.mutate({ move: { kind: "deal" }, view: table.data })}
         onRebuy={() => move.mutate({ move: { kind: "rebuy" }, view: table.data })}
-        onLeave={() => leave.mutate()}
+        onLeave={() => (table.data.you === null ? router.push("/tables") : leave.mutate())}
+        onBack={() => move.mutate({ move: { kind: "back" }, view: table.data })}
+        onKick={(seat) => move.mutate({ move: { kind: "kick", seat }, view: table.data })}
+        onClose={() => move.mutate({ move: { kind: "close" }, view: table.data })}
       />
     );
   }
@@ -98,7 +110,9 @@ function TableScreen({ player, id }: { player: Player; id: string }) {
     return (
       <div>
         <p className="error" role="alert">
-          {status === 404 ? "You are not seated at this table, or it no longer exists." : friendlyError(table.error)}
+          {status === 404
+            ? "You are not seated at this table. The host may have removed you, or it no longer exists."
+            : friendlyError(table.error)}
         </p>
         <div className="row mt-4">
           {status !== 404 && <button type="button" className="btn" onClick={() => void table.refetch()}>Try again</button>}

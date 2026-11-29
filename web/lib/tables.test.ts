@@ -39,9 +39,11 @@ const base: TableView = {
   starting_stack: 5000,
   turn_seconds: 30,
   you: 1,
+  host: 0,
+  closed: false,
   seats: [
-    { seat: 0, player_id: "p0", name: "Ana", stack: 4800, leaving: false },
-    { seat: 1, player_id: "p1", name: "Ben", stack: 5200, leaving: false },
+    { seat: 0, player_id: "p0", name: "Ana", stack: 4800, leaving: false, away: false },
+    { seat: 1, player_id: "p1", name: "Ben", stack: 5200, leaving: false, away: false },
     null,
     null,
   ],
@@ -203,6 +205,16 @@ describe("timing and status", () => {
     expect(tableStatus(mine, now)).toBe("Your turn. 20s left.");
     const theirs = withHand({ actor: 0, turn_deadline: "2026-01-01T00:00:20Z" });
     expect(tableStatus(theirs, now)).toBe("Waiting for Ana. 20s left.");
+  });
+
+  it("explains a closed table and players sitting out", () => {
+    const now = Date.parse("2026-01-01T00:00:00Z");
+    expect(tableStatus({ ...base, closed: true, can_deal: false }, now)).toMatch(/host closed this table/);
+    const [ana, ben] = [base.seats[0]!, base.seats[1]!];
+    const meAway: TableView = { ...base, can_deal: false, seats: [ana, { ...ben, away: true }, null, null] };
+    expect(tableStatus(meAway, now)).toMatch(/You are sitting out/);
+    const anaAway: TableView = { ...base, can_deal: false, seats: [{ ...ana, away: true }, ben, null, null] };
+    expect(tableStatus(anaAway, now)).toMatch(/who are here/);
   });
 });
 

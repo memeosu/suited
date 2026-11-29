@@ -278,6 +278,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tables/{table_id}/back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Come Back
+         * @description Stop sitting out after missed turns: be dealt into the next hand again.
+         */
+        post: operations["come_back_api_v1_tables__table_id__back_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tables/{table_id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close Table
+         * @description The host ends the game: the hand in play is finished at once and no more are dealt.
+         */
+        post: operations["close_table_api_v1_tables__table_id__close_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tables/{table_id}/hands": {
         parameters: {
             query?: never;
@@ -289,6 +329,26 @@ export interface paths {
         put?: never;
         /** Deal Hand */
         post: operations["deal_hand_api_v1_tables__table_id__hands_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tables/{table_id}/kick": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Kick Player
+         * @description The host removes a player. They cannot join again with the invite.
+         */
+        post: operations["kick_player_api_v1_tables__table_id__kick_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -517,6 +577,11 @@ export interface components {
             status: string;
             /** Version */
             version: string;
+        };
+        /** KickRequest */
+        KickRequest: {
+            /** Seat */
+            seat: number;
         };
         /** LegalView */
         LegalView: {
@@ -786,6 +851,8 @@ export interface components {
         };
         /** TableSeatView */
         TableSeatView: {
+            /** Away */
+            away: boolean;
             /** Leaving */
             leaving: boolean;
             /** Name */
@@ -818,9 +885,13 @@ export interface components {
             can_deal: boolean;
             /** Can Rebuy */
             can_rebuy: boolean;
+            /** Closed */
+            closed: boolean;
             /** Code */
             code: string;
             hand: components["schemas"]["TableHandView"] | null;
+            /** Host */
+            host: number | null;
             /** Id */
             id: string;
             /** Name */
@@ -1517,6 +1588,72 @@ export interface operations {
             };
         };
     };
+    come_back_api_v1_tables__table_id__back_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Player-Token": string;
+            };
+            path: {
+                table_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    close_table_api_v1_tables__table_id__close_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Player-Token": string;
+            };
+            path: {
+                table_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     deal_hand_api_v1_tables__table_id__hands_post: {
         parameters: {
             query?: never;
@@ -1531,6 +1668,43 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["DealRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    kick_player_api_v1_tables__table_id__kick_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Player-Token": string;
+            };
+            path: {
+                table_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KickRequest"];
             };
         };
         responses: {

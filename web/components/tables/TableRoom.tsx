@@ -23,6 +23,9 @@ interface Props {
   onDeal: () => void;
   onRebuy: () => void;
   onLeave: () => void;
+  onBack: () => void;
+  onKick: (seat: number) => void;
+  onClose: () => void;
 }
 
 const chips = (n: number) => n.toLocaleString("en-US");
@@ -37,7 +40,18 @@ function useNow(): number {
   return now;
 }
 
-export default function TableRoom({ view, pending, error, onAction, onDeal, onRebuy, onLeave }: Props) {
+export default function TableRoom({
+  view,
+  pending,
+  error,
+  onAction,
+  onDeal,
+  onRebuy,
+  onLeave,
+  onBack,
+  onKick,
+  onClose,
+}: Props) {
   const now = useNow();
   const hand = view.hand;
   const { others, you } = seatOrder(view.you, view.seats.length);
@@ -49,7 +63,18 @@ export default function TableRoom({ view, pending, error, onAction, onDeal, onRe
   const secondsLeft = hand ? secondsUntil(hand.turn_deadline, now) : null;
   const lines = describeTableResult(view);
   const nets = netResults(view);
-  const outOfChips = yourSeat !== null && yourSeat.stack === 0 && !view.can_rebuy;
+  const outOfChips = yourSeat !== null && yourSeat.stack === 0 && !view.can_rebuy && !view.closed;
+  const isHost = view.you !== null && view.host === view.you && !view.closed;
+
+  const remove = (seat: number) => {
+    const name = view.seats[seat]?.name ?? "this player";
+    const during = live && !!hand?.players[seat]?.dealt ? " They fold this hand and their seat is freed when it ends." : "";
+    if (window.confirm(`Remove ${name} from the table? They cannot rejoin with the invite.${during}`)) onKick(seat);
+  };
+  const close = () => {
+    const during = live ? " The hand in play ends now: every remaining turn is checked or folded." : "";
+    if (window.confirm(`Close the table for everyone? No more hands will be dealt.${during}`)) onClose();
+  };
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_16rem]">
@@ -73,6 +98,8 @@ export default function TableRoom({ view, pending, error, onAction, onDeal, onRe
                 seat={seat}
                 isYou={false}
                 secondsLeft={hand?.actor === seat ? secondsLeft : null}
+                onRemove={isHost && view.seats[seat] ? () => remove(seat) : undefined}
+                pending={pending}
               />
             ))}
           </div>
@@ -122,7 +149,24 @@ export default function TableRoom({ view, pending, error, onAction, onDeal, onRe
           <TableActionBar key={`${hand.number}-${hand.sequence}`} hand={hand} pending={pending} onAction={onAction} />
         ) : null}
 
+        {view.you === null && !view.closed && (
+          <p className="surface mt-5" role="status" data-testid="not-seated">
+            You are no longer seated at this table. The host may have removed you.
+          </p>
+        )}
+
+        {view.closed && (
+          <p className="surface mt-5" role="status" data-testid="closed">
+            The host closed this table. Chips stay as they are; nothing more will be dealt.
+          </p>
+        )}
+
         <div className="row mt-5">
+          {yourSeat?.away && !view.closed && (
+            <button type="button" className="btn large" disabled={pending} onClick={onBack}>
+              I&apos;m back
+            </button>
+          )}
           {view.can_deal && (
             <button type="button" className="btn large" disabled={pending} onClick={onDeal}>
               {hand ? "Deal next hand" : "Deal now"}
@@ -138,11 +182,24 @@ export default function TableRoom({ view, pending, error, onAction, onDeal, onRe
 
         {error && <p className="error" role="alert">{error}</p>}
 
-        {view.you !== null && hasEmptySeat && <InvitePanel code={view.code} />}
+        {yourSeat?.away && !view.closed && (
+          <p className="caption mt-2">
+            You are sitting out after missing turns or leaving the page. You are not dealt in until you come back.
+          </p>
+        )}
 
-        <button type="button" className="link-btn mt-6" onClick={onLeave}>
-          {live && view.you !== null ? "Leave table (after this hand)" : "Leave table"}
-        </button>
+        {view.you !== null && hasEmptySeat && !view.closed && <InvitePanel code={view.code} />}
+
+        <div className="row mt-6">
+          <button type="button" className="link-btn" onClick={onLeave}>
+            {view.closed || view.you === null ? "Back to your tables" : live && view.you !== null ? "Leave table (after this hand)" : "Leave table"}
+          </button>
+          {isHost && (
+            <button type="button" className="link-btn" disabled={pending} onClick={close}>
+              Close table
+            </button>
+          )}
+        </div>
       </div>
 
       <aside aria-labelledby="log-title">

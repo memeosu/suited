@@ -10,6 +10,14 @@ import { extractInviteCode, tablesApi, type Player } from "@/lib/tables";
 
 const tablesKey = ["tables"] as const;
 
+function joinErrorText(error: unknown): string {
+  if (error instanceof ApiError && error.status === 403) return "The host removed you from this table, so you cannot rejoin it.";
+  if (error instanceof ApiError && error.status === 409) {
+    return /closed/.test(error.message) ? "The host closed this table." : "The table is full.";
+  }
+  return friendlyError(error);
+}
+
 function JoinPreview({ player, code, onDone }: { player: Player; code: string; onDone: () => void }) {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -60,7 +68,7 @@ function JoinPreview({ player, code, onDone }: { player: Player; code: string; o
       {full && <p className="caption mt-2">This table is full.</p>}
       {join.error && (
         <p className="error" role="alert">
-          {join.error instanceof ApiError && join.error.status === 409 ? "The table is full." : friendlyError(join.error)}
+          {joinErrorText(join.error)}
         </p>
       )}
     </section>

@@ -10,10 +10,13 @@ interface Props {
   isYou: boolean;
   /** Seconds left for this seat's turn, when it is acting. */
   secondsLeft: number | null;
+  /** Shown to the host on other players' seats. */
+  onRemove?: () => void;
+  pending?: boolean;
 }
 
 /** One seat: name, chips, bet, tags and cards (face down for other players until they are shown). */
-export default function TableSeat({ view, seat, isYou, secondsLeft }: Props) {
+export default function TableSeat({ view, seat, isYou, secondsLeft, onRemove, pending }: Props) {
   const hand = view.hand;
   const seated = view.seats[seat];
   const p = hand?.players[seat] ?? null;
@@ -52,8 +55,10 @@ export default function TableSeat({ view, seat, isYou, secondsLeft }: Props) {
         {hand?.button === seat && live && <span className="tag">Dealer</span>}
         {live && p.folded && <span className="tag">Folded</span>}
         {live && p.all_in && !p.folded && <span className="tag">All-in</span>}
+        {view.host === seat && <span className="tag">Host</span>}
         {seated?.leaving && <span className="tag">Leaving</span>}
-        {!live && hand && !hand.result && <span className="tag">Next hand</span>}
+        {seated?.away && !seated.leaving && <span className="tag">Sitting out</span>}
+        {!live && hand && !hand.result && !seated?.away && <span className="tag">Next hand</span>}
         {acting && secondsLeft !== null && <span className="tag num">{secondsLeft}s</span>}
       </div>
       {live && !p.folded && (
@@ -72,6 +77,17 @@ export default function TableSeat({ view, seat, isYou, secondsLeft }: Props) {
         <span data-testid={`stack-${seat}`}>{chips(stack)}</span> chips
         {bet > 0 && <> &middot; {chips(bet)} bet</>}
       </div>
+      {onRemove && seated && !seated.leaving && (
+        <button
+          type="button"
+          className="link-btn text-sm"
+          disabled={pending}
+          onClick={onRemove}
+          aria-label={`Remove ${name} from the table`}
+        >
+          Remove
+        </button>
+      )}
     </section>
   );
 }
