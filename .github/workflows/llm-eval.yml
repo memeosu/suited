@@ -1,0 +1,73 @@
+name: Coach eval (live)
+
+# Manual only: it calls the model API and costs money. Replay needs no key (see api/evals/README.md).
+on:
+  workflow_dispatch:
+    inputs:
+      models:
+        description: "Comma list of models"
+        required: false
+        default: "deepseek-flash,deepseek-v4-pro"
+        type: string
+      thinking:
+        description: "Thinking modes to sweep: on, off or on,off"
+        required: false
+        default: "on,off"
+        type: string
+      effort:
+        description: "Effort levels when thinking is on: low, high, max or a comma list"
+        required: false
+        default: "low,high"
+        type: string
+      limit:
+        description: "Number of dataset items (0 means all 200)"
+        required: false
+        default: "0"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  live-eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install engine and API
+        run: pip install -e "./engine" -e "./api[dev]"
+
+      - name: Run the live eval
+        working-directory: api
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          EVAL_MODELS: ${{ inputs.models }}
+          EVAL_THINKING: ${{ inputs.thinking }}
+          EVAL_EFFORT: ${{ inputs.effort }}
+          EVAL_LIMIT: ${{ inputs.limit }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          if [ -z "${DEEPSEEK_API_KEY:-}" ]; then
+            echo "The DEEPSEEK_API_KEY secret is not set." >&2
+            exit 1
+          fi
+          python -m evals.run_eval \
+            --models "$EVAL_MODELS" \
+            --thinking "$EVAL_THINKING" \
+            --effort "$EVAL_EFFORT" \
+            --limit "$EVAL_LIMIT" \
+            --record "evals/runs/ci-${RUN_ID}.jsonl"
+
+      - name: Upload recordings and summaries
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: llm-eval-runs-${{ github.run_id }}
+          path: api/evals/runs/
+          if-no-files-found: warn

@@ -44,6 +44,11 @@ jobs:
         env:
           # A throwaway database that exists only for this job.
           TEST_DATABASE_URL: postgresql://poker:poker@localhost:5432/poker
+      - name: Test the coach eval harness
+        run: pytest api/evals/tests
+      - name: Replay the recorded coach eval and check its gates (no model calls)
+        working-directory: api
+        run: python -m evals.run_eval --replay evals/data/fixture_run.jsonl --check
       - name: Check the exported API contract is current
         run: python api/scripts/export_openapi.py && git diff --exit-code web/openapi.json
 

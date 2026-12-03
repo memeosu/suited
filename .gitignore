@@ -12,3 +12,5 @@ dist/
 # Playwright output
 test-results/
 playwright-report/
+# Coach eval recordings (published runs are copied to api/evals/results/)
+api/evals/runs/

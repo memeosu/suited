@@ -1,6 +1,6 @@
 /** Client for the play-money game endpoints. */
 import { z } from "zod";
-import { ApiError, request } from "./api";
+import { ApiError, friendlyError, request } from "./api";
 import type { components } from "./api-schema.gen";
 
 type Schemas = components["schemas"];
@@ -10,6 +10,8 @@ export type ActionName = Schemas["ActionRequest"]["action"];
 export type StyleName = Schemas["NewGameRequest"]["style"];
 export type HandReview = Schemas["HandReview"];
 export type ReviewDecision = Schemas["ReviewDecision"];
+export type CoachResponse = Schemas["CoachResponse"];
+export type CoachTurn = Schemas["CoachTurn"];
 
 /** You are always seat 0; the computer is seat 1. */
 export const YOU = 0;
@@ -90,6 +92,24 @@ export const handReviewSchema = z.object({
 const reviewMatchesContract: MutuallyAssignable<z.infer<typeof handReviewSchema>, HandReview> = true;
 void reviewMatchesContract;
 
+export const coachResponseSchema = z.object({
+  hand_number: int,
+  answer: z.string(),
+  refused: z.boolean(),
+  model: z.string(),
+  tool_calls: z.array(
+    z.object({
+      name: z.string(),
+      input: z.record(z.string(), z.unknown()),
+      output: z.record(z.string(), z.unknown()),
+      is_error: z.boolean(),
+    }),
+  ),
+  unverified_numbers: z.array(z.string()),
+});
+const coachMatchesContract: MutuallyAssignable<z.infer<typeof coachResponseSchema>, CoachResponse> = true;
+void coachMatchesContract;
+
 export function parseResponse<T>(schema: z.ZodType<T>, data: unknown): T {
   const result = schema.safeParse(data);
   if (!result.success) {
@@ -128,6 +148,12 @@ export const gameApi = {
     const path = `/games/${encodeURIComponent(s.id)}/hands/${handNumber}/review`;
     const data = await request<unknown>(path, { headers: auth(s) });
     return parseResponse(handReviewSchema, data);
+  },
+  async coach(s: Session, handNumber: number, question: string, history: CoachTurn[]) {
+    const path = `/games/${encodeURIComponent(s.id)}/hands/${handNumber}/coach`;
+    const body = { question, history: coachHistory(history) } satisfies Schemas["CoachRequest"];
+    const data = await request<unknown>(path, { method: "POST", headers: auth(s), body: JSON.stringify(body) });
+    return parseResponse(coachResponseSchema, data);
   },
   async nextHand(s: Session, handNumber: number) {
     const data = await request<unknown>(`/games/${encodeURIComponent(s.id)}/hands`, {
@@ -243,4 +269,52 @@ export function describeDecision(d: ReviewDecision): { did: string; price: strin
   if (d.price === null || d.verdict === null) return { did, price: null };
   const calling = d.action === "raise" ? "Just calling" : "Calling";
   return { did, price: `${calling} needed ${percent(d.price)} to break even. ${VERDICTS[d.verdict]}` };
+}
+
+// ---- hand coach ----
+
+/** The server takes at most this many earlier turns, each at most this many characters. */
+const COACH_MAX_TURNS = 10;
+const COACH_MAX_CHARS = 4000;
+
+/** The latest turns the server will accept, with each one clamped to its length limit. */
+export function coachHistory(turns: CoachTurn[]): CoachTurn[] {
+  return turns.slice(-COACH_MAX_TURNS).map((t) => ({ role: t.role, content: t.content.slice(0, COACH_MAX_CHARS) }));
+}
+
+/** Plain name for an engine tool the coach called. Unknown names are shown as they are. */
+export function coachToolLabel(name: string): string {
+  switch (name) {
+    case "review_hand":
+      return "Hand review";
+    case "equity":
+      return "Equity";
+    case "parse_range":
+      return "Range size";
+    case "pushfold_chart":
+      return "Push/fold chart";
+    default:
+      return name;
+  }
+}
+
+/** Wording for a failed coach request. Other failures use the general message. */
+export function coachErrorMessage(e: unknown): string {
+  if (e instanceof ApiError) {
+    switch (e.status) {
+      case 404:
+        return "The coach could not find this hand. Reload the page and try again.";
+      case 409:
+        return "The coach can only answer once this hand is over.";
+      case 422:
+        return "That question could not be sent. Shorten it and try again.";
+      case 429:
+        return "That's a lot of questions at once. Wait a few seconds and ask again.";
+      case 502:
+        return "The coach couldn't answer just now. Try again in a moment.";
+      case 503:
+        return "The coach is not switched on for this site.";
+    }
+  }
+  return friendlyError(e);
 }

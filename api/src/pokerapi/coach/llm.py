@@ -1,0 +1,174 @@
+"""A provider-neutral chat model: one ``complete`` call in, one ``ChatResponse`` out.
+
+The coach talks to any OpenAI-compatible chat completions API. The default is DeepSeek. The
+rest of the coach only sees these dataclasses, so tests can use a scripted client and the
+evals can reuse the same adapter.
+
+Thinking mode is on by default for the DeepSeek models. Their replies then carry a
+``reasoning_content`` field, and the API rejects a request with tools unless every earlier
+assistant message is sent back with that field. So it is kept in ``assistant_message``. It is
+never shown to the user and never checked for numbers.
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from typing import Any, Protocol
+
+import openai
+
+DEEPSEEK_BASE_URL = "https://api.deepseek.com"
+
+
+@dataclass
+class ToolCallRequest:
+    id: str
+    name: str
+    arguments: dict | None  # None when the model's arguments are not a JSON object
+    raw_arguments: str
+
+
+@dataclass
+class ChatResponse:
+    text: str  # assistant text, "" if none
+    tool_calls: list[ToolCallRequest]
+    finish_reason: str  # "stop" | "tool_calls" | "length" | "content_filter" | other
+    # The message to append to the history, in OpenAI format. It carries reasoning_content
+    # when the model returned one, because the API needs it back on later requests.
+    assistant_message: dict[str, Any]
+    input_tokens: int
+    output_tokens: int
+    model: str
+    cache_hit_tokens: int = 0
+    reasoning: str = ""  # for recording only: never shown to the user, never grounded
+
+
+class ChatClient(Protocol):
+    def complete(
+        self,
+        *,
+        model: str,
+        messages: list[dict[str, Any]],
+        tools: list[dict[str, Any]],
+        max_tokens: int,
+        response_format: dict[str, Any] | None = None,
+        thinking: bool = True,
+        effort: str | None = None,
+    ) -> ChatResponse: ...
+
+
+def parse_arguments(raw: str) -> dict | None:
+    """The tool arguments as a dict. Empty means none; anything that is not an object is None."""
+    if not raw.strip():
+        return {}
+    try:
+        value = json.loads(raw)
+    except json.JSONDecodeError:
+        return None
+    return value if isinstance(value, dict) else None
+
+
+def _extra(obj: Any, name: str) -> Any:
+    """An attribute the SDK keeps as an extra field (DeepSeek adds some), or None."""
+    value = getattr(obj, name, None)
+    if value is None:
+        value = (getattr(obj, "model_extra", None) or {}).get(name)
+    return value
+
+
+def _count(usage: Any, name: str) -> int:
+    return int(_extra(usage, name) or 0) if usage is not None else 0
+
+
+def parse_response(resp: Any, requested_model: str) -> ChatResponse:
+    """Convert an OpenAI-style chat completion into a ``ChatResponse``."""
+    if not resp.choices:
+        # An empty reply ends the turn with no text rather than failing the request.
+        return ChatResponse(
+            text="",
+            tool_calls=[],
+            finish_reason="stop",
+            assistant_message={"role": "assistant", "content": ""},
+            input_tokens=_count(getattr(resp, "usage", None), "prompt_tokens"),
+            output_tokens=_count(getattr(resp, "usage", None), "completion_tokens"),
+            model=getattr(resp, "model", None) or requested_model,
+        )
+    choice = resp.choices[0]
+    msg = choice.message
+    text = msg.content or ""
+    calls = [
+        ToolCallRequest(
+            id=raw.id,
+            name=raw.function.name,
+            arguments=parse_arguments(raw.function.arguments or ""),
+            raw_arguments=raw.function.arguments or "",
+        )
+        for raw in (msg.tool_calls or [])
+    ]
+    reasoning = _extra(msg, "reasoning_content") or ""
+
+    message: dict[str, Any] = {"role": "assistant", "content": text}
+    if calls:
+        message["tool_calls"] = [
+            {
+                "id": c.id,
+                "type": "function",
+                "function": {"name": c.name, "arguments": c.raw_arguments},
+            }
+            for c in calls
+        ]
+    if reasoning:
+        message["reasoning_content"] = reasoning
+
+    usage = getattr(resp, "usage", None)
+    return ChatResponse(
+        text=text,
+        tool_calls=calls,
+        finish_reason=choice.finish_reason or "stop",
+        assistant_message=message,
+        input_tokens=_count(usage, "prompt_tokens"),
+        output_tokens=_count(usage, "completion_tokens"),
+        model=getattr(resp, "model", None) or requested_model,
+        cache_hit_tokens=_count(usage, "prompt_cache_hit_tokens"),
+        reasoning=reasoning,
+    )
+
+
+class OpenAICompatClient:
+    """Any OpenAI-compatible chat completions API. Default: DeepSeek."""
+
+    def __init__(
+        self, *, api_key: str, base_url: str = DEEPSEEK_BASE_URL, timeout: float = 60.0
+    ) -> None:
+        self._client = openai.OpenAI(
+            api_key=api_key, base_url=base_url, timeout=timeout, max_retries=2
+        )
+
+    def complete(
+        self,
+        *,
+        model: str,
+        messages: list[dict[str, Any]],
+        tools: list[dict[str, Any]],
+        max_tokens: int,
+        response_format: dict[str, Any] | None = None,
+        thinking: bool = True,
+        effort: str | None = None,
+    ) -> ChatResponse:
+        kwargs: dict[str, Any] = {
+            "model": model,
+            "messages": messages,
+            "max_tokens": max_tokens,
+            "extra_body": {"thinking": {"type": "enabled" if thinking else "disabled"}},
+        }
+        # Effort only applies while thinking is on; DeepSeek ignores it otherwise.
+        if thinking and effort:
+            kwargs["reasoning_effort"] = effort
+        if tools:
+            kwargs["tools"] = tools
+            kwargs["tool_choice"] = "auto"
+        if response_format is not None:
+            kwargs["response_format"] = response_format
+        resp = self._client.chat.completions.create(**kwargs)
+        return parse_response(resp, model)

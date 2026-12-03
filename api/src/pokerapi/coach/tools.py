@@ -1,0 +1,230 @@
+"""The four tools the coach may call. Each runs real engine code on the bound hand.
+
+Tools return JSON-friendly dicts. Bad input never raises: it comes back as ``{"error": ...}``
+with ``is_error`` set, so the model can correct itself and try again.
+"""
+
+from __future__ import annotations
+
+import functools
+import logging
+from typing import Any
+
+from pokerengine.equity import equity
+from pokerengine.ranges import HAND_CLASSES, class_index, hand_class, parse_range, range_percent
+from pokerengine.review import review_hand
+from pokerengine.solver.pushfold import solve_pushfold
+
+from .context import HandContext
+
+log = logging.getLogger("pokerapi.coach")
+
+EQUITY_ITERATIONS = 20_000
+MIN_STACK_BB = 1.0
+MAX_STACK_BB = 50.0
+MAX_RANGE_TEXT = 500
+
+
+def _function(name: str, description: str, properties: dict, required: list[str]) -> dict:
+    return {
+        "type": "function",
+        "function": {
+            "name": name,
+            "description": description,
+            "parameters": {
+                "type": "object",
+                "properties": properties,
+                "required": required,
+                "additionalProperties": False,
+            },
+        },
+    }
+
+
+TOOL_SPECS: list[dict[str, Any]] = [
+    _function(
+        "review_hand",
+        "Review the finished hand from the person's side: their equity at each street against "
+        "any two cards and against a strong starting range, and whether each call was above, "
+        "below or close to its price. Takes no arguments.",
+        {},
+        [],
+    ),
+    _function(
+        "equity",
+        "Equity of 2 to 4 players, each a hand or a range, on an optional board. Exact when the "
+        "enumeration is small, otherwise a seeded simulation. Returns equity from 0 to 1 per "
+        "player and the method used.",
+        {
+            "players": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "2 to 4 entries. Each is a hand such as 'AsKd' or a range such "
+                "as 'TT+, AKs'.",
+            },
+            "board": {
+                "type": "string",
+                "description": "'' before the flop, or 3 to 5 cards such as 'Td7c2h'.",
+            },
+        },
+        ["players", "board"],
+    ),
+    _function(
+        "parse_range",
+        "Size and contents of a range: the number of starting-hand combos, the percent of all "
+        "1326 combos, and the hand classes it contains.",
+        {"range": {"type": "string", "description": "A range such as 'TT+, AKs, A5o'."}},
+        ["range"],
+    ),
+    _function(
+        "pushfold_chart",
+        "Heads-up push/fold Nash equilibrium at an effective stack. push_frequency is how often "
+        "the small blind shoves; call_frequency is how often the big blind calls that shove. "
+        "With a hand class, returns that class's frequencies. With '', returns the percent of "
+        "hands pushed and called and the classes at 50% or more.",
+        {
+            "stack_bb": {
+                "type": "number",
+                "description": "Effective stack in big blinds, from 1 to 50.",
+            },
+            "hand": {
+                "type": "string",
+                "description": "A hand class such as 'K9o' or 'AA', or '' for the summary.",
+            },
+        },
+        ["stack_bb", "hand"],
+    ),
+]
+
+_SCHEMAS: dict[str, dict[str, Any]] = {
+    spec["function"]["name"]: spec["function"]["parameters"] for spec in TOOL_SPECS
+}
+
+
+class ToolInputError(ValueError):
+    """The arguments do not match the tool's schema or limits."""
+
+
+def _check_arguments(schema: dict[str, Any], args: dict[str, Any]) -> None:
+    props = schema["properties"]
+    missing = [k for k in schema["required"] if k not in args]
+    if missing:
+        raise ToolInputError(f"missing argument(s): {', '.join(missing)}")
+    extra = sorted(set(args) - set(props))
+    if extra:
+        raise ToolInputError(f"unexpected argument(s): {', '.join(extra)}")
+    for key, value in args.items():
+        kind = props[key]["type"]
+        if kind == "string":
+            ok = isinstance(value, str)
+        elif kind == "number":
+            ok = isinstance(value, int | float) and not isinstance(value, bool)
+        elif kind == "array":
+            ok = isinstance(value, list) and all(isinstance(v, str) for v in value)
+        else:  # pragma: no cover - the schemas above only use these three kinds
+            ok = False
+        if not ok:
+            wanted = {"string": "a string", "number": "a number", "array": "a list of strings"}
+            wanted = wanted[kind]
+            raise ToolInputError(f"{key} must be {wanted}")
+
+
+@functools.lru_cache(maxsize=32)
+def _solve_pushfold(stack_bb: float) -> dict[str, Any]:
+    # Cached per stack: the solve takes a moment and the answer never changes.
+    return solve_pushfold(stack_bb).as_dict()
+
+
+class Toolbox:
+    """The tools bound to one hand. Results are cached per hand where they are expensive."""
+
+    def __init__(self, ctx: HandContext) -> None:
+        self._ctx = ctx
+        self._review: dict[str, Any] | None = None
+        self._handlers = {
+            "review_hand": self._review_hand,
+            "equity": self._equity,
+            "parse_range": self._parse_range,
+            "pushfold_chart": self._pushfold_chart,
+        }
+
+    def run(self, name: str, args: Any) -> tuple[dict[str, Any], bool]:
+        """(output, is_error) for one tool call. Never raises."""
+        schema = _SCHEMAS.get(name)
+        if schema is None:
+            return {"error": f"unknown tool {name!r}"}, True
+        if not isinstance(args, dict):
+            return {"error": "arguments must be a JSON object"}, True
+        try:
+            _check_arguments(schema, args)
+            return self._handlers[name](args), False
+        except ValueError as exc:  # ToolInputError, CardError and RangeError are ValueErrors
+            return {"error": str(exc)}, True
+        except Exception:
+            log.exception("coach tool %s failed", name)
+            return {"error": "the tool failed on these inputs"}, True
+
+    def _review_hand(self, args: dict[str, Any]) -> dict[str, Any]:
+        if self._review is None:
+            self._review = review_hand(self._ctx.final_view, self._ctx.decision_views)
+        return self._review
+
+    def _equity(self, args: dict[str, Any]) -> dict[str, Any]:
+        players = args["players"]
+        if not 2 <= len(players) <= 4:
+            raise ToolInputError("players needs 2 to 4 entries")
+        if any(len(p) > MAX_RANGE_TEXT for p in players):
+            raise ToolInputError(f"each player entry must be {MAX_RANGE_TEXT} characters or fewer")
+        res = equity(
+            players,
+            board=args["board"],
+            method="auto",
+            iterations=EQUITY_ITERATIONS,
+            seed=0,
+        ).as_dict()
+        return {
+            "players": res["players"],
+            "board": "".join(res["board"]),
+            "equity": res["equity"],
+            "win": res["win"],
+            "tie": res["tie"],
+            "stderr": res["stderr"],
+            "method": res["method"],
+            "samples": res["samples"],
+        }
+
+    def _parse_range(self, args: dict[str, Any]) -> dict[str, Any]:
+        text = args["range"]
+        if len(text) > MAX_RANGE_TEXT:
+            raise ToolInputError(f"range must be {MAX_RANGE_TEXT} characters or fewer")
+        combos = parse_range(text)
+        present = {hand_class(a, b) for a, b in combos}
+        return {
+            "combos": len(combos),
+            "percent": round(range_percent(combos), 2),
+            "classes": [c for c in HAND_CLASSES if c in present],
+        }
+
+    def _pushfold_chart(self, args: dict[str, Any]) -> dict[str, Any]:
+        stack = float(args["stack_bb"])
+        if not MIN_STACK_BB <= stack <= MAX_STACK_BB:
+            raise ToolInputError(
+                f"stack_bb must be from {MIN_STACK_BB:g} to {MAX_STACK_BB:g}, got {stack:g}"
+            )
+        solved = _solve_pushfold(stack)
+        hand = args["hand"].strip()
+        if hand:
+            label = HAND_CLASSES[class_index(hand)]  # RangeError for anything but a class
+            return {
+                "stack_bb": stack,
+                "hand": label,
+                "push_frequency": solved["push"][label],
+                "call_frequency": solved["call"][label],
+            }
+        return {
+            "stack_bb": stack,
+            "push_percent": round(solved["push_percent"], 2),
+            "call_percent": round(solved["call_percent"], 2),
+            "push_classes": [c for c in HAND_CLASSES if solved["push"][c] >= 0.5],
+            "call_classes": [c for c in HAND_CLASSES if solved["call"][c] >= 0.5],
+        }

@@ -46,6 +46,128 @@
         "title": "ActionRequest",
         "type": "object"
       },
+      "CoachRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/CoachTurn"
+            },
+            "maxItems": 10,
+            "title": "History",
+            "type": "array"
+          },
+          "question": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question"
+        ],
+        "title": "CoachRequest",
+        "type": "object"
+      },
+      "CoachResponse": {
+        "properties": {
+          "answer": {
+            "title": "Answer",
+            "type": "string"
+          },
+          "hand_number": {
+            "title": "Hand Number",
+            "type": "integer"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "refused": {
+            "title": "Refused",
+            "type": "boolean"
+          },
+          "tool_calls": {
+            "items": {
+              "$ref": "#/components/schemas/CoachToolCall"
+            },
+            "title": "Tool Calls",
+            "type": "array"
+          },
+          "unverified_numbers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unverified Numbers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "hand_number",
+          "answer",
+          "refused",
+          "model",
+          "tool_calls",
+          "unverified_numbers"
+        ],
+        "title": "CoachResponse",
+        "type": "object"
+      },
+      "CoachToolCall": {
+        "properties": {
+          "input": {
+            "additionalProperties": true,
+            "title": "Input",
+            "type": "object"
+          },
+          "is_error": {
+            "title": "Is Error",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "output": {
+            "additionalProperties": true,
+            "title": "Output",
+            "type": "object"
+          }
+        },
+        "required": [
+          "name",
+          "input",
+          "output",
+          "is_error"
+        ],
+        "title": "CoachToolCall",
+        "type": "object"
+      },
+      "CoachTurn": {
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "maxLength": 4000,
+            "title": "Content",
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "user",
+              "assistant"
+            ],
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "content"
+        ],
+        "title": "CoachTurn",
+        "type": "object"
+      },
       "CurvePoint": {
         "properties": {
           "exploitability": {
@@ -1995,6 +2117,93 @@
         "summary": "Next Hand",
         "tags": [
           "games"
+        ]
+      }
+    },
+    "/api/v1/games/{game_id}/hands/{number}/coach": {
+      "post": {
+        "operationId": "post_coach_api_v1_games__game_id__hands__number__coach_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "title": "Game Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "number",
+            "required": true,
+            "schema": {
+              "title": "Number",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Player-Token",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "X-Player-Token",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoachRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "game or hand not found, or the token is wrong"
+          },
+          "409": {
+            "description": "the hand is still being played"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "too many coach questions from this address; see Retry-After"
+          },
+          "502": {
+            "description": "the model service failed"
+          },
+          "503": {
+            "description": "the coach has no model key configured"
+          }
+        },
+        "summary": "Ask the hand coach about a finished hand",
+        "tags": [
+          "coach"
         ]
       }
     },

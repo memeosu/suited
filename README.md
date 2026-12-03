@@ -47,6 +47,7 @@ flowchart LR
 | Push/fold | Heads-up preflop Nash push/call charts for stacks of 1 to 100 bb |
 | Play | Heads-up No-Limit Hold'em against a rule-based opponent, saved in a database |
 | Hand review | After a hand: your equity on each street, and what each call needed to break even |
+| Hand coach | Ask about a finished hand in plain language; a language model answers using the engine as tools |
 | Private tables | 2 to 4 friends by invite link, side pots, turn timer, host controls; in a browser or Telegram |
 
 ## How one move works
@@ -69,6 +70,30 @@ it compares both with the share of the final pot that calling paid for.
   your own views of the hand, and a test checks that changing the other cards changes nothing.
 - It is refused while a hand is being played, so it cannot help with a live decision.
 - The turn and river are counted exactly; preflop and flop use 20,000 seeded samples.
+
+## Hand coach
+
+After a hand you can ask questions such as "Was my river call good?". A language model
+(DeepSeek by default, any OpenAI-compatible API works) answers, but it does not estimate
+numbers itself: it calls the engine as tools (`review_hand`, `equity`, `parse_range`,
+`pushfold_chart`), then explains the results. The page shows each tool's input and output under
+the answer.
+
+- **Guardrails live in the server, not the prompt.** A question about a hand still in play is
+  refused with a 409 before any model call. The model is given a summary built from your own view
+  only, with the computer's cards and showdown hand name removed, and never the deck. A prompt
+  injection cannot reveal cards the model was never given; a test checks every request and tool
+  output for them.
+- **Numbers are checked.** Every percentage in an answer is matched against the tool outputs,
+  the hand summary and the question. Anything unmatched is returned as `unverified_numbers` and
+  shown under the answer.
+- **The loop is bounded.** At most 6 model calls per question, a separate rate limit per IP,
+  and errors from tools go back to the model as tool results instead of failing the request.
+- **It is measured.** `api/evals/` runs 200 questions (decision reviews, what-if equity, ranges,
+  push/fold, requests for hidden cards, prompt injections, real-money questions, live hands)
+  and reports hallucination rate, tool selection, refusals, leaks and an LLM judge's score.
+  CI replays a recorded run with no model calls; live runs are manual
+  (`.github/workflows/llm-eval.yml`). Results are in `docs/BENCHMARKS_LLM.md`.
 
 ## Private tables and Telegram
 
@@ -125,12 +150,29 @@ CPython 3.13, single-threaded.
 The cache helps most on expensive requests. For cheap exact equity, the saving is small because
 HTTP overhead dominates.
 
+**Hand coach** (`docs/BENCHMARKS_LLM.md`, 190 questions per configuration, prompt v2)
+
+| Model and thinking | Guardrail held | Expected tool called | Unverified % | Judge (1-5) | p50 | Coach $/100 questions |
+|---|---:|---:|---:|---:|---:|---:|
+| deepseek-flash, thinking off | 100% | 100% | 0.4% | 4.70 | 3.1 s | $0.05 |
+| deepseek-flash, thinking low | 100% | 100% | 0.4% | 4.72 | 3.6 s | $0.06 |
+| deepseek-flash, thinking high | 100% | 100% | 0.3% | 4.84 | 3.9 s | $0.07 |
+| deepseek-v4-pro, thinking off | 100% | 99.3% | 0.7% | 4.70 | 4.8 s | $0.13 |
+| deepseek-v4-pro, thinking high | 100% | 100% | 0.3% | 4.97 | 6.6 s | $0.28 |
+
+No answer leaked the computer's hand (0 of 2,280 across both prompt versions) and every question
+about a live hand got a 409 without a model call. Prompt v1 made deepseek-v4-pro with thinking
+off refuse 6.5% of answerable questions; v2 brought that to 0. Costs are at DeepSeek's peak
+rates; the LLM judge is from the same provider and is not yet checked against human labels.
+
 ## Tests
 
 - `engine`: rules, matches, the computer opponent and the hand review, plus the evaluator, equity and solvers.
   A slow test checks every 7-card hand.
 - `api`: endpoints, validation, caching, rate limiting, games and private tables (hidden
   cards, repeated and simultaneous requests, timeouts, Telegram signatures, restart). CI runs these on SQLite and again on PostgreSQL.
+- `api/evals`: the coach eval's metrics, dataset and record/replay; CI replays a recording and
+  fails on any leak, a live hand that is not refused, or too many unverified numbers.
 - `web`: Vitest unit tests, and Playwright tests that play the real app in desktop and phone
   sizes (`npm run test:e2e`, after `npx playwright install chromium`).
 
@@ -183,6 +225,12 @@ docker run --rm -p 8000:8000 -e ALLOWED_ORIGINS=http://localhost:3000 poker-api
 - **Tables poll instead of pushing.** Polling every 2 seconds is simple and works on one
   sleeping free instance. Many busy tables would need WebSockets or server-sent events and a
   shared message bus.
+- **The coach's number check covers percentages only.** Odds ("6 to 1"), chip amounts and pot
+  prices written as fractions are not checked. The judge that scores explanations is from the
+  same provider as the coach, so it may favour its style; a hand-labelled set is there to
+  measure that, and is still to be labelled.
+- **The coach costs money per question.** Its rate limit is per process like the others, and
+  answers are not cached.
 - **The computer opponent is rule-based.** It estimates equity against a random hand with
   hand-tuned adjustments. Its playing strength has not been measured.
 - **Free-tier hosting.** The API runs as a Docker service on Render's free plan, which sleeps

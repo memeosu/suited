@@ -89,6 +89,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/games/{game_id}/hands/{number}/coach": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask the hand coach about a finished hand */
+        post: operations["post_coach_api_v1_games__game_id__hands__number__coach_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/games/{game_id}/hands/{number}/review": {
         parameters: {
             query?: never;
@@ -423,6 +440,53 @@ export interface components {
             sequence: number;
             /** To */
             to?: number | null;
+        };
+        /** CoachRequest */
+        CoachRequest: {
+            /** History */
+            history?: components["schemas"]["CoachTurn"][];
+            /** Question */
+            question: string;
+        };
+        /** CoachResponse */
+        CoachResponse: {
+            /** Answer */
+            answer: string;
+            /** Hand Number */
+            hand_number: number;
+            /** Model */
+            model: string;
+            /** Refused */
+            refused: boolean;
+            /** Tool Calls */
+            tool_calls: components["schemas"]["CoachToolCall"][];
+            /** Unverified Numbers */
+            unverified_numbers: string[];
+        };
+        /** CoachToolCall */
+        CoachToolCall: {
+            /** Input */
+            input: {
+                [key: string]: unknown;
+            };
+            /** Is Error */
+            is_error: boolean;
+            /** Name */
+            name: string;
+            /** Output */
+            output: {
+                [key: string]: unknown;
+            };
+        };
+        /** CoachTurn */
+        CoachTurn: {
+            /** Content */
+            content: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "user" | "assistant";
         };
         /** CurvePoint */
         CurvePoint: {
@@ -1153,6 +1217,79 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    post_coach_api_v1_games__game_id__hands__number__coach_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Player-Token": string;
+            };
+            path: {
+                game_id: string;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoachRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachResponse"];
+                };
+            };
+            /** @description game or hand not found, or the token is wrong */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description the hand is still being played */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description too many coach questions from this address; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description the model service failed */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description the coach has no model key configured */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

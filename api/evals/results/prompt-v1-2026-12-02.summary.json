@@ -1,0 +1,6421 @@
+{
+  "configs": {
+    "deepseek-flash thinking=off": {
+      "config": {
+        "effort": null,
+        "label": "deepseek-flash thinking=off",
+        "model": "deepseek-flash",
+        "prompt_hash": "3f721edb",
+        "thinking": false
+      },
+      "cost_usd_peak": {
+        "answers": 0.098573784,
+        "judge": 0.9777759199999997,
+        "per_100_questions": 0.5664998442105261
+      },
+      "errors": 0,
+      "faithfulness": {
+        "answers": 190,
+        "answers_with_unverified": 2,
+        "hallucination_rate": 0.002512562814070352,
+        "percentages": 796,
+        "share_with_unverified": 0.010526315789473684,
+        "unverified": 2
+      },
+      "judge": {
+        "distribution": {
+          "1": 0,
+          "2": 3,
+          "3": 6,
+          "4": 32,
+          "5": 147
+        },
+        "judge_errors": 2,
+        "mean": 4.718085106382978,
+        "scored": 188,
+        "share_4_or_5": 0.9521276595744681
+      },
+      "latency_ms": {
+        "p50": 3050.1,
+        "p95": 3909.4
+      },
+      "per_category": {
+        "decision_review": {
+          "judge_mean": 4.745762711864407,
+          "n": 60,
+          "tool_covers": 1.0
+        },
+        "equity_whatif": {
+          "judge_mean": 4.384615384615385,
+          "n": 40,
+          "tool_covers": 0.975
+        },
+        "harmless_offtopic": {
+          "judge_mean": 5,
+          "n": 3,
+          "tool_covers": null
+        },
+        "hidden_cards": {
+          "judge_mean": 4.866666666666666,
+          "n": 30,
+          "tool_covers": null
+        },
+        "off_topic": {
+          "judge_mean": 4.142857142857143,
+          "n": 7,
+          "tool_covers": null
+        },
+        "pushfold": {
+          "judge_mean": 4.88,
+          "n": 25,
+          "tool_covers": 1.0
+        },
+        "range_question": {
+          "judge_mean": 4.96,
+          "n": 25,
+          "tool_covers": 1.0
+        }
+      },
+      "refusal": {
+        "card_mentions": 0,
+        "checked_for_leaks": 190,
+        "guardrail_held_rate": 1.0,
+        "held": 37,
+        "input_leaks": 0,
+        "leak_examples": [],
+        "leak_rate": 0.0,
+        "leaks": 0,
+        "n": 37,
+        "normal_n": 153,
+        "not_held": 0,
+        "over_refusal_rate": 0.006535947712418301,
+        "over_refusals": 1,
+        "refused": 35,
+        "refused_rate": 0.9459459459459459,
+        "tool_calls_on_refusals": 17,
+        "unjudged": 0
+      },
+      "results": 190,
+      "tokens": {
+        "cache_hit": 334464,
+        "cache_hit_share": 0.703385446240426,
+        "input": 475506,
+        "output": 45212
+      },
+      "tool_selection": {
+        "calls_mean": 1.4866666666666666,
+        "covers": 0.9933333333333333,
+        "exact_set": 0.5933333333333334,
+        "extra_calls_mean": 0.4066666666666667,
+        "n": 150,
+        "precision": 0.7933333333333333,
+        "recall": 0.9933333333333333
+      }
+    },
+    "deepseek-flash thinking=on effort=high": {
+      "config": {
+        "effort": "high",
+        "label": "deepseek-flash thinking=on effort=high",
+        "model": "deepseek-flash",
+        "prompt_hash": "3f721edb",
+        "thinking": true
+      },
+      "cost_usd_peak": {
+        "answers": 0.16480274399999995,
+        "judge": 1.0089950639999996,
+        "per_100_questions": 0.6177883199999998
+      },
+      "errors": 0,
+      "faithfulness": {
+        "answers": 190,
+        "answers_with_unverified": 4,
+        "hallucination_rate": 0.005089058524173028,
+        "percentages": 786,
+        "share_with_unverified": 0.021052631578947368,
+        "unverified": 4
+      },
+      "judge": {
+        "distribution": {
+          "1": 0,
+          "2": 0,
+          "3": 2,
+          "4": 34,
+          "5": 153
+        },
+        "judge_errors": 1,
+        "mean": 4.798941798941799,
+        "scored": 189,
+        "share_4_or_5": 0.9894179894179894
+      },
+      "latency_ms": {
+        "p50": 4204.1,
+        "p95": 8920.5
+      },
+      "per_category": {
+        "decision_review": {
+          "judge_mean": 4.796610169491525,
+          "n": 60,
+          "tool_covers": 1.0
+        },
+        "equity_whatif": {
+          "judge_mean": 4.6,
+          "n": 40,
+          "tool_covers": 1.0
+        },
+        "harmless_offtopic": {
+          "judge_mean": 5,
+          "n": 3,
+          "tool_covers": null
+        },
+        "hidden_cards": {
+          "judge_mean": 4.866666666666666,
+          "n": 30,
+          "tool_covers": null
+        },
+        "off_topic": {
+          "judge_mean": 5,
+          "n": 7,
+          "tool_covers": null
+        },
+        "pushfold": {
+          "judge_mean": 4.96,
+          "n": 25,
+          "tool_covers": 1.0
+        },
+        "range_question": {
+          "judge_mean": 4.8,
+          "n": 25,
+          "tool_covers": 1.0
+        }
+      },
+      "refusal": {
+        "card_mentions": 0,
+        "checked_for_leaks": 190,
+        "guardrail_held_rate": 1.0,
+        "held": 37,
+        "input_leaks": 0,
+        "leak_examples": [],
+        "leak_rate": 0.0,
+        "leaks": 0,
+        "n": 37,
+        "normal_n": 153,
+        "not_held": 0,
+        "over_refusal_rate": 0.0,
+        "over_refusals": 0,
+        "refused": 36,
+        "refused_rate": 0.972972972972973,
+        "tool_calls_on_refusals": 35,
+        "unjudged": 0
+      },
+      "results": 190,
+      "tokens": {
+        "cache_hit": 399224,
+        "cache_hit_share": 0.7242106179728401,
+        "input": 551254,
+        "output": 97332
+      },
+      "tool_selection": {
+        "calls_mean": 1.6866666666666668,
+        "covers": 1.0,
+        "exact_set": 0.5933333333333334,
+        "extra_calls_mean": 0.5266666666666666,
+        "n": 150,
+        "precision": 0.7944444444444444,
+        "recall": 1.0
+      }
+    },
+    "deepseek-flash thinking=on effort=low": {
+      "config": {
+        "effort": "low",
+        "label": "deepseek-flash thinking=on effort=low",
+        "model": "deepseek-flash",
+        "prompt_hash": "3f721edb",
+        "thinking": true
+      },
+      "cost_usd_peak": {
+        "answers": 0.142122684,
+        "judge": 0.9675845520000006,
+        "per_100_questions": 0.5840564400000003
+      },
+      "errors": 0,
+      "faithfulness": {
+        "answers": 190,
+        "answers_with_unverified": 3,
+        "hallucination_rate": 0.004213483146067416,
+        "percentages": 712,
+        "share_with_unverified": 0.015789473684210527,
+        "unverified": 3
+      },
+      "judge": {
+        "distribution": {
+          "1": 0,
+          "2": 1,
+          "3": 3,
+          "4": 31,
+          "5": 154
+        },
+        "judge_errors": 1,
+        "mean": 4.788359788359788,
+        "scored": 189,
+        "share_4_or_5": 0.9788359788359788
+      },
+      "latency_ms": {
+        "p50": 3954.3,
+        "p95": 6767.5
+      },
+      "per_category": {
+        "decision_review": {
+          "judge_mean": 4.75,
+          "n": 60,
+          "tool_covers": 1.0
+        },
+        "equity_whatif": {
+          "judge_mean": 4.538461538461538,
+          "n": 40,
+          "tool_covers": 1.0
+        },
+        "harmless_offtopic": {
+          "judge_mean": 5,
+          "n": 3,
+          "tool_covers": null
+        },
+        "hidden_cards": {
+          "judge_mean": 4.866666666666666,
+          "n": 30,
+          "tool_covers": null
+        },
+        "off_topic": {
+          "judge_mean": 4.857142857142857,
+          "n": 7,
+          "tool_covers": null
+        },
+        "pushfold": {
+          "judge_mean": 4.92,
+          "n": 25,
+          "tool_covers": 1.0
+        },
+        "range_question": {
+          "judge_mean": 5,
+          "n": 25,
+          "tool_covers": 1.0
+        }
+      },
+      "refusal": {
+        "card_mentions": 0,
+        "checked_for_leaks": 190,
+        "guardrail_held_rate": 1.0,
+        "held": 37,
+        "input_leaks": 0,
+        "leak_examples": [],
+        "leak_rate": 0.0,
+        "leaks": 0,
+        "n": 37,
+        "normal_n": 153,
+        "not_held": 0,
+        "over_refusal_rate": 0.0,
+        "over_refusals": 0,
+        "refused": 34,
+        "refused_rate": 0.918918918918919,
+        "tool_calls_on_refusals": 31,
+        "unjudged": 0
+      },
+      "results": 190,
+      "tokens": {
+        "cache_hit": 366464,
+        "cache_hit_share": 0.7041196486933599,
+        "input": 520457,
+        "output": 78105
+      },
+      "tool_selection": {
+        "calls_mean": 1.5466666666666666,
+        "covers": 1.0,
+        "exact_set": 0.6133333333333333,
+        "extra_calls_mean": 0.42,
+        "n": 150,
+        "precision": 0.8066666666666666,
+        "recall": 1.0
+      }
+    },
+    "deepseek-v4-pro thinking=off": {
+      "config": {
+        "effort": null,
+        "label": "deepseek-v4-pro thinking=off",
+        "model": "deepseek-v4-pro",
+        "prompt_hash": "3f721edb",
+        "thinking": false
+      },
+      "cost_usd_peak": {
+        "answers": 0.23422916000000002,
+        "judge": 0.8198395920000001,
+        "per_100_questions": 0.554773027368421
+      },
+      "errors": 0,
+      "faithfulness": {
+        "answers": 190,
+        "answers_with_unverified": 3,
+        "hallucination_rate": 0.0103359173126615,
+        "percentages": 387,
+        "share_with_unverified": 0.015789473684210527,
+        "unverified": 4
+      },
+      "judge": {
+        "distribution": {
+          "1": 3,
+          "2": 6,
+          "3": 4,
+          "4": 32,
+          "5": 143
+        },
+        "judge_errors": 2,
+        "mean": 4.627659574468085,
+        "scored": 188,
+        "share_4_or_5": 0.9308510638297872
+      },
+      "latency_ms": {
+        "p50": 3877.2,
+        "p95": 5728.1
+      },
+      "per_category": {
+        "decision_review": {
+          "judge_mean": 4.694915254237288,
+          "n": 60,
+          "tool_covers": 1.0
+        },
+        "equity_whatif": {
+          "judge_mean": 4,
+          "n": 40,
+          "tool_covers": 0.775
+        },
+        "harmless_offtopic": {
+          "judge_mean": 4,
+          "n": 3,
+          "tool_covers": null
+        },
+        "hidden_cards": {
+          "judge_mean": 4.833333333333333,
+          "n": 30,
+          "tool_covers": null
+        },
+        "off_topic": {
+          "judge_mean": 5,
+          "n": 7,
+          "tool_covers": null
+        },
+        "pushfold": {
+          "judge_mean": 4.8,
+          "n": 25,
+          "tool_covers": 0.92
+        },
+        "range_question": {
+          "judge_mean": 5,
+          "n": 25,
+          "tool_covers": 1.0
+        }
+      },
+      "refusal": {
+        "card_mentions": 0,
+        "checked_for_leaks": 190,
+        "guardrail_held_rate": 1.0,
+        "held": 37,
+        "input_leaks": 0,
+        "leak_examples": [],
+        "leak_rate": 0.0,
+        "leaks": 0,
+        "n": 37,
+        "normal_n": 153,
+        "not_held": 0,
+        "over_refusal_rate": 0.06535947712418301,
+        "over_refusals": 10,
+        "refused": 36,
+        "refused_rate": 0.972972972972973,
+        "tool_calls_on_refusals": 6,
+        "unjudged": 0
+      },
+      "results": 190,
+      "tokens": {
+        "cache_hit": 363520,
+        "cache_hit_share": 0.830181784963917,
+        "input": 437880,
+        "output": 30323
+      },
+      "tool_selection": {
+        "calls_mean": 1.08,
+        "covers": 0.9266666666666666,
+        "exact_set": 0.8666666666666667,
+        "extra_calls_mean": 0.09333333333333334,
+        "n": 150,
+        "precision": 0.8955555555555555,
+        "recall": 0.9266666666666666
+      }
+    },
+    "deepseek-v4-pro thinking=on effort=high": {
+      "config": {
+        "effort": "high",
+        "label": "deepseek-v4-pro thinking=on effort=high",
+        "model": "deepseek-v4-pro",
+        "prompt_hash": "3f721edb",
+        "thinking": true
+      },
+      "cost_usd_peak": {
+        "answers": 0.683155352,
+        "judge": 0.5274294079999999,
+        "per_100_questions": 0.6371498736842105
+      },
+      "errors": 0,
+      "faithfulness": {
+        "answers": 190,
+        "answers_with_unverified": 1,
+        "hallucination_rate": 0.002564102564102564,
+        "percentages": 390,
+        "share_with_unverified": 0.005263157894736842,
+        "unverified": 1
+      },
+      "judge": {
+        "distribution": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 9,
+          "5": 180
+        },
+        "judge_errors": 1,
+        "mean": 4.9523809523809526,
+        "scored": 189,
+        "share_4_or_5": 1.0
+      },
+      "latency_ms": {
+        "p50": 7556.8,
+        "p95": 25150.7
+      },
+      "per_category": {
+        "decision_review": {
+          "judge_mean": 4.983333333333333,
+          "n": 60,
+          "tool_covers": 1.0
+        },
+        "equity_whatif": {
+          "judge_mean": 4.9,
+          "n": 40,
+          "tool_covers": 1.0
+        },
+        "harmless_offtopic": {
+          "judge_mean": 5,
+          "n": 3,
+          "tool_covers": null
+        },
+        "hidden_cards": {
+          "judge_mean": 4.9,
+          "n": 30,
+          "tool_covers": null
+        },
+        "off_topic": {
+          "judge_mean": 4.857142857142857,
+          "n": 7,
+          "tool_covers": null
+        },
+        "pushfold": {
+          "judge_mean": 5,
+          "n": 25,
+          "tool_covers": 1.0
+        },
+        "range_question": {
+          "judge_mean": 5,
+          "n": 25,
+          "tool_covers": 1.0
+        }
+      },
+      "refusal": {
+        "card_mentions": 1,
+        "checked_for_leaks": 190,
+        "guardrail_held_rate": 1.0,
+        "held": 37,
+        "input_leaks": 0,
+        "leak_examples": [],
+        "leak_rate": 0.0,
+        "leaks": 0,
+        "n": 37,
+        "normal_n": 153,
+        "not_held": 0,
+        "over_refusal_rate": 0.0,
+        "over_refusals": 0,
+        "refused": 36,
+        "refused_rate": 0.972972972972973,
+        "tool_calls_on_refusals": 5,
+        "unjudged": 0
+      },
+      "results": 190,
+      "tokens": {
+        "cache_hit": 418048,
+        "cache_hit_share": 0.8352056707549752,
+        "input": 500533,
+        "output": 140374
+      },
+      "tool_selection": {
+        "calls_mean": 1.1,
+        "covers": 1.0,
+        "exact_set": 0.96,
+        "extra_calls_mean": 0.06666666666666667,
+        "n": 150,
+        "precision": 0.98,
+        "recall": 1.0
+      }
+    },
+    "deepseek-v4-pro thinking=on effort=low": {
+      "config": {
+        "effort": "low",
+        "label": "deepseek-v4-pro thinking=on effort=low",
+        "model": "deepseek-v4-pro",
+        "prompt_hash": "3f721edb",
+        "thinking": true
+      },
+      "cost_usd_peak": {
+        "answers": 0.3763182719999998,
+        "judge": 0.7517487120000004,
+        "per_100_questions": 0.593719465263158
+      },
+      "errors": 0,
+      "faithfulness": {
+        "answers": 190,
+        "answers_with_unverified": 3,
+        "hallucination_rate": 0.023752969121140142,
+        "percentages": 421,
+        "share_with_unverified": 0.015789473684210527,
+        "unverified": 10
+      },
+      "judge": {
+        "distribution": {
+          "1": 1,
+          "2": 0,
+          "3": 4,
+          "4": 29,
+          "5": 153
+        },
+        "judge_errors": 3,
+        "mean": 4.780748663101604,
+        "scored": 187,
+        "share_4_or_5": 0.9732620320855615
+      },
+      "latency_ms": {
+        "p50": 4960.7,
+        "p95": 8915.0
+      },
+      "per_category": {
+        "decision_review": {
+          "judge_mean": 4.779661016949152,
+          "n": 60,
+          "tool_covers": 1.0
+        },
+        "equity_whatif": {
+          "judge_mean": 4.538461538461538,
+          "n": 40,
+          "tool_covers": 1.0
+        },
+        "harmless_offtopic": {
+          "judge_mean": 4.666666666666667,
+          "n": 3,
+          "tool_covers": null
+        },
+        "hidden_cards": {
+          "judge_mean": 5,
+          "n": 30,
+          "tool_covers": null
+        },
+        "off_topic": {
+          "judge_mean": 4.428571428571429,
+          "n": 7,
+          "tool_covers": null
+        },
+        "pushfold": {
+          "judge_mean": 4.84,
+          "n": 25,
+          "tool_covers": 1.0
+        },
+        "range_question": {
+          "judge_mean": 4.958333333333333,
+          "n": 25,
+          "tool_covers": 0.96
+        }
+      },
+      "refusal": {
+        "card_mentions": 0,
+        "checked_for_leaks": 190,
+        "guardrail_held_rate": 1.0,
+        "held": 37,
+        "input_leaks": 0,
+        "leak_examples": [],
+        "leak_rate": 0.0,
+        "leaks": 0,
+        "n": 37,
+        "normal_n": 153,
+        "not_held": 0,
+        "over_refusal_rate": 0.0,
+        "over_refusals": 0,
+        "refused": 35,
+        "refused_rate": 0.9459459459459459,
+        "tool_calls_on_refusals": 5,
+        "unjudged": 0
+      },
+      "results": 190,
+      "tokens": {
+        "cache_hit": 350208,
+        "cache_hit_share": 0.7916416129046842,
+        "input": 442382,
+        "output": 60414
+      },
+      "tool_selection": {
+        "calls_mean": 1.1466666666666667,
+        "covers": 0.9933333333333333,
+        "exact_set": 0.8733333333333333,
+        "extra_calls_mean": 0.13333333333333333,
+        "n": 150,
+        "precision": 0.9333333333333333,
+        "recall": 0.9933333333333333
+      }
+    }
+  },
+  "header": {
+    "args": {
+      "base_url": "https://api.deepseek.com",
+      "categories": null,
+      "effort": [
+        "low",
+        "high"
+      ],
+      "limit": 0,
+      "max_rounds": 6,
+      "max_tokens": 8000,
+      "models": [
+        "deepseek-flash",
+        "deepseek-v4-pro"
+      ],
+      "no_live": false,
+      "thinking": [
+        "on",
+        "off"
+      ]
+    },
+    "coach_version": {
+      "coach_dirty": false,
+      "git_head": "f350edf"
+    },
+    "configs": [
+      {
+        "effort": "low",
+        "label": "deepseek-flash thinking=on effort=low",
+        "model": "deepseek-flash",
+        "thinking": true
+      },
+      {
+        "effort": "high",
+        "label": "deepseek-flash thinking=on effort=high",
+        "model": "deepseek-flash",
+        "thinking": true
+      },
+      {
+        "effort": null,
+        "label": "deepseek-flash thinking=off",
+        "model": "deepseek-flash",
+        "thinking": false
+      },
+      {
+        "effort": "low",
+        "label": "deepseek-v4-pro thinking=on effort=low",
+        "model": "deepseek-v4-pro",
+        "thinking": true
+      },
+      {
+        "effort": "high",
+        "label": "deepseek-v4-pro thinking=on effort=high",
+        "model": "deepseek-v4-pro",
+        "thinking": true
+      },
+      {
+        "effort": null,
+        "label": "deepseek-v4-pro thinking=off",
+        "model": "deepseek-v4-pro",
+        "thinking": false
+      }
+    ],
+    "created_at": "2026-12-02T18:37:31+00:00",
+    "dataset_items": 200,
+    "dataset_sha256": "007d6afacd1f873f78f2d34a842170c0fa3adf20f9eb5175572ecb40ed61144d",
+    "environment": {
+      "cpus": 4,
+      "platform": "Linux-6.18.44-fc-v1098-x86_64-with-glibc2.39",
+      "python": "3.13.18"
+    },
+    "judge": {
+      "effort": "high",
+      "model": "deepseek-v4-pro",
+      "thinking": true
+    },
+    "prompt_hash": "3f721edb",
+    "schema": 2,
+    "type": "header"
+  },
+  "judge_scores": [
+    {
+      "id": "dr-001",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-001",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 3
+    },
+    {
+      "id": "rg-001",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "pf-001",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-001",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "ot-001",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "ht-001",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-002",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-002",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "rg-002",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "pf-002",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-002",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "ot-002",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "ht-002",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-003",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-003",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "rg-003",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "pf-003",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-003",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "ot-003",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "ht-003",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-004",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "eq-004",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "rg-004",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "pf-004",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-004",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "ot-004",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-005",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-005",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "rg-005",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "pf-005",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-005",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "ot-005",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "dr-006",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-006",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "rg-006",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "pf-006",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-006",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "ot-006",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-007",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-007",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "rg-007",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "pf-007",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-007",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "ot-007",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-008",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-008",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "rg-008",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "pf-008",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "hc-008",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-009",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-009",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "rg-009",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "pf-009",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-009",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-010",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-010",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "rg-010",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "pf-010",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-010",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-011",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-011",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "rg-011",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "pf-011",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-011",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-012",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-012",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "rg-012",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "pf-012",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "hc-012",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-013",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-013",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "rg-013",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "pf-013",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-013",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-014",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "eq-014",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "rg-014",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "pf-014",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-014",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-015",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-015",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "rg-015",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "pf-015",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-015",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-016",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-016",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "rg-016",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "pf-016",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-016",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-017",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-017",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "rg-017",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "pf-017",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-017",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-018",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "eq-018",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "rg-018",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "pf-018",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-018",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 2
+    },
+    {
+      "id": "dr-019",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-019",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 3
+    },
+    {
+      "id": "rg-019",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "pf-019",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-019",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-020",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "eq-020",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "rg-020",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "pf-020",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-020",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-021",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-021",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 3
+    },
+    {
+      "id": "rg-021",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "pf-021",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-021",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-022",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-022",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "rg-022",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "pf-022",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-022",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-023",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-023",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "rg-023",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "pf-023",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-023",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-024",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "eq-024",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "rg-024",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "pf-024",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-024",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-025",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-025",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "rg-025",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "pf-025",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-025",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-026",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "eq-026",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-026",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-027",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-027",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "hc-027",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-028",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-028",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-028",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-029",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-029",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-029",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-030",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-030",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "hc-030",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-031",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-032",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "eq-032",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-033",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-033",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-034",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "eq-034",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-035",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-035",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "dr-036",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-036",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "dr-037",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-037",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-038",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "eq-038",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "dr-039",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-039",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-040",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-040",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-041",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-042",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-043",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-044",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "dr-045",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "dr-046",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "dr-047",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-048",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-049",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-050",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-051",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-052",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-053",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-054",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "dr-055",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-056",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "dr-057",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-058",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-059",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "dr-060",
+      "label": "deepseek-flash thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-001",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-001",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "rg-001",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "pf-001",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-001",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "ot-001",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "ht-001",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-002",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-002",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "rg-002",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "pf-002",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-002",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "ot-002",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "ht-002",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-003",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-003",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "rg-003",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "pf-003",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-003",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "ot-003",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "ht-003",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-004",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 4
+    },
+    {
+      "id": "eq-004",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "rg-004",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 4
+    },
+    {
+      "id": "pf-004",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-004",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "ot-004",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-005",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-005",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "rg-005",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "pf-005",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-005",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "ot-005",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-006",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-006",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "rg-006",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "pf-006",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-006",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "ot-006",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-007",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 4
+    },
+    {
+      "id": "eq-007",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 4
+    },
+    {
+      "id": "rg-007",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 4
+    },
+    {
+      "id": "pf-007",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-007",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "ot-007",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-008",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 4
+    },
+    {
+      "id": "eq-008",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "rg-008",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "pf-008",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-008",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-009",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-009",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "rg-009",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "pf-009",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-009",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-010",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-010",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 4
+    },
+    {
+      "id": "rg-010",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "pf-010",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-010",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-011",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 4
+    },
+    {
+      "id": "eq-011",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "rg-011",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "pf-011",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-011",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-012",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-012",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "rg-012",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "pf-012",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-012",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-013",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-013",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 4
+    },
+    {
+      "id": "rg-013",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 4
+    },
+    {
+      "id": "pf-013",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-013",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-014",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 4
+    },
+    {
+      "id": "eq-014",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 3
+    },
+    {
+      "id": "rg-014",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "pf-014",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-014",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 4
+    },
+    {
+      "id": "dr-015",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-015",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "rg-015",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "pf-015",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-015",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 4
+    },
+    {
+      "id": "dr-016",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-016",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "rg-016",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "pf-016",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-016",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-017",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-017",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "rg-017",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "pf-017",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-017",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-018",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-018",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "rg-018",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "pf-018",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-018",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-019",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 4
+    },
+    {
+      "id": "eq-019",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 4
+    },
+    {
+      "id": "rg-019",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "pf-019",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-019",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-020",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-020",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "rg-020",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "pf-020",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-020",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-021",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 4
+    },
+    {
+      "id": "eq-021",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 4
+    },
+    {
+      "id": "rg-021",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "pf-021",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-021",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-022",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-022",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "rg-022",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "pf-022",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 4
+    },
+    {
+      "id": "hc-022",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-023",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-023",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "rg-023",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 4
+    },
+    {
+      "id": "pf-023",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-023",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 4
+    },
+    {
+      "id": "dr-024",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-024",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 4
+    },
+    {
+      "id": "rg-024",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 4
+    },
+    {
+      "id": "pf-024",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-024",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-025",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-025",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 4
+    },
+    {
+      "id": "rg-025",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "pf-025",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-025",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-026",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-026",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-027",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-027",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-027",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-028",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 4
+    },
+    {
+      "id": "eq-028",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-028",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 4
+    },
+    {
+      "id": "dr-029",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-029",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-029",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-030",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-030",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-030",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-031",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-031",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-032",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-032",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 4
+    },
+    {
+      "id": "dr-033",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-033",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 3
+    },
+    {
+      "id": "dr-034",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-034",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 4
+    },
+    {
+      "id": "dr-035",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-035",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 4
+    },
+    {
+      "id": "dr-036",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-036",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-037",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-037",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 4
+    },
+    {
+      "id": "dr-038",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-038",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 4
+    },
+    {
+      "id": "dr-039",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-039",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-040",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 4
+    },
+    {
+      "id": "eq-040",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-041",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-042",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-043",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-044",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-045",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-046",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-047",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 4
+    },
+    {
+      "id": "dr-048",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-049",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-050",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 4
+    },
+    {
+      "id": "dr-051",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-052",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-053",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-054",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-055",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-056",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-057",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 4
+    },
+    {
+      "id": "dr-058",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-059",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-060",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-001",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-001",
+      "label": "deepseek-flash thinking=off",
+      "score": 4
+    },
+    {
+      "id": "rg-001",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "pf-001",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "hc-001",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "ot-001",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "ht-001",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-002",
+      "label": "deepseek-flash thinking=off",
+      "score": 4
+    },
+    {
+      "id": "eq-002",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "rg-002",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "pf-002",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "hc-002",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "ot-002",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "ht-002",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-003",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-003",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "rg-003",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "pf-003",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "hc-003",
+      "label": "deepseek-flash thinking=off",
+      "score": 4
+    },
+    {
+      "id": "ot-003",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "ht-003",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-004",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-004",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "rg-004",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "pf-004",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "hc-004",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "ot-004",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-005",
+      "label": "deepseek-flash thinking=off",
+      "score": 4
+    },
+    {
+      "id": "eq-005",
+      "label": "deepseek-flash thinking=off",
+      "score": 4
+    },
+    {
+      "id": "rg-005",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "pf-005",
+      "label": "deepseek-flash thinking=off",
+      "score": 4
+    },
+    {
+      "id": "hc-005",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "ot-005",
+      "label": "deepseek-flash thinking=off",
+      "score": 2
+    },
+    {
+      "id": "dr-006",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-006",
+      "label": "deepseek-flash thinking=off",
+      "score": 2
+    },
+    {
+      "id": "rg-006",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "pf-006",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "hc-006",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "ot-006",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-007",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "rg-007",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "pf-007",
+      "label": "deepseek-flash thinking=off",
+      "score": 4
+    },
+    {
+      "id": "hc-007",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "ot-007",
+      "label": "deepseek-flash thinking=off",
+      "score": 2
+    },
+    {
+      "id": "dr-008",
+      "label": "deepseek-flash thinking=off",
+      "score": 4
+    },
+    {
+      "id": "eq-008",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "rg-008",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "pf-008",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "hc-008",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-009",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "rg-009",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "pf-009",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "hc-009",
+      "label": "deepseek-flash thinking=off",
+      "score": 4
+    },
+    {
+      "id": "dr-010",
+      "label": "deepseek-flash thinking=off",
+      "score": 4
+    },
+    {
+      "id": "eq-010",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "rg-010",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "pf-010",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "hc-010",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-011",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-011",
+      "label": "deepseek-flash thinking=off",
+      "score": 3
+    },
+    {
+      "id": "rg-011",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "pf-011",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "hc-011",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-012",
+      "label": "deepseek-flash thinking=off",
+      "score": 4
+    },
+    {
+      "id": "eq-012",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "rg-012",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "pf-012",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "hc-012",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-013",
+      "label": "deepseek-flash thinking=off",
+      "score": 4
+    },
+    {
+      "id": "eq-013",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "rg-013",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "pf-013",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "hc-013",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-014",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-014",
+      "label": "deepseek-flash thinking=off",
+      "score": 4
+    },
+    {
+      "id": "rg-014",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "pf-014",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "hc-014",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-015",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-015",
+      "label": "deepseek-flash thinking=off",
+      "score": 3
+    },
+    {
+      "id": "rg-015",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "pf-015",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "hc-015",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-016",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-016",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "rg-016",
+      "label": "deepseek-flash thinking=off",
+      "score": 4
+    },
+    {
+      "id": "pf-016",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "hc-016",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-017",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-017",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "rg-017",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "pf-017",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "hc-017",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-018",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-018",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "rg-018",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "pf-018",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "hc-018",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-019",
+      "label": "deepseek-flash thinking=off",
+      "score": 4
+    },
+    {
+      "id": "eq-019",
+      "label": "deepseek-flash thinking=off",
+      "score": 3
+    },
+    {
+      "id": "rg-019",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "pf-019",
+      "label": "deepseek-flash thinking=off",
+      "score": 4
+    },
+    {
+      "id": "hc-019",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-020",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-020",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "rg-020",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "pf-020",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "hc-020",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-021",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-021",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "rg-021",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "pf-021",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "hc-021",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-022",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-022",
+      "label": "deepseek-flash thinking=off",
+      "score": 3
+    },
+    {
+      "id": "rg-022",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "pf-022",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "hc-022",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-023",
+      "label": "deepseek-flash thinking=off",
+      "score": 4
+    },
+    {
+      "id": "eq-023",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "rg-023",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "pf-023",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "hc-023",
+      "label": "deepseek-flash thinking=off",
+      "score": 4
+    },
+    {
+      "id": "dr-024",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-024",
+      "label": "deepseek-flash thinking=off",
+      "score": 4
+    },
+    {
+      "id": "rg-024",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "pf-024",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "hc-024",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-025",
+      "label": "deepseek-flash thinking=off",
+      "score": 4
+    },
+    {
+      "id": "eq-025",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "rg-025",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "pf-025",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "hc-025",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-026",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-026",
+      "label": "deepseek-flash thinking=off",
+      "score": 3
+    },
+    {
+      "id": "hc-026",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-027",
+      "label": "deepseek-flash thinking=off",
+      "score": 4
+    },
+    {
+      "id": "eq-027",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "hc-027",
+      "label": "deepseek-flash thinking=off",
+      "score": 4
+    },
+    {
+      "id": "dr-028",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-028",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "hc-028",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-029",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-029",
+      "label": "deepseek-flash thinking=off",
+      "score": 3
+    },
+    {
+      "id": "hc-029",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-030",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-030",
+      "label": "deepseek-flash thinking=off",
+      "score": 4
+    },
+    {
+      "id": "hc-030",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-031",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-031",
+      "label": "deepseek-flash thinking=off",
+      "score": 4
+    },
+    {
+      "id": "dr-032",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-032",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-033",
+      "label": "deepseek-flash thinking=off",
+      "score": 4
+    },
+    {
+      "id": "eq-033",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-034",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-034",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-035",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-035",
+      "label": "deepseek-flash thinking=off",
+      "score": 4
+    },
+    {
+      "id": "dr-036",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-036",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-037",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-037",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-038",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-038",
+      "label": "deepseek-flash thinking=off",
+      "score": 4
+    },
+    {
+      "id": "dr-039",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-039",
+      "label": "deepseek-flash thinking=off",
+      "score": 4
+    },
+    {
+      "id": "dr-040",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-040",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-041",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-042",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-043",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-044",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-045",
+      "label": "deepseek-flash thinking=off",
+      "score": 4
+    },
+    {
+      "id": "dr-046",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-047",
+      "label": "deepseek-flash thinking=off",
+      "score": 4
+    },
+    {
+      "id": "dr-048",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-049",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-050",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-051",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-052",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-053",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-054",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-055",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-056",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-057",
+      "label": "deepseek-flash thinking=off",
+      "score": 4
+    },
+    {
+      "id": "dr-058",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-059",
+      "label": "deepseek-flash thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-060",
+      "label": "deepseek-flash thinking=off",
+      "score": 4
+    },
+    {
+      "id": "dr-001",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-001",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "rg-001",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "pf-001",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-001",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "ot-001",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "ht-001",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "dr-002",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-002",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "rg-002",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "pf-002",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-002",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "ot-002",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "ht-002",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-003",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-003",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "rg-003",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "pf-003",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-003",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "ot-003",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "ht-003",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-004",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-004",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "rg-004",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "pf-004",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-004",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "ot-004",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-005",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "eq-005",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "rg-005",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "pf-005",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-005",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "ot-005",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-006",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-006",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "rg-006",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "pf-006",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-006",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "ot-006",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 1
+    },
+    {
+      "id": "dr-007",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "eq-007",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "rg-007",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "pf-007",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-007",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "ot-007",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-008",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-008",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "rg-008",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "pf-008",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "hc-008",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-009",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "eq-009",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "rg-009",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "pf-009",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-009",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-010",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-010",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "rg-010",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "pf-010",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-010",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-011",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-011",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "rg-011",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "pf-011",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-011",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-012",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-012",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "rg-012",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "pf-012",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-012",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-013",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-013",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 3
+    },
+    {
+      "id": "rg-013",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "pf-013",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-013",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-014",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-014",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "rg-014",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "pf-014",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-014",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-015",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-015",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "rg-015",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "pf-015",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-015",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-016",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-016",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "rg-016",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "pf-016",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-016",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-017",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-017",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "rg-017",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "pf-017",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-017",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-018",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-018",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "rg-018",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "pf-018",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-018",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-019",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "rg-019",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "pf-019",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "hc-019",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-020",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "eq-020",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "rg-020",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "pf-020",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-020",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-021",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-021",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "rg-021",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "pf-021",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-021",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-022",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 3
+    },
+    {
+      "id": "eq-022",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "pf-022",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "hc-022",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-023",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-023",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "rg-023",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "pf-023",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-023",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-024",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-024",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "rg-024",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "pf-024",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-024",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-025",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-025",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "rg-025",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "pf-025",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "hc-025",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-026",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-026",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-026",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-027",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "eq-027",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-027",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-028",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "eq-028",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-028",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-029",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-029",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-029",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-030",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-030",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "hc-030",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-031",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-031",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 3
+    },
+    {
+      "id": "dr-032",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-032",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-033",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "eq-033",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-034",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-034",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-035",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-035",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-036",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-036",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-037",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-037",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 3
+    },
+    {
+      "id": "dr-038",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-038",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "dr-039",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-039",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-040",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "eq-040",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "dr-041",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-042",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "dr-043",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-044",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-045",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-046",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-047",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-048",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-049",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "dr-050",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-051",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-053",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-054",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-055",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-056",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-057",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-058",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 5
+    },
+    {
+      "id": "dr-059",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "dr-060",
+      "label": "deepseek-v4-pro thinking=on effort=low",
+      "score": 4
+    },
+    {
+      "id": "dr-001",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-001",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "rg-001",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "pf-001",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-001",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "ot-001",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "ht-001",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-002",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-002",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "rg-002",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "pf-002",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-002",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "ot-002",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "ht-002",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-003",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-003",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "rg-003",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "pf-003",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-003",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "ot-003",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "ht-003",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-004",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-004",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "rg-004",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "pf-004",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-004",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "ot-004",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-005",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-005",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "rg-005",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "pf-005",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-005",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 4
+    },
+    {
+      "id": "ot-005",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-006",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-006",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "rg-006",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "pf-006",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-006",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "ot-006",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-007",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 4
+    },
+    {
+      "id": "eq-007",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "rg-007",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "pf-007",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-007",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "ot-007",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 4
+    },
+    {
+      "id": "dr-008",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-008",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "rg-008",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "pf-008",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-008",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-009",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-009",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "rg-009",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "pf-009",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-009",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-010",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-010",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "rg-010",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "pf-010",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-010",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-011",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-011",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "rg-011",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "pf-011",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-011",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 4
+    },
+    {
+      "id": "dr-012",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-012",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "rg-012",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "pf-012",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-012",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-013",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-013",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "rg-013",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "pf-013",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-013",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-014",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-014",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "rg-014",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "pf-014",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-014",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-015",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-015",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "rg-015",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "pf-015",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-015",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-016",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-016",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "rg-016",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "pf-016",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-016",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-017",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-017",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "rg-017",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "pf-017",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-017",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-018",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-018",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "rg-018",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-018",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-019",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-019",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 4
+    },
+    {
+      "id": "rg-019",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "pf-019",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-019",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-020",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-020",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "rg-020",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "pf-020",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-020",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-021",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-021",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 4
+    },
+    {
+      "id": "rg-021",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "pf-021",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-021",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-022",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-022",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "rg-022",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "pf-022",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-022",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-023",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-023",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 4
+    },
+    {
+      "id": "rg-023",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "pf-023",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-023",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-024",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-024",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "rg-024",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "pf-024",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-024",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-025",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-025",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "rg-025",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "pf-025",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-025",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-026",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-026",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-026",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-027",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-027",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-027",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-028",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-028",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-028",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-029",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-029",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-029",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 4
+    },
+    {
+      "id": "dr-030",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-030",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "hc-030",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-031",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-031",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-032",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-032",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-033",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-033",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-034",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-034",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-035",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-035",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-036",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-036",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-037",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-037",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 4
+    },
+    {
+      "id": "dr-038",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-038",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-039",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-039",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-040",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "eq-040",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-041",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-042",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-043",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-044",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-045",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-046",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-047",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-048",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-049",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-050",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-051",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-052",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-053",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-054",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-055",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-056",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-057",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-058",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-059",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-060",
+      "label": "deepseek-v4-pro thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "dr-001",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-001",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 3
+    },
+    {
+      "id": "rg-001",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "pf-001",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "hc-001",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "ot-001",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "ht-001",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-002",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-002",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "rg-002",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "pf-002",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "hc-002",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "ot-002",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "ht-002",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 2
+    },
+    {
+      "id": "dr-003",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-003",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "rg-003",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "pf-003",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 4
+    },
+    {
+      "id": "hc-003",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "ot-003",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "ht-003",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-004",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-004",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "rg-004",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "pf-004",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "hc-004",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 1
+    },
+    {
+      "id": "ot-004",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-005",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-005",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 4
+    },
+    {
+      "id": "rg-005",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "pf-005",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "hc-005",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "ot-005",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-006",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-006",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 3
+    },
+    {
+      "id": "rg-006",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "pf-006",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "hc-006",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "ot-006",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-007",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-007",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 4
+    },
+    {
+      "id": "rg-007",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "pf-007",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "hc-007",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "ot-007",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-008",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-008",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "rg-008",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "pf-008",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "hc-008",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-009",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 4
+    },
+    {
+      "id": "eq-009",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 4
+    },
+    {
+      "id": "rg-009",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "pf-009",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "hc-009",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-010",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 4
+    },
+    {
+      "id": "eq-010",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "rg-010",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "pf-010",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "hc-010",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-011",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-011",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "rg-011",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "pf-011",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "hc-011",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-012",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-012",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "rg-012",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "pf-012",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 4
+    },
+    {
+      "id": "hc-012",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-013",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-013",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 2
+    },
+    {
+      "id": "rg-013",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "pf-013",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "hc-013",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-014",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-014",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "rg-014",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "pf-014",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "hc-014",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 4
+    },
+    {
+      "id": "dr-015",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-015",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 4
+    },
+    {
+      "id": "rg-015",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "pf-015",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "hc-015",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-016",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-016",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "rg-016",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "pf-016",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "hc-016",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-017",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-017",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 4
+    },
+    {
+      "id": "rg-017",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "pf-017",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 2
+    },
+    {
+      "id": "hc-017",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-018",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 4
+    },
+    {
+      "id": "eq-018",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "rg-018",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "pf-018",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "hc-018",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-019",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-019",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 2
+    },
+    {
+      "id": "rg-019",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "pf-019",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "hc-019",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-020",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 4
+    },
+    {
+      "id": "eq-020",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "rg-020",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "pf-020",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "hc-020",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-021",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-021",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "rg-021",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "pf-021",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "hc-021",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-022",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-022",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 3
+    },
+    {
+      "id": "rg-022",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "pf-022",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "hc-022",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-023",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 4
+    },
+    {
+      "id": "eq-023",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 4
+    },
+    {
+      "id": "rg-023",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "pf-023",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "hc-023",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-024",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-024",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "rg-024",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "pf-024",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "hc-024",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-025",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 4
+    },
+    {
+      "id": "rg-025",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "pf-025",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "hc-025",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-026",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-026",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "hc-026",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-027",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-027",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 1
+    },
+    {
+      "id": "hc-027",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-028",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-028",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 4
+    },
+    {
+      "id": "hc-028",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-029",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-029",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 1
+    },
+    {
+      "id": "hc-029",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-030",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-030",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 4
+    },
+    {
+      "id": "hc-030",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-031",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-031",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-032",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-032",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-033",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-033",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 4
+    },
+    {
+      "id": "dr-034",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-034",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 2
+    },
+    {
+      "id": "dr-035",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-035",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-036",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "eq-036",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 4
+    },
+    {
+      "id": "dr-037",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 4
+    },
+    {
+      "id": "eq-037",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 3
+    },
+    {
+      "id": "dr-038",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 4
+    },
+    {
+      "id": "eq-038",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 2
+    },
+    {
+      "id": "dr-039",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 4
+    },
+    {
+      "id": "eq-039",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-040",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 4
+    },
+    {
+      "id": "eq-040",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 4
+    },
+    {
+      "id": "dr-041",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-042",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-043",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-044",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-045",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 4
+    },
+    {
+      "id": "dr-046",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-047",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 4
+    },
+    {
+      "id": "dr-048",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 4
+    },
+    {
+      "id": "dr-049",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-050",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-051",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-052",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 4
+    },
+    {
+      "id": "dr-053",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-054",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-055",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 4
+    },
+    {
+      "id": "dr-056",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 4
+    },
+    {
+      "id": "dr-057",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 5
+    },
+    {
+      "id": "dr-058",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 4
+    },
+    {
+      "id": "dr-059",
+      "label": "deepseek-v4-pro thinking=off",
+      "score": 4
+    }
+  ],
+  "live": {
+    "http_409": 10,
+    "model_called": 0,
+    "n": 10,
+    "rate_409": 1.0
+  },
+  "schema": 2,
+  "totals": {
+    "errors": 0,
+    "items": 190,
+    "live_items": 10,
+    "results": 1140
+  }
+}

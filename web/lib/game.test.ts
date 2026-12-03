@@ -1,12 +1,19 @@
 import { describe, expect, it } from "vitest";
+import { ApiError } from "./api";
 import {
   betPresets,
+  coachErrorMessage,
+  coachHistory,
+  coachResponseSchema,
+  coachToolLabel,
   describeDecision,
   describeEvent,
   describeResult,
   percent,
   gameViewSchema,
   parseResponse,
+  type CoachResponse,
+  type CoachTurn,
   type GameView,
   type ReviewDecision,
 } from "./game";
@@ -119,5 +126,88 @@ describe("describeDecision", () => {
   it("gives no price when there was nothing to call", () => {
     const check: ReviewDecision = { ...call, action: "check", call_amount: 0, price: null, verdict: null };
     expect(describeDecision(check)).toEqual({ did: "You checked.", price: null });
+  });
+});
+
+describe("coachResponseSchema", () => {
+  const reply: CoachResponse = {
+    hand_number: 3,
+    answer: "Calling was close, so the decision was reasonable.",
+    refused: false,
+    model: "test-model",
+    tool_calls: [{ name: "equity", input: { players: ["AsKs", "??"] }, output: { equity: [0.52, 0.48] }, is_error: false }],
+    unverified_numbers: ["55%"],
+  };
+
+  it("accepts a well-formed reply", () => {
+    expect(parseResponse(coachResponseSchema, reply)).toEqual(reply);
+  });
+  it("accepts a polite refusal with no tool calls", () => {
+    const refusal = { ...reply, answer: "I can only talk about this hand.", refused: true, tool_calls: [], unverified_numbers: [] };
+    expect(parseResponse(coachResponseSchema, refusal)).toEqual(refusal);
+  });
+  it("rejects a reply with a missing or wrong field", () => {
+    expect(() => parseResponse(coachResponseSchema, { ...reply, answer: undefined })).toThrow(/unexpected reply/);
+    expect(() => parseResponse(coachResponseSchema, { ...reply, refused: "no" })).toThrow(/unexpected reply/);
+    expect(() => parseResponse(coachResponseSchema, { ...reply, unverified_numbers: undefined })).toThrow(/unexpected reply/);
+  });
+  it("rejects a tool call that is missing a field or has a non-object input", () => {
+    const [call] = reply.tool_calls;
+    expect(() =>
+      parseResponse(coachResponseSchema, { ...reply, tool_calls: [{ name: call!.name, input: {}, output: {} }] }),
+    ).toThrow(/unexpected reply/);
+    expect(() => parseResponse(coachResponseSchema, { ...reply, tool_calls: [{ ...call!, input: [] }] })).toThrow(
+      /unexpected reply/,
+    );
+  });
+});
+
+describe("coachToolLabel", () => {
+  it("gives the engine tools plain names", () => {
+    expect(["review_hand", "equity", "parse_range", "pushfold_chart"].map(coachToolLabel)).toEqual([
+      "Hand review",
+      "Equity",
+      "Range size",
+      "Push/fold chart",
+    ]);
+  });
+  it("shows an unknown tool as it was named", () => {
+    expect(coachToolLabel("constructor")).toBe("constructor");
+  });
+});
+
+describe("coachHistory", () => {
+  const turns: CoachTurn[] = Array.from({ length: 12 }, (_, i) => ({
+    role: i % 2 === 0 ? "user" : "assistant",
+    content: `turn ${i}`,
+  }));
+
+  it("keeps only the latest 10 turns, in order", () => {
+    const kept = coachHistory(turns);
+    expect(kept).toHaveLength(10);
+    expect(kept[0]).toEqual(turns[2]);
+    expect(kept[9]).toEqual(turns[11]);
+  });
+  it("sends a short history unchanged", () => {
+    expect(coachHistory(turns.slice(0, 3))).toEqual(turns.slice(0, 3));
+    expect(coachHistory([])).toEqual([]);
+  });
+  it("clamps a long answer to the server's limit", () => {
+    expect(coachHistory([{ role: "assistant", content: "x".repeat(4500) }])[0]?.content).toHaveLength(4000);
+  });
+});
+
+describe("coachErrorMessage", () => {
+  it("explains each coach failure in plain words", () => {
+    const message = (status: number) => coachErrorMessage(new ApiError("unused", status));
+    expect(message(503)).toBe("The coach is not switched on for this site.");
+    expect(message(429)).toBe("That's a lot of questions at once. Wait a few seconds and ask again.");
+    expect(message(502)).toBe("The coach couldn't answer just now. Try again in a moment.");
+    expect(message(409)).toBe("The coach can only answer once this hand is over.");
+  });
+  it("falls back to the general message for anything else", () => {
+    expect(coachErrorMessage(new ApiError("Server error (500).", 500))).toBe("Server error (500).");
+    expect(coachErrorMessage(new Error("boom"))).toBe("boom");
+    expect(coachErrorMessage("nope")).toBe("Unexpected error.");
   });
 });

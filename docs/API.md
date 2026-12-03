@@ -53,6 +53,29 @@ The player is seat 0 and the computer seat 1. Exact shapes are in `web/openapi.j
   `price` is the share of the final pot that calling paid for, or `null` with no bet to call;
   `verdict` is `above`, `below`, `close` (within 1.5 points) or `depends`.
 
+## Hand coach (play money, needs a model key)
+
+`POST /games/{id}/hands/{number}/coach` with the `X-Player-Token` header and
+`{"question": "...", "history": [{"role": "user" | "assistant", "content": "..."}]}` (question
+1 to 500 characters, at most 10 earlier turns). The reply is
+`{"hand_number", "answer", "refused", "model", "tool_calls", "unverified_numbers"}`.
+
+- The model answers by calling the engine as tools: `review_hand` (this hand's review),
+  `equity`, `parse_range` and `pushfold_chart`. Each call's input and output is in
+  `tool_calls`, so every number can be traced.
+- `unverified_numbers` lists percentages in the answer that match no tool output, the hand
+  summary or the question (within 0.6 points). Other numbers (odds, chips) are not checked.
+- Enforced by the server, not by the prompt: 409 while the hand is being played, before any
+  model call; the model is given only your own view with the computer's cards and showdown
+  hand name removed, and never the deck; 404 for a wrong token or a hand that does not exist.
+- 429: too many questions from this address (`COACH_RATE_PER_MIN`, `COACH_RATE_BURST`;
+  `Retry-After` says when to ask again). 502: the model service failed. 503: no model key set.
+- Any OpenAI-compatible chat API works. Settings: `COACH_API_KEY` (or `DEEPSEEK_API_KEY`),
+  `COACH_BASE_URL` (default `https://api.deepseek.com`), `COACH_MODEL` (default
+  `deepseek-flash`), `COACH_THINKING` (1 or 0), `COACH_EFFORT` (`low`, `high` or `max`),
+  `COACH_MAX_ROUNDS` (model calls per question, default 6).
+- Quality is measured by `api/evals/` (see `docs/BENCHMARKS_LLM.md`).
+
 ## Private tables (play money)
 
 Up to four people play at a table they share by invite code. No computer players. Chips are

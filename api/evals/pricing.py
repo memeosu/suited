@@ -1,0 +1,29 @@
+"""Model prices, in one place. Used only for the cost estimates in eval summaries.
+
+Values are US dollars per 1M tokens at PEAK rates (01:00-04:00 and 06:00-10:00 UTC, Monday to
+Friday). Off-peak is half of these. Cached input is billed at the cache-hit rate.
+Check https://api-docs.deepseek.com/quick_start/pricing before trusting a new number.
+"""
+
+from __future__ import annotations
+
+PRICES = {
+    "deepseek-flash": {"input_cache_hit": 0.006, "input_cache_miss": 0.30, "output": 1.20},
+    "deepseek-v4-pro": {"input_cache_hit": 0.044, "input_cache_miss": 1.32, "output": 3.96},
+}
+
+
+def cost_usd(
+    model: str, *, input_tokens: int, cache_hit_tokens: int, output_tokens: int
+) -> float | None:
+    """Estimated cost of one call at peak rates, or ``None`` for a model with no price."""
+    price = PRICES.get(model)
+    if price is None:
+        return None
+    hit = min(max(cache_hit_tokens, 0), input_tokens)
+    miss = input_tokens - hit
+    return (
+        hit * price["input_cache_hit"]
+        + miss * price["input_cache_miss"]
+        + output_tokens * price["output"]
+    ) / 1_000_000

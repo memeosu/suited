@@ -6,6 +6,8 @@ import threading
 import time
 from collections.abc import Callable
 
+from starlette.requests import Request
+
 
 class TokenBucketLimiter:
     """``per_minute`` sustained rate, ``burst`` capacity. ``per_minute <= 0`` disables it."""
@@ -44,3 +46,13 @@ class TokenBucketLimiter:
                 for k in full:
                     del self._buckets[k]
             return ok, wait
+
+
+def client_ip(request: Request, trust_proxy: bool) -> str:
+    """The caller's IP: the first X-Forwarded-For hop when behind a trusted proxy."""
+    ip = request.client.host if request.client else "unknown"
+    if trust_proxy:
+        fwd = request.headers.get("x-forwarded-for")
+        if fwd:
+            ip = fwd.split(",")[0].strip()
+    return ip
