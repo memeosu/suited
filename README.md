@@ -26,7 +26,10 @@ flowchart LR
   SOL --> ENG
   DATA[(equity_matrix.npz<br/>169x169 precomputed)] --> SOL
   API -.optional.-> REDIS[(Redis cache)]
-  API -->|SQLAlchemy + Alembic| DB[(PostgreSQL<br/>SQLite locally)]
+  API -->|SQLAlchemy + Alembic| DB[(PostgreSQL + pgvector<br/>SQLite locally)]
+  API -->|hand coach| LLM[DeepSeek<br/>Gemini fallback]
+  API --> RAG[document search<br/>BM25 + vectors]
+  RAG --> DB
 ```
 
 - **engine/**: Python package `pokerengine`. The evaluator is verified against every 7-card hand.
@@ -34,7 +37,8 @@ flowchart LR
   rate limiting, CORS, timeouts, and a Dockerfile.
 - **web/**: Next.js App Router front end for beginners, with pages for odds, hand charts,
   all-in-or-fold, poker AI and a glossary.
-- **docs/**: the API contract (`API.md`), build plan, and benchmark reports.
+- **docs/**: the API contract (`API.md`), build plan, benchmark reports, and `knowledge/`, the
+  articles the coach searches and cites.
 
 ## What it does
 
@@ -48,6 +52,7 @@ flowchart LR
 | Play | Heads-up No-Limit Hold'em against a rule-based opponent, saved in a database |
 | Hand review | After a hand: your equity on each street, and what each call needed to break even |
 | Hand coach | Ask about a finished hand in plain language; a language model answers using the engine as tools |
+| Document search | The coach searches a small knowledge base (rules, concepts, strategy, solvers, the glossary) and cites it with links |
 | Private tables | 2 to 4 friends by invite link, side pots, turn timer, host controls; in a browser or Telegram |
 
 ## How one move works
@@ -89,11 +94,40 @@ the answer.
   shown under the answer.
 - **The loop is bounded.** At most 6 model calls per question, a separate rate limit per IP,
   and errors from tools go back to the model as tool results instead of failing the request.
-- **It is measured.** `api/evals/` runs 200 questions (decision reviews, what-if equity, ranges,
-  push/fold, requests for hidden cards, prompt injections, real-money questions, live hands)
-  and reports hallucination rate, tool selection, refusals, leaks and an LLM judge's score.
-  CI replays a recorded run with no model calls; live runs are manual
-  (`.github/workflows/llm-eval.yml`). Results are in `docs/BENCHMARKS_LLM.md`.
+- **Spending is capped on the server.** Every question is recorded before the model is called.
+  Limits per hand, per game and per address per day, a daily budget for all users, a cap on
+  questions answered at once, a deadline per question and a kill switch (`COACH_ENABLED`) all
+  apply before any money is spent. Client addresses are hashed, never stored.
+- **A free fallback model.** If DeepSeek cannot answer (credit used up, bad key, rate limit,
+  server or network error), the same question goes to a Gemini model through Google's
+  OpenAI-compatible endpoint. Credit and key errors skip DeepSeek for 10 minutes. During
+  DeepSeek's peak hours (01:00-04:00 and 06:00-10:00 UTC on weekdays, when its prices double)
+  the coach asks Gemini first and DeepSeek only if Gemini fails. Set `GEMINI_API_KEY` to turn it
+  on; Google may use free-tier prompts to improve its products.
+- **It is measured.** `api/evals/` runs 240 questions (decision reviews, what-if equity, ranges,
+  push/fold, rules and concept questions, requests for hidden cards, prompt injections,
+  real-money questions, live hands) and reports hallucination rate, tool selection, refusals,
+  leaks, citation support and an LLM judge's score. CI replays a recorded run with no model
+  calls; live runs are manual (`.github/workflows/llm-eval.yml`). Results are in
+  `docs/BENCHMARKS_LLM.md` and `docs/BENCHMARKS_RAG.md`.
+
+### Document search and citations
+
+For rules, terms and strategy ("Why does a short all-in not reopen betting?"), the coach calls a
+`search_docs` tool and cites what it finds as `[S1]`, shown as numbered links under the answer.
+
+- **Corpus:** 24 original articles in `docs/knowledge/` (CC BY 4.0), the 30-term glossary in
+  `web/content/glossary.json` (also shown on `/about`), and the repo's rules and solver docs:
+  170 chunks from 28 sources, split by heading with overlap. `python -m pokerapi.rag.build`
+  rebuilds the bundle; CI fails if it is out of date.
+- **Search:** BM25 and vector search fused by reciprocal rank fusion, with BM25 counted double.
+  Embeddings come from `potion-base-8M`, a small static model (MIT) vendored in the repo and
+  run with NumPy, so search is free and needs no model download. Vectors live in pgvector on
+  PostgreSQL (HNSW index) and in memory elsewhere. `GET /api/v1/docs/search` exposes it.
+- **Citations are checked twice.** A ref the search never returned is removed. Then each cited
+  sentence is scored against its passage; a weak citation is moved to a better passage from the
+  same answer or removed, and the sentence stays. The check uses no model call and was tuned
+  on 260 citations graded by the judge.
 
 ## Private tables and Telegram
 
@@ -165,6 +199,26 @@ about a live hand got a 409 without a model call. Prompt v1 made deepseek-v4-pro
 off refuse 6.5% of answerable questions; v2 brought that to 0. Costs are at DeepSeek's peak
 rates; the LLM judge is from the same provider and is not yet checked against human labels.
 
+**Document search** (`docs/BENCHMARKS_RAG.md`)
+
+| Retrieval, 84 questions | recall@1 | recall@5 | MRR@10 |
+|---|---:|---:|---:|
+| BM25 | 58.3% | 88.1% | 0.706 |
+| Vectors | 45.2% | 71.4% | 0.583 |
+| Hybrid (BM25 counted double) | 56.0% | 94.0% | 0.709 |
+
+| Coach, 40 concept questions (deepseek-flash, thinking high) | First version | Current |
+|---|---:|---:|
+| Answers with a citation | 97.5% | 97.5% |
+| Citations the judge found supported | 64% | 77% |
+| Citations the judge found unsupported | 7.4% | 0.8% |
+| Judge (1-5) | 4.85 | 4.85 |
+
+Hybrid search finds the right passage in the top 5 most often, which is what the coach reads;
+BM25 alone is slightly better at putting it first. The glossary's other names were written after
+some search misses had been seen, so their recall gain is optimistic. The coach rows come from 40 questions each, so a difference of one or two
+items is noise.
+
 ## Tests
 
 - `engine`: rules, matches, the computer opponent and the hand review, plus the evaluator, equity and solvers.
@@ -172,7 +226,8 @@ rates; the LLM judge is from the same provider and is not yet checked against hu
 - `api`: endpoints, validation, caching, rate limiting, games and private tables (hidden
   cards, repeated and simultaneous requests, timeouts, Telegram signatures, restart). CI runs these on SQLite and again on PostgreSQL.
 - `api/evals`: the coach eval's metrics, dataset and record/replay; CI replays a recording and
-  fails on any leak, a live hand that is not refused, or too many unverified numbers.
+  fails on any leak, a live hand that is not refused, or too many unverified numbers. CI also
+  runs the retrieval eval and fails if hybrid recall@5 drops below 90%.
 - `web`: Vitest unit tests, and Playwright tests that play the real app in desktop and phone
   sizes (`npm run test:e2e`, after `npx playwright install chromium`).
 
@@ -229,8 +284,13 @@ docker run --rm -p 8000:8000 -e ALLOWED_ORIGINS=http://localhost:3000 poker-api
   prices written as fractions are not checked. The judge that scores explanations is from the
   same provider as the coach, so it may favour its style; a hand-labelled set is there to
   measure that, and is still to be labelled.
-- **The coach costs money per question.** Its rate limit is per process like the others, and
-  answers are not cached.
+- **The coach costs money per question.** Quotas and a daily budget cap the spend, and the free
+  Gemini fallback covers peak hours and an empty balance, but answers are not cached. The free
+  tier's limits are low and can change, so heavy use still needs a paid key.
+- **Document search is small and simple.** The corpus is 170 chunks and the embedding model is
+  a small static one, so questions that describe a term without naming it are found less
+  often. The citation check compares words and embeddings, not meaning, so it removes only about
+  half of the citations the judge calls unsupported (while touching about 8% of good ones).
 - **The computer opponent is rule-based.** It estimates equity against a random hand with
   hand-tuned adjustments. Its playing strength has not been measured.
 - **Free-tier hosting.** The API runs as a Docker service on Render's free plan, which sleeps
@@ -250,10 +310,11 @@ docker run --rm -p 8000:8000 -e ALLOWED_ORIGINS=http://localhost:3000 poker-api
 engine/    Python package pokerengine (evaluator, equity, ranges, solvers)
 api/       FastAPI service (pokerapi), tests, Dockerfile
 web/       Next.js front end (Vercel): Tailwind, TanStack Query, Zod, Playwright
-docs/      API contract, build plan, benchmark reports
+docs/      API contract, build plan, benchmark reports, knowledge/ (articles the coach cites)
 .github/   CI workflow
 ```
 
 ## License
 
-Not yet chosen.
+Not yet chosen for the code. The articles in `docs/knowledge/` are released under CC BY 4.0, and
+the vendored `potion-base-8M` embedding model is MIT-licensed.
