@@ -13,6 +13,11 @@ You can [play a hand](https://poker-equity-engine.vercel.app/play) or
 hosted PostgreSQL database (Neon). The API runs on a free Render instance that sleeps when idle,
 so the first request after a quiet period can take up to a minute while it wakes up.
 
+[![Poker Odds Lab demo video: play with friends, ask the hand coach, study with the engine](docs/demo/poker-odds-lab-poster.png)](docs/demo/poker-odds-lab-demo.mp4)
+
+Click the picture to watch the 27-second demo. It was made with Remotion; the source is in
+[`demo-video/`](demo-video/).
+
 > For study only. The game uses free play chips that cannot be bought, cashed out or exchanged.
 > The project takes no real-money bets and does not connect to any gambling service.
 
