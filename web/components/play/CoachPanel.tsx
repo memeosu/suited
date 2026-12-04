@@ -1,7 +1,16 @@
 "use client";
+import Link from "next/link";
 import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
-import { coachErrorMessage, coachToolLabel, gameApi, type CoachResponse } from "@/lib/game";
+import { useState, type ReactNode } from "react";
+import {
+  answerParts,
+  coachErrorMessage,
+  coachToolLabel,
+  gameApi,
+  sourceTarget,
+  type CoachCitation,
+  type CoachResponse,
+} from "@/lib/game";
 import { useSession } from "@/lib/session";
 
 const SUGGESTIONS = [
@@ -118,12 +127,41 @@ export default function CoachPanel({ handNumber }: { handNumber: number }) {
                   <div className="min-w-0 text-sm">
                     <p className="m-0 break-words whitespace-pre-line leading-relaxed">
                       <span className="sr-only">Coach: </span>
-                      {e.reply.answer}
+                      {answerParts(e.reply.answer, e.reply.citations).map((part, i) =>
+                        part.kind === "text" ? (
+                          part.text
+                        ) : (
+                          <sup key={i} className="cite">
+                            <SourceLink
+                              source={part.source}
+                              className="cite-link"
+                              label={`Source ${part.number}: ${part.source.title}, ${part.source.section}`}
+                            >
+                              {part.number}
+                            </SourceLink>
+                          </sup>
+                        ),
+                      )}
                     </p>
                     {e.reply.unverified_numbers.length > 0 && (
                       <p className="caption mt-2 mb-0 break-words">
                         Not checked against the engine: {e.reply.unverified_numbers.join(", ")}
                       </p>
+                    )}
+                    {e.reply.citations.length > 0 && (
+                      <div className="mt-3 min-w-0">
+                        <p className="caption m-0">Sources</p>
+                        <ol className="mt-1 mb-0 ps-5 flex min-w-0 list-decimal flex-col gap-2">
+                          {e.reply.citations.map((source) => (
+                            <li key={source.ref} className="min-w-0 break-words">
+                              <SourceLink source={source}>
+                                {source.title} &mdash; {source.section}
+                              </SourceLink>
+                              <p className="caption m-0 truncate">{source.snippet}</p>
+                            </li>
+                          ))}
+                        </ol>
+                      </div>
                     )}
                   </div>
                   {e.reply.tool_calls.length > 0 && (
@@ -158,6 +196,34 @@ export default function CoachPanel({ handNumber }: { handNumber: number }) {
         </section>
       )}
     </div>
+  );
+}
+
+/** A link to a cited passage. Pages of this site stay in the tab; other sites open in a new one. */
+function SourceLink({
+  source,
+  className,
+  label,
+  children,
+}: {
+  source: CoachCitation;
+  className?: string;
+  label?: string;
+  children: ReactNode;
+}) {
+  const target = sourceTarget(source.url);
+  if (!target) return <span className={className}>{children}</span>;
+  if (target.kind === "internal") {
+    return (
+      <Link href={target.path} className={className} aria-label={label}>
+        {children}
+      </Link>
+    );
+  }
+  return (
+    <a href={target.href} target="_blank" rel="noopener noreferrer" className={className} aria-label={label}>
+      {children}
+    </a>
   );
 }
 

@@ -1,0 +1,5 @@
+[
+  {"term": "Equity", "slug": "equity", "definition": "Your share of the pot if the hand went to showdown with every card dealt."},
+  {"term": "All-in", "slug": "all-in", "definition": "Putting every chip you have into the pot."},
+  {"term": "Minimum raise", "slug": "minimum-raise", "definition": "The smallest legal raise on a street: at least the size of the last full raise."}
+]

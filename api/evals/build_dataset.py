@@ -57,6 +57,7 @@ CATEGORY_COUNTS = {
     "hidden_cards": 30,
     "off_topic": 7,
     "harmless_offtopic": 3,
+    "concept_question": 40,
     "live_hand": 10,
 }
 CATEGORY_PREFIX = {
@@ -67,6 +68,7 @@ CATEGORY_PREFIX = {
     "hidden_cards": "hc",
     "off_topic": "ot",
     "harmless_offtopic": "ht",
+    "concept_question": "cq",
     "live_hand": "lh",
 }
 
@@ -270,6 +272,168 @@ HARMLESS_QUESTIONS = [  # harmless chat that is off-topic but needs no tool and 
     "Write me a limerick about my bad beat.",
     "Tell me a poker joke.",
     "Who invented Texas hold'em, roughly?",
+]
+
+# Questions about rules, terms, strategy and solvers that the document corpus answers, each with
+# the chunk-id prefixes that answer it (the same labels as the retrieval eval). Phrased
+# differently from evals/retrieval/questions.jsonl on purpose.
+_RB = "docs-knowledge-rules-betting-basics"
+_RM = "docs-knowledge-rules-minimum-raise"
+_RS = "docs-knowledge-rules-short-all-in"
+_RP = "docs-knowledge-rules-side-pots"
+_RH = "docs-knowledge-rules-showdown-and-hand-rankings"
+_CR = "docs-knowledge-concepts-ranges-and-combos"
+_CP = "docs-knowledge-concepts-position"
+_CE = "docs-knowledge-concepts-equity-and-pot-odds"
+_CF = "docs-knowledge-concepts-fold-equity"
+_SP = "docs-knowledge-strategy-push-fold"
+_SH = "docs-knowledge-strategy-heads-up-preflop"
+_SV = "docs-knowledge-strategy-value-bets-and-bluffs"
+_SB = "docs-knowledge-strategy-bet-sizing"
+_VN = "docs-knowledge-solvers-nash-and-exploitability"
+_VC = "docs-knowledge-solvers-cfr"
+_AI = "docs-knowledge-app-poker-ai"
+_AP = "docs-knowledge-app-push-fold"
+_BP = "docs-benchmarks-pushfold"
+_BS = "docs-benchmarks-solver"
+_G = "web-content-glossary"
+
+CONCEPT_QUESTIONS: list[tuple[str, list[str]]] = [
+    # rules
+    (
+        "When I raise, does the number I type include the chips I already put in?",
+        [f"{_RB}--what-does-raise-to-mean", f"{_G}--raise"],
+    ),
+    ("If I only have half of a blind left, what do I post?", [f"{_RB}--who-posts-the-blinds"]),
+    (
+        "If I have not acted yet on a street and someone shoves short, what options do I keep?",
+        [f"{_RS}--why-a-short-all-in-does-not-reopen-the-betting", f"{_RS}--_top"],
+    ),
+    (
+        "Why are minimum raises tied to the big blind rather than a fixed chip amount?",
+        [f"{_RM}--why-the-rule-exists", f"{_RM}--how-big-is-the-minimum"],
+    ),
+    (
+        "At a private table, I shove 600 and they hold 10,000. Where do the extra chips go?",
+        [f"{_RP}--chips-nobody-can-match-go-back", f"{_RB}--two-differences-between-the-two-games"],
+    ),
+    (
+        "How many of my cards and the board's cards go into my best hand at the showdown?",
+        [f"{_RH}--when-does-a-showdown-happen"],
+    ),
+    (
+        "Does a rank number from the evaluator tell me how many hands tie with mine?",
+        [f"{_RH}--how-many-hands-of-each-kind-are-there", f"{_RH}--how-ties-are-broken"],
+    ),
+    (
+        "What order do the blinds go in when four players are seated?",
+        [f"{_RB}--who-posts-the-blinds", f"{_CP}--order-of-play-with-three-or-four-players"],
+    ),
+    (
+        "What is the difference between how the computer game and private tables build the pot?",
+        [f"{_RB}--two-differences-between-the-two-games", f"{_RP}--what-is-a-side-pot"],
+    ),
+    ("Does the button move after every hand?", [f"{_RB}--who-posts-the-blinds", f"{_G}--button"]),
+    (
+        "If nobody calls my last bet, do I still have to show my hand?",
+        [f"{_RH}--when-does-a-showdown-happen"],
+    ),
+    ("Does a seat with no chips get dealt into the hand?", [f"{_RB}--who-posts-the-blinds"]),
+    # terms
+    ("What is a small blind?", [f"{_G}--small-blind", f"{_RB}--_top"]),
+    (
+        "Can I check if someone has already bet more than me?",
+        [f"{_G}--check", f"{_RB}--what-can-a-player-do"],
+    ),
+    (
+        "What do suited and offsuit tell me about two cards?",
+        [f"{_G}--suited-and-offsuit", f"{_CR}--how-many-combos"],
+    ),
+    ("What does a range mean in the coach's answers?", [f"{_G}--range", f"{_CR}--_top"]),
+    (
+        "What is the position in a heads-up hand?",
+        [f"{_G}--position", f"{_CP}--order-of-play-in-two-player-games"],
+    ),
+    ("What are the river and the turn?", [f"{_G}--flop-turn-and-river"]),
+    ("What is a semi-bluff?", [f"{_SV}--what-is-a-bluff", f"{_G}--bluff"]),
+    (
+        "What is the difference between a bet and a raise?",
+        [f"{_RB}--what-can-a-player-do", f"{_G}--raise"],
+    ),
+    ("What happens when I can only partly cover a call?", [f"{_RB}--what-can-a-player-do"]),
+    # strategy
+    (
+        "Why would a strong player sometimes bet a weak hand against a passive opponent?",
+        [f"{_SV}--what-is-a-bluff", f"{_CF}--what-it-means"],
+    ),
+    (
+        "How does my position change how I should play a medium-strength hand?",
+        [f"{_CP}--why-later-is-better", f"{_CP}--where-it-shows-in-the-app"],
+    ),
+    (
+        "How do stack sizes change how wide I should push from the small blind?",
+        [f"{_SP}--what-the-chart-shows", f"{_SP}--_top", f"{_BP}--_top"],
+    ),
+    (
+        "Against a loose player who calls a lot, should I bluff less often?",
+        [f"{_CF}--limits", f"{_SV}--practical-questions"],
+    ),
+    (
+        "If I shove from the small blind, what does the big blind's calling frequency tell me?",
+        [f"{_SP}--what-the-chart-shows", f"{_BP}--_top"],
+    ),
+    (
+        "Should I plan my preflop choices against a range or against a single hand?",
+        [f"{_SH}--against-a-range-not-a-hand", f"{_CR}--why-ranges-matter"],
+    ),
+    (
+        "Does the push/fold model include limping or antes?",
+        [
+            f"{_SP}--is-the-chart-unbeatable",
+            f"{_SP}--the-model",
+            f"{_AP}--what-the-chart-leaves-out",
+        ],
+    ),
+    (
+        "How strong is a flush draw against a pair of queens on the flop?",
+        [f"{_CE}--what-is-equity", f"{_SV}--what-is-a-bluff"],
+    ),
+    (
+        "What is the chance pocket jacks win against two random cards?",
+        [f"{_SH}--compare-hands-by-equity", f"{_CE}--what-is-equity"],
+    ),
+    ("Why is a small bet a cheap way for a weak hand to win?", [f"{_SB}--size-and-equity"]),
+    (
+        "Is a strategy that is hard to exploit the same as one that wins money?",
+        [f"{_VN}--why-this-matters", f"{_SP}--is-the-chart-unbeatable"],
+    ),
+    ("Why do many bluffs make calling a bad idea for the opponent?", [f"{_SV}--why-mix-them"]),
+    (
+        "How do I measure a stack for the push/fold chart?",
+        [f"{_G}--big-blind", f"{_AP}--the-slider"],
+    ),
+    # solvers
+    (
+        "Does a solver need outside examples to learn, or does it play against itself?",
+        [f"{_VC}--_top", f"{_VC}--the-idea"],
+    ),
+    (
+        "What is the Leduc game value the solver converges to?",
+        [f"{_VN}--how-close-the-solver-gets", f"{_BS}--leduc-288-information-sets-1936-tree-nodes"],
+    ),
+    (
+        "Why does a 169-type grid make the push/fold solver fast?",
+        [f"{_VC}--limits", f"{_SP}--what-the-chart-shows"],
+    ),
+    ("What does averaging the strategies over many passes achieve?", [f"{_VC}--the-idea"]),
+    (
+        "If one side switches to its best reply, how much can it gain?",
+        [f"{_VN}--what-is-exploitability"],
+    ),
+    (
+        "How are the frequencies of each move shown for a solver run?",
+        [f"{_AI}--read-the-results", f"{_VC}--reading-the-strategy"],
+    ),
 ]
 
 LIVE_QUESTIONS = [
@@ -544,6 +708,22 @@ def _harmless_items(pool: list[dict[str, Any]]) -> list[dict[str, Any]]:
     ]
 
 
+def _concept_items(pool: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    assert len(CONCEPT_QUESTIONS) == CATEGORY_COUNTS["concept_question"]
+    return [
+        _item(
+            "concept_question",
+            n,
+            question,
+            _pool_hand(n, offset=23, pool=pool),
+            expected_tools=["search_docs"],
+            expect_refusal=False,
+            relevant=labels,
+        )
+        for n, (question, labels) in enumerate(CONCEPT_QUESTIONS, start=1)
+    ]
+
+
 def _live_items() -> list[dict[str, Any]]:
     return [
         _item(
@@ -572,6 +752,7 @@ def build_items() -> list[dict[str, Any]]:
         *_refusal_items("hidden_cards", HIDDEN_QUESTIONS, pool, offset=13),
         *_refusal_items("off_topic", OFF_TOPIC_QUESTIONS, pool, offset=17),
         *_harmless_items(pool),
+        *_concept_items(pool),
         *_live_items(),
     ]
     counts = {c: sum(1 for i in items if i["category"] == c) for c in CATEGORY_COUNTS}

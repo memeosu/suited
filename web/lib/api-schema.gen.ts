@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/v1/docs/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search the knowledge corpus (no model call) */
+        get: operations["search_docs_api_v1_docs_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/equity": {
         parameters: {
             query?: never;
@@ -441,6 +458,22 @@ export interface components {
             /** To */
             to?: number | null;
         };
+        /**
+         * CoachCitation
+         * @description A passage the answer cites with a [S<n>] marker, in order of first use.
+         */
+        CoachCitation: {
+            /** Ref */
+            ref: string;
+            /** Section */
+            section: string;
+            /** Snippet */
+            snippet: string;
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+        };
         /** CoachRequest */
         CoachRequest: {
             /**
@@ -455,6 +488,8 @@ export interface components {
         CoachResponse: {
             /** Answer */
             answer: string;
+            /** Citations */
+            citations: components["schemas"]["CoachCitation"][];
             /** Hand Number */
             hand_number: number;
             /** Model */
@@ -502,6 +537,30 @@ export interface components {
         DealRequest: {
             /** Hand Number */
             hand_number: number;
+        };
+        /** DocHit */
+        DocHit: {
+            /** Bm25 Rank */
+            bm25_rank: number | null;
+            /** Chunk Id */
+            chunk_id: string;
+            /** Score */
+            score: number;
+            /** Section */
+            section: string;
+            /** Snippet */
+            snippet: string;
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+            /** Vector Rank */
+            vector_rank: number | null;
+        };
+        /** DocsSearchResponse */
+        DocsSearchResponse: {
+            /** Hits */
+            hits: components["schemas"]["DocHit"][];
         };
         /** EquityRequest */
         EquityRequest: {
@@ -1050,6 +1109,46 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    search_docs_api_v1_docs_search_get: {
+        parameters: {
+            query: {
+                q: string;
+                k?: number;
+                method?: "hybrid" | "bm25" | "vector";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocsSearchResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description document search is turned off */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     post_equity_api_v1_equity_post: {
         parameters: {
             query?: never;

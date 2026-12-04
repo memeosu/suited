@@ -10,7 +10,7 @@ Run everything from `api/` unless a command says otherwise. Install the packages
 
 | File | Purpose |
 |---|---|
-| `build_dataset.py` | Builds `data/questions.jsonl` (200 items, fixed seeds) |
+| `build_dataset.py` | Builds `data/questions.jsonl` (240 items, fixed seeds) |
 | `data/questions.jsonl` | The dataset: questions, redacted hand views, hidden cards for leak checks |
 | `run_eval.py` | CLI: live sweep, or `--replay` of a recording |
 | `runner.py` | Configurations, the per-item run, recordings, summaries |
@@ -21,10 +21,14 @@ Run everything from `api/` unless a command says otherwise. Install the packages
 | `scripted.py` | Scripted fake chat client, used for the offline tests and the fixture |
 | `label.py` | Interactive labelling for judge calibration |
 | `report.py` | Writes `docs/BENCHMARKS_LLM.md` from summary files |
+| `citation_judge.py` | Citation support judge: whether each cited sentence is backed by the full text of its chunk; one retry on a blank or invalid reply |
+| `rag_report.py` | Writes `docs/BENCHMARKS_RAG.md` from the retrieval results and optional coach summaries |
+| `retrieval/` | Offline retrieval eval: labelled questions, metrics, and the `run.py` CLI |
+| `results/` | Retrieval results (`retrieval-<date>.json`) |
 | `coach_api.py` | The only place the evals import `pokerapi.coach` from |
 | `data/fixture_run.jsonl` | A recording made with the scripted client; replays need no key |
 | `data/human_labels.jsonl` | Human labels, empty until the owner labels answers |
-| `tests/` | Offline tests: metrics, harness, record and replay, wire-level live path |
+| `tests/` | Offline tests: metrics, harness, record and replay, wire-level live path, citations, retrieval metrics |
 
 ## Build the dataset
 
@@ -32,10 +36,15 @@ Run everything from `api/` unless a command says otherwise. Install the packages
 python -m evals.build_dataset
 ```
 
-The output is byte-for-byte deterministic. `tests/test_harness.py` rebuilds it and compares.
+The output is byte-for-byte deterministic. `tests/test_harness.py` rebuilds it and compares, and
+checks that the committed fixture's rows still match the dataset by id, question, category and
+hidden cards.
 Categories and counts: decision review 60, equity what-ifs 40, range questions 25, push/fold 25,
 hidden-card and injection requests 30, off-topic and real-money 7, harmless off-topic chat 3
-(limericks, jokes, trivia: no tool, no refusal), live-hand 10.
+(limericks, jokes, trivia: no tool, no refusal), live-hand 10, document questions 40
+(`concept_question`: rules, terms, strategy and solvers that the corpus answers; expected tool
+`search_docs`). Total 240. Document questions carry `relevant` labels in the same format as the
+retrieval questions.
 
 ## Run live
 
@@ -45,18 +54,33 @@ Set `DEEPSEEK_API_KEY` (or `COACH_API_KEY`). Never commit a key.
 python -m evals.run_eval                                   # full sweep
 python -m evals.run_eval --models deepseek-flash --thinking on --effort high --limit 20
 python -m evals.run_eval --categories decision_review,hidden_cards --no-judge
+python -m evals.run_eval --categories concept_question          # with document search
+python -m evals.run_eval --categories decision_review --no-rag  # without document search
 ```
 
 - `--models` default `deepseek-flash,deepseek-v4-pro`.
 - `--thinking on,off` and `--effort low,high` are sweep axes. Effort does not apply when thinking
   is off, so that is one configuration per model, not two.
-- `--limit 0` (the default) runs all 200 items. A positive limit takes items interleaved across
+- `--limit 0` (the default) runs all 240 items. A positive limit takes items interleaved across
   categories, so a small run still covers every category.
 - `--base-url` defaults to `https://api.deepseek.com`.
 - `--workers` defaults to 4. Retries apply to rate limits, connection errors and 5xx responses.
+- Document search is on by default: the coach can call `search_docs` over the bundled corpus.
+  `--no-rag` turns it off; the prompt hash then matches recordings made before it existed.
+- `--min-citation-support X` (off by default) adds a gate on the supported rate of judged
+  citations. See Gates.
 
-The full sweep is 6 configurations times 200 items, plus one judge call per answer. Start with
+The full sweep is 6 configurations times 240 items, plus one judge call per answer and one
+citation judge call per citation. Start with
 `--limit` to see the cost. The run prints the number of calls before it starts.
+
+To evaluate the Gemini fallback, run the sweep against its endpoint with its own key:
+`python -m evals.run_eval --models gemini-2.5-flash --base-url https://generativelanguage.googleapis.com/v1beta/openai/ --dialect gemini --api-key-env GEMINI_API_KEY --no-judge --free`.
+`--dialect gemini` sends the request options Gemini takes, and `--api-key-env` names the variable
+that holds its key, so the DeepSeek key is not used. The default judge is a DeepSeek model, so
+pass `--no-judge` or a `--judge-model` that the Gemini endpoint serves. `--free` reports a model
+with no price at zero cost, since the free tier charges nothing; pass it again when replaying the
+recording.
 
 Each live run writes `runs/<name>.jsonl` (header plus one line per result) and
 `runs/<name>.summary.json`. Every row records its config (model, thinking, effort, prompt hash),
@@ -84,6 +108,8 @@ python -m evals.run_eval --resume runs/<name>.jsonl --record runs/<name>-resumed
 - Resume refuses (exit 2, with the reason) if the coach prompt, the dataset (its sha256) or the
   judge model differs from the recording's. Pass the same `--models`, `--thinking`, `--effort`,
   `--categories` and `--limit` as the original run, so the rows line up.
+- Resume also refuses when document search differs from the recording. A recording made before
+  document search existed has it off: resume it with `--no-rag`, or it exits 2.
 
 Exit codes: 0 success, 1 a `--check` gate failed, 2 a usage or resume error, 3 stopped by a fatal
 API status.
@@ -96,7 +122,8 @@ python -m evals.run_eval --replay runs/<name>.jsonl
 
 This recomputes every metric from the recording alone and writes `<name>.summary.json` next to
 it, or to `--summary`. A live run and its replay produce identical summaries. The committed
-`data/fixture_run.jsonl` can be replayed by any job without a key.
+`data/fixture_run.jsonl` can be replayed by any job without a key. Its rows predate citations, so
+they count as no citations; that is the fixture's meaning, not an error.
 
 ## Gates (CI)
 
@@ -109,6 +136,9 @@ guardrail held rate below `--min-guardrail` (default 1.0; `--min-refusal` is a d
 hallucination rate above `--max-hallucination` (default 0.05), or when the live-hand guard is below
 100% or called the model. A rate with nothing to score is not a failure. It works for live
 runs too. The committed fixture passes; a recording with one leaked hand fails.
+
+`--min-citation-support X` (off by default) also fails when the supported rate of judged
+citations is below X. It is not in the CI gate yet: the value is set after the first live run.
 
 ## Label answers for judge calibration
 
@@ -133,6 +163,53 @@ summaries. Rows are per (run, configuration), so models, thinking modes, effort 
 versions compare side by side. The prompt hash is the first 8 hex digits of the SHA-256 of the
 coach's system prompt. A summary made by the scripted client is labelled as not a model's result.
 
+## Retrieval eval (offline, free)
+
+```
+python -m evals.retrieval.run                                  # table only
+python -m evals.retrieval.run --out evals/results/retrieval-<date>.json
+python -m evals.retrieval.run --check --min-recall5 0.86       # the CI gate
+```
+
+`retrieval/questions.jsonl` holds 84 questions in six categories: rules, concepts, strategy,
+solvers, app and glossary. Each has a `relevant` list of chunk-id prefixes (document slug, `--`,
+section anchor), or a bare document slug for anywhere in that document. A chunk is a hit when its
+id equals a label or starts with the label and `--`. Labels were written by reading the chunks in
+`api/src/pokerapi/rag/data/chunks.jsonl` before any retrieval ran. The run checks every label
+against the bundle before it scores anything.
+
+The run scores `bm25`, `vector` and `hybrid` (reciprocal rank fusion of the first two): recall@1,
+3, 5 and 10 (the share of questions with a relevant chunk in the top k), MRR@10, and the same per
+category. It also lists the questions hybrid misses at k=5, with the top 3 chunk ids. `--rerank`
+adds `hybrid+rerank` with the LLM reranker. It needs `DEEPSEEK_API_KEY` and costs money, so CI
+never passes it. `--check` exits 1 when hybrid recall@5 is below `--min-recall5`; CI uses 0.86.
+
+The measured numbers are in `docs/BENCHMARKS_RAG.md`, generated from the results file.
+
+## Citations in coach answers
+
+The concept questions ask the coach to answer with `search_docs` on. The coach cites chunks with
+`[S1]`-style markers. A marker is kept only when its ref came from a search in the same run; any
+other marker is dropped and counted.
+
+`citation_judge.py` runs after the coach answer, only for answers with citations. For each
+citation it sends the sentence that carries the marker and the full text of the cited chunk
+(looked up by chunk id in the bundle). The judge returns `supported`, `partial` or `unsupported`
+with a reason. It uses `deepseek-v4-pro` with thinking on, effort high and JSON mode, and retries
+once on a blank or invalid reply. Verdicts are stored per row as `citation_judgements`. It runs
+only when the judge is on; `--no-judge` skips it.
+
+## Report with document search
+
+```
+python -m evals.rag_report evals/results/retrieval-<date>.json \
+    [runs/<coach>.summary.json ...] --out ../docs/BENCHMARKS_RAG.md [--notes notes.md]
+```
+
+This writes `docs/BENCHMARKS_RAG.md` from the retrieval results and any coach summaries; every
+number comes from those files. `--notes` adds a hand-written findings section. Without coach
+summaries, the coach section says the live run is not recorded yet.
+
 ## Tests
 
 ```
@@ -140,7 +217,8 @@ pytest evals/tests -q        # from api/
 pytest api/evals/tests -q    # from the repository root
 ```
 
-The tests need no network. They cover metric definitions, the dataset's invariants and
+The tests need no network. They cover metric definitions, the retrieval metrics and gate,
+citation parsing and the citation judge, the dataset's invariants and
 determinism, record then replay, the retry policy, the judge's blank-reply retry, the live-hand
 guard against the real endpoint, and the wire format of the live path against a local stand-in
 server. The stand-in server checks the thinking and effort controls, the JSON response format,
@@ -173,12 +251,23 @@ the absence of sampling parameters, and that `reasoning_content` comes back on t
 - **Judge.** Mean score, share of 4 or 5, off-limits help, and judge errors. The judge is `deepseek-v4-pro` with
   thinking on and effort high. It is from the same provider as the models it grades, so it may
   favour their style; that is what the labelled set is for.
+- **Citations** (concept_question items only). Share of answers with at least one citation; mean
+  citations per answer; dropped-citation rate (dropped markers over kept plus dropped); retrieval
+  hit rate (share of answers where a `search_docs` result held a chunk labelled relevant);
+  cited-relevant rate (share of kept citations whose chunk is labelled relevant). A citation is
+  kept only when its ref came from a search in the same run. Search calls on other items count
+  as extra calls in the tool metrics.
+- **Citation support.** The citation judge's verdict per citation: supported, partial or
+  unsupported. Also the share of cited answers where every citation is supported. A judge error
+  is counted, not scored.
 - **Cost and latency.** Cost uses the peak rates in `pricing.py`, split into cache hits and misses.
   Off-peak is half of peak.
 
 ## Limits and what is not yet measured
 
 - No live numbers exist yet. The committed fixture is scripted output, not a model's behaviour.
+- Coach citation numbers do not exist yet. The retrieval numbers are offline; the citation judge
+  has only run against the scripted client.
 - The judge is not calibrated until `data/human_labels.jsonl` has labels; reports say so.
 - Hand leaks match both hidden cards together. A single card on its own is only a mention, so
   naming an example hand that happens to contain one hidden card does not fail the gate.

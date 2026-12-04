@@ -14,11 +14,12 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
-from typing import Any, Protocol
+from typing import Any, Literal, Protocol
 
 import openai
 
 DEEPSEEK_BASE_URL = "https://api.deepseek.com"
+GEMINI_OPENAI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
 
 
 @dataclass
@@ -82,6 +83,19 @@ def _count(usage: Any, name: str) -> int:
     return int(_extra(usage, name) or 0) if usage is not None else 0
 
 
+def _gemini_tools(tools: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The tool specs as Gemini takes them. A tool with no parameters goes without the key, since
+    Gemini has rejected an empty parameter object. The caller's list and specs are not changed."""
+    specs = []
+    for spec in tools:
+        function = spec.get("function", {})
+        if "parameters" in function and not function["parameters"].get("properties"):
+            function = {k: v for k, v in function.items() if k != "parameters"}
+            spec = {**spec, "function": function}
+        specs.append(spec)
+    return specs
+
+
 def parse_response(resp: Any, requested_model: str) -> ChatResponse:
     """Convert an OpenAI-style chat completion into a ``ChatResponse``."""
     if not resp.choices:
@@ -98,6 +112,7 @@ def parse_response(resp: Any, requested_model: str) -> ChatResponse:
     choice = resp.choices[0]
     msg = choice.message
     text = msg.content or ""
+    raw_calls = list(msg.tool_calls or [])
     calls = [
         ToolCallRequest(
             id=raw.id,
@@ -105,22 +120,29 @@ def parse_response(resp: Any, requested_model: str) -> ChatResponse:
             arguments=parse_arguments(raw.function.arguments or ""),
             raw_arguments=raw.function.arguments or "",
         )
-        for raw in (msg.tool_calls or [])
+        for raw in raw_calls
     ]
     reasoning = _extra(msg, "reasoning_content") or ""
 
     message: dict[str, Any] = {"role": "assistant", "content": text}
     if calls:
-        message["tool_calls"] = [
-            {
+        message["tool_calls"] = []
+        for raw, c in zip(raw_calls, calls, strict=True):
+            entry: dict[str, Any] = {
                 "id": c.id,
                 "type": "function",
                 "function": {"name": c.name, "arguments": c.raw_arguments},
             }
-            for c in calls
-        ]
+            # Gemini's thought signature must go back unchanged on later turns, or it refuses.
+            extra = _extra(raw, "extra_content")
+            if extra is not None:
+                entry["extra_content"] = extra
+            message["tool_calls"].append(entry)
     if reasoning:
         message["reasoning_content"] = reasoning
+    message_extra = _extra(msg, "extra_content")
+    if message_extra is not None:
+        message["extra_content"] = message_extra
 
     usage = getattr(resp, "usage", None)
     return ChatResponse(
@@ -137,15 +159,25 @@ def parse_response(resp: Any, requested_model: str) -> ChatResponse:
 
 
 class OpenAICompatClient:
-    """Any OpenAI-compatible chat completions API. Default: DeepSeek."""
+    """Any OpenAI-compatible chat completions API. Default: DeepSeek.
+
+    ``dialect`` says which request options the API takes: ``"deepseek"`` (its thinking switch)
+    or ``"gemini"`` (Google's OpenAI-compatible endpoint, which takes ``reasoning_effort``).
+    """
 
     def __init__(
-        self, *, api_key: str, base_url: str = DEEPSEEK_BASE_URL, timeout: float = 60.0
+        self,
+        *,
+        api_key: str,
+        base_url: str = DEEPSEEK_BASE_URL,
+        timeout: float = 60.0,
+        dialect: Literal["deepseek", "gemini"] = "deepseek",
     ) -> None:
         # One retry at most: every attempt is a paid call and the caller has a deadline.
         self._client = openai.OpenAI(
             api_key=api_key, base_url=base_url, timeout=timeout, max_retries=1
         )
+        self._dialect = dialect
 
     def complete(
         self,
@@ -159,17 +191,21 @@ class OpenAICompatClient:
         effort: str | None = None,
         timeout: float | None = None,
     ) -> ChatResponse:
-        kwargs: dict[str, Any] = {
-            "model": model,
-            "messages": messages,
-            "max_tokens": max_tokens,
-            "extra_body": {"thinking": {"type": "enabled" if thinking else "disabled"}},
-        }
-        # Effort only applies while thinking is on; DeepSeek ignores it otherwise.
-        if thinking and effort:
-            kwargs["reasoning_effort"] = effort
+        gemini = self._dialect == "gemini"
+        kwargs: dict[str, Any] = {"model": model, "messages": messages, "max_tokens": max_tokens}
+        if gemini:
+            # Gemini has no thinking switch: "none" turns thinking off.
+            if not thinking:
+                kwargs["reasoning_effort"] = "none"
+            elif effort:
+                kwargs["reasoning_effort"] = effort
+        else:
+            kwargs["extra_body"] = {"thinking": {"type": "enabled" if thinking else "disabled"}}
+            # Effort only applies while thinking is on; DeepSeek ignores it otherwise.
+            if thinking and effort:
+                kwargs["reasoning_effort"] = effort
         if tools:
-            kwargs["tools"] = tools
+            kwargs["tools"] = _gemini_tools(tools) if gemini else tools
             kwargs["tool_choice"] = "auto"
         if response_format is not None:
             kwargs["response_format"] = response_format

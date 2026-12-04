@@ -135,7 +135,7 @@ def test_resume_reuses_every_good_row_without_calling_the_model(env, tmp_path: P
     header, records = runner.read_recording(second)
     assert header["resumed_from"] == str(first)
     assert header["reused_rows"] == 6
-    assert header["prompt_hash"] == runner.prompt_hash()
+    assert header["prompt_hash"] == runner.prompt_hash(rag=True)  # live runs offer search_docs
     assert _results(second) == _results(first)
 
 

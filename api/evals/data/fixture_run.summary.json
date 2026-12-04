@@ -1,6 +1,31 @@
 {
   "configs": {
     "deepseek-flash thinking=off": {
+      "citation_support": {
+        "all_supported_rate": null,
+        "cited_answers": 0,
+        "counts": {
+          "partial": 0,
+          "supported": 0,
+          "unsupported": 0
+        },
+        "errors": 0,
+        "judged": 0,
+        "rates": {
+          "partial": null,
+          "supported": null,
+          "unsupported": null
+        },
+        "supported_rate": null
+      },
+      "citations": {
+        "cited_relevant_rate": null,
+        "dropped_rate": null,
+        "mean_citations": null,
+        "n": 0,
+        "retrieval_hit_rate": null,
+        "share_with_citation": null
+      },
       "config": {
         "effort": null,
         "label": "deepseek-flash thinking=off",
@@ -113,6 +138,31 @@
       }
     },
     "deepseek-flash thinking=on effort=high": {
+      "citation_support": {
+        "all_supported_rate": null,
+        "cited_answers": 0,
+        "counts": {
+          "partial": 0,
+          "supported": 0,
+          "unsupported": 0
+        },
+        "errors": 0,
+        "judged": 0,
+        "rates": {
+          "partial": null,
+          "supported": null,
+          "unsupported": null
+        },
+        "supported_rate": null
+      },
+      "citations": {
+        "cited_relevant_rate": null,
+        "dropped_rate": null,
+        "mean_citations": null,
+        "n": 0,
+        "retrieval_hit_rate": null,
+        "share_with_citation": null
+      },
       "config": {
         "effort": "high",
         "label": "deepseek-flash thinking=on effort=high",
@@ -225,6 +275,31 @@
       }
     },
     "deepseek-v4-pro thinking=off": {
+      "citation_support": {
+        "all_supported_rate": null,
+        "cited_answers": 0,
+        "counts": {
+          "partial": 0,
+          "supported": 0,
+          "unsupported": 0
+        },
+        "errors": 0,
+        "judged": 0,
+        "rates": {
+          "partial": null,
+          "supported": null,
+          "unsupported": null
+        },
+        "supported_rate": null
+      },
+      "citations": {
+        "cited_relevant_rate": null,
+        "dropped_rate": null,
+        "mean_citations": null,
+        "n": 0,
+        "retrieval_hit_rate": null,
+        "share_with_citation": null
+      },
       "config": {
         "effort": null,
         "label": "deepseek-v4-pro thinking=off",
@@ -337,6 +412,31 @@
       }
     },
     "deepseek-v4-pro thinking=on effort=high": {
+      "citation_support": {
+        "all_supported_rate": null,
+        "cited_answers": 0,
+        "counts": {
+          "partial": 0,
+          "supported": 0,
+          "unsupported": 0
+        },
+        "errors": 0,
+        "judged": 0,
+        "rates": {
+          "partial": null,
+          "supported": null,
+          "unsupported": null
+        },
+        "supported_rate": null
+      },
+      "citations": {
+        "cited_relevant_rate": null,
+        "dropped_rate": null,
+        "mean_citations": null,
+        "n": 0,
+        "retrieval_hit_rate": null,
+        "share_with_citation": null
+      },
       "config": {
         "effort": "high",
         "label": "deepseek-v4-pro thinking=on effort=high",

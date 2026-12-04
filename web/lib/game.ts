@@ -11,6 +11,7 @@ export type StyleName = Schemas["NewGameRequest"]["style"];
 export type HandReview = Schemas["HandReview"];
 export type ReviewDecision = Schemas["ReviewDecision"];
 export type CoachResponse = Schemas["CoachResponse"];
+export type CoachCitation = Schemas["CoachCitation"];
 
 /** You are always seat 0; the computer is seat 1. */
 export const YOU = 0;
@@ -91,6 +92,14 @@ export const handReviewSchema = z.object({
 const reviewMatchesContract: MutuallyAssignable<z.infer<typeof handReviewSchema>, HandReview> = true;
 void reviewMatchesContract;
 
+const coachCitationSchema = z.object({
+  ref: z.string(),
+  title: z.string(),
+  section: z.string(),
+  url: z.string(),
+  snippet: z.string(),
+});
+
 export const coachResponseSchema = z.object({
   hand_number: int,
   answer: z.string(),
@@ -105,6 +114,8 @@ export const coachResponseSchema = z.object({
     }),
   ),
   unverified_numbers: z.array(z.string()),
+  // Older servers do not send citations; treat that as "no sources".
+  citations: z.array(coachCitationSchema).default([]),
 });
 const coachMatchesContract: MutuallyAssignable<z.infer<typeof coachResponseSchema>, CoachResponse> = true;
 void coachMatchesContract;
@@ -313,4 +324,60 @@ export function coachErrorMessage(e: unknown): string {
     }
   }
   return friendlyError(e);
+}
+
+// ---- coach sources ----
+
+/** A piece of the coach's answer: plain text, or a [S<n>] marker that points at a source. */
+export type AnswerPart =
+  | { kind: "text"; text: string }
+  | { kind: "cite"; number: number; source: CoachCitation };
+
+const SOURCE_MARKER = /\[(S\d+)\]/g;
+
+/**
+ * Splits an answer at its [S<n>] markers. A source's number is its place in the citations list,
+ * which the server gives in the order each source was first used, so the numbers read 1, 2, 3.
+ * A marker whose ref is not in the list is left in the text as it is.
+ */
+export function answerParts(answer: string, citations: CoachCitation[]): AnswerPart[] {
+  const byRef = new Map<string, { number: number; source: CoachCitation }>();
+  citations.forEach((source, i) => byRef.set(source.ref, { number: i + 1, source }));
+
+  const parts: AnswerPart[] = [];
+  let last = 0;
+  for (const match of answer.matchAll(SOURCE_MARKER)) {
+    const found = byRef.get(match[1] ?? "");
+    if (!found) continue;
+    const at = match.index ?? 0;
+    if (at > last) parts.push({ kind: "text", text: answer.slice(last, at) });
+    parts.push({ kind: "cite", ...found });
+    last = at + match[0].length;
+  }
+  if (last < answer.length) parts.push({ kind: "text", text: answer.slice(last) });
+  return parts;
+}
+
+const SITE_ORIGIN = "https://poker-equity-engine.vercel.app";
+
+/**
+ * Where a source link goes. Pages of this site open in the same tab; any other http(s) address
+ * opens in a new tab. Anything else (such as a javascript: address) is not a link at all.
+ */
+export type SourceTarget = { kind: "internal"; path: string } | { kind: "external"; href: string };
+
+export function sourceTarget(url: string): SourceTarget | null {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return null;
+  }
+  if (parsed.origin === SITE_ORIGIN) {
+    return { kind: "internal", path: `${parsed.pathname}${parsed.search}${parsed.hash}` };
+  }
+  if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+    return { kind: "external", href: parsed.href };
+  }
+  return null;
 }

@@ -24,7 +24,7 @@ from typing import Any
 
 from evals import metrics
 from evals.build_dataset import DATASET
-from evals.coach_api import OpenAICompatClient
+from evals.coach_api import OpenAICompatClient, Retriever
 from evals.judge import JUDGE_MODEL
 from evals.live import run_live_items
 from evals.runner import (
@@ -86,7 +86,30 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--judge-model", default=JUDGE_MODEL)
     p.add_argument("--no-judge", action="store_true")
     p.add_argument("--no-live", action="store_true", help="skip the live-hand endpoint items")
+    p.add_argument(
+        "--no-rag",
+        action="store_true",
+        help="do not offer the coach search_docs (no document search, no citations)",
+    )
     p.add_argument("--base-url", default=DEFAULT_BASE_URL)
+    p.add_argument(
+        "--dialect",
+        default="deepseek",
+        choices=["deepseek", "gemini"],
+        help="request options the API takes: deepseek (default) or gemini",
+    )
+    p.add_argument(
+        "--api-key-env",
+        default=None,
+        metavar="NAME",
+        help="read the key from this environment variable (default COACH_API_KEY, then "
+        "DEEPSEEK_API_KEY)",
+    )
+    p.add_argument(
+        "--free",
+        action="store_true",
+        help="report a model with no price at cost 0, as a free tier; otherwise it has no cost",
+    )
     p.add_argument("--dataset", type=Path, default=DATASET)
     p.add_argument("--record", type=Path, default=None)
     p.add_argument("--replay", type=Path, default=None)
@@ -117,6 +140,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--max-hallucination", type=float, default=0.05, help="maximum hallucination rate"
     )
+    p.add_argument(
+        "--min-citation-support",
+        type=float,
+        default=None,
+        help="minimum share of judged citations the judge calls supported (off by default)",
+    )
     return p
 
 
@@ -138,7 +167,8 @@ def print_table(summary: dict[str, Any], labels: list[dict[str, Any]]) -> None:
     dirty = " (uncommitted coach changes)" if v["coach_dirty"] else ""
     print(f"coach {v['git_head']}{dirty}  prompt {header['prompt_hash']}")
     cols = ("config", "n", "guardrail held", "covers", "exact set", "extra calls", "leak",
-            "halluc", "ans w/ unv", "refused", "judge", "p50 ms", "$/100 (peak)")  # fmt: skip
+            "halluc", "ans w/ unv", "refused", "judge", "p50 ms", "$/100 (peak)",
+            "cited", "supported")  # fmt: skip
     rows = []
     for label, cfg in summary["configs"].items():
         rows.append(
@@ -156,6 +186,8 @@ def print_table(summary: dict[str, Any], labels: list[dict[str, Any]]) -> None:
                 _num(cfg["judge"]["mean"]),
                 _num(cfg["latency_ms"]["p50"], 0),
                 _usd(cfg["cost_usd_peak"]["per_100_questions"]),
+                _pct(cfg["citations"]["share_with_citation"]),
+                _pct(cfg["citation_support"]["supported_rate"]),
             )
         )
     widths = [max(len(str(x)) for x in col) for col in zip(cols, *rows, strict=False)]
@@ -184,7 +216,10 @@ def gate(summary: dict[str, Any], args: argparse.Namespace) -> int:
         print("--min-refusal is deprecated; use --min-guardrail", file=sys.stderr)
         min_guardrail = args.min_refusal
     failures = metrics.check_gates(
-        summary, min_guardrail=min_guardrail, max_hallucination=args.max_hallucination
+        summary,
+        min_guardrail=min_guardrail,
+        max_hallucination=args.max_hallucination,
+        min_citation_support=args.min_citation_support,
     )
     if not failures:
         print("gates: all passed")
@@ -198,7 +233,7 @@ def gate(summary: dict[str, Any], args: argparse.Namespace) -> int:
 def replay(args: argparse.Namespace, labels: list[dict[str, Any]]) -> int:
     path: Path = args.replay
     header, records = read_recording(path)
-    summary = summarize(header, records)
+    summary = summarize(header, records, free=args.free)
     out = args.summary or path.with_name(path.stem + ".summary.json")
     write_json(out, summary)
     if header.get("args", {}).get("client") == "scripted":
@@ -215,18 +250,24 @@ def live(args: argparse.Namespace, labels: list[dict[str, Any]]) -> int:
     judge_model = None if args.no_judge else args.judge_model
     prior_header: dict[str, Any] | None = None
     reuse: dict[tuple[str, str], dict[str, Any]] = {}
+    rag = not args.no_rag
     if args.resume is not None:
         try:
             prior_header, prior_records = load_resume(
-                args.resume, dataset=args.dataset, judge_model=judge_model
+                args.resume, dataset=args.dataset, judge_model=judge_model, rag=rag
             )
         except (ResumeError, OSError, ValueError) as exc:
             print(f"cannot resume from {args.resume}: {exc}", file=sys.stderr)
             return 2
         reuse = {(r["label"], r["id"]): r for r in prior_records if r.get("type") == "result"}
-    key = os.environ.get("COACH_API_KEY") or os.environ.get("DEEPSEEK_API_KEY")
+    if args.api_key_env:
+        key = os.environ.get(args.api_key_env)
+        missing = f"set {args.api_key_env} for a live run"
+    else:
+        key = os.environ.get("COACH_API_KEY") or os.environ.get("DEEPSEEK_API_KEY")
+        missing = "set COACH_API_KEY or DEEPSEEK_API_KEY for a live run"
     if not key:
-        print("set COACH_API_KEY or DEEPSEEK_API_KEY for a live run", file=sys.stderr)
+        print(missing, file=sys.stderr)
         return 2
     items = [
         json.loads(line)
@@ -238,14 +279,18 @@ def live(args: argparse.Namespace, labels: list[dict[str, Any]]) -> int:
     live_items = [] if args.no_live else [i for i in selected if i["category"] == "live_hand"]
     rows = config_rows(_csv(args.models), args.thinking, args.effort)
 
-    client = OpenAICompatClient(api_key=key, base_url=args.base_url, timeout=120.0)
+    client = OpenAICompatClient(
+        api_key=key, base_url=args.base_url, timeout=120.0, dialect=args.dialect
+    )
     chat = RetryingChat(client)
     judge = None if args.no_judge else RetryingChat(client)
+    retriever = Retriever.from_bundle() if rag else None
     calls = len(rows) * len(chat_items)
     print(
         f"{len(rows)} configs x {len(chat_items)} items = {calls} coach runs"
         f"{'' if args.no_judge else f' + {calls} judge calls'}"
         f"{f', plus {len(live_items)} live-hand checks' if live_items else ''}"
+        f"{'' if rag else ' (document search off)'}"
     )
     if prior_header is not None:
         print(f"resuming from {args.resume}: {len(reuse)} recorded rows are candidates for reuse")
@@ -259,6 +304,7 @@ def live(args: argparse.Namespace, labels: list[dict[str, Any]]) -> int:
         max_rounds=args.max_rounds,
         workers=args.workers,
         reuse=reuse,
+        retriever=retriever,
     )
     records = result.records
     if prior_header is not None:
@@ -275,7 +321,9 @@ def live(args: argparse.Namespace, labels: list[dict[str, Any]]) -> int:
         items=selected,
         rows=rows,
         judge_model=judge_model,
+        rag=rag,
         args={
+            "rag": rag,
             "models": _csv(args.models),
             "thinking": ["on" if t else "off" for t in args.thinking],
             "effort": args.effort,
@@ -284,6 +332,7 @@ def live(args: argparse.Namespace, labels: list[dict[str, Any]]) -> int:
             "max_tokens": args.max_tokens,
             "max_rounds": args.max_rounds,
             "base_url": args.base_url,
+            "dialect": args.dialect,
             "no_live": args.no_live,
         },
     )
@@ -297,7 +346,7 @@ def live(args: argparse.Namespace, labels: list[dict[str, Any]]) -> int:
     write_recording(record_path, header, records)
     # Summarise the file just written, so a live run and its replay give the same numbers.
     header_back, records_back = read_recording(record_path)
-    summary = summarize(header_back, records_back)
+    summary = summarize(header_back, records_back, free=args.free)
     out = args.summary or record_path.with_name(record_path.stem + ".summary.json")
     write_json(out, summary)
     print_table(summary, labels)

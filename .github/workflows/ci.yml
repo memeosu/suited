@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:17
+        image: pgvector/pgvector:pg17
         env:
           POSTGRES_USER: poker
           POSTGRES_PASSWORD: poker
@@ -38,6 +38,8 @@ jobs:
           python-version: "3.12"
       - run: pip install -e "./engine" -e "./api[dev]"
       - run: ruff check api
+      - name: The retrieval corpus bundle is up to date with docs/knowledge
+        run: python -m pokerapi.rag.build --check
       - run: pytest api/tests
       - name: Test again against PostgreSQL
         run: pytest api/tests
@@ -46,6 +48,9 @@ jobs:
           TEST_DATABASE_URL: postgresql://poker:poker@localhost:5432/poker
       - name: Test the coach eval harness
         run: pytest api/evals/tests
+      - name: Check offline retrieval recall on the labelled question set (no model calls)
+        working-directory: api
+        run: python -m evals.retrieval.run --check --min-recall5 0.86
       - name: Replay the recorded coach eval and check its gates (no model calls)
         working-directory: api
         run: python -m evals.run_eval --replay evals/data/fixture_run.jsonl --check

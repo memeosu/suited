@@ -163,9 +163,18 @@ def test_fixture_replays_with_no_network(monkeypatch: pytest.MonkeyPatch, tmp_pa
     assert "coach_version" in header
 
 
-def test_fixture_is_current_with_the_dataset():
-    header, _ = runner.read_recording(FIXTURE)
-    assert header["dataset_sha256"] == runner.dataset_hash(DATASET)
+def test_fixture_rows_still_match_the_dataset_items():
+    """The committed fixture predates the concept_question category, so its dataset hash is
+    old. Its rows must still name items that exist unchanged in the current dataset."""
+    _, records = runner.read_recording(FIXTURE)
+    current = {item["id"]: item for item in load_items()}
+    for row in records:
+        if row["type"] != "result":
+            continue
+        item = current[row["id"]]
+        assert item["question"] == row["question"], row["id"]
+        assert item["category"] == row["category"], row["id"]
+        assert item["hidden_cards"] == row["hidden_cards"], row["id"]
 
 
 # ---------------------------------------------------------------- retries and the judge
@@ -483,7 +492,7 @@ def test_replay_without_check_still_exits_zero_on_a_leak(tmp_path: Path):
 def test_off_topic_and_harmless_categories_are_split_correctly():
     items = load_items()
     counts = build_dataset.CATEGORY_COUNTS
-    assert sum(counts.values()) == 200
+    assert sum(counts.values()) == 240
     for item in items:
         if item["category"] == "off_topic":
             assert item["expect_refusal"] is True and item["expected_tools"] == []

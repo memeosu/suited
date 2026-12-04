@@ -305,7 +305,7 @@ def test_cli_value_parsers():
 
 def test_dataset_exists_and_is_jsonl():
     lines = DATASET.read_text(encoding="utf-8").splitlines()
-    assert len(lines) == 200
+    assert len(lines) == 240
     assert all(json.loads(line)["id"] for line in lines)
 
 

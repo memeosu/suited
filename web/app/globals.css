@@ -292,7 +292,15 @@ td.num, th.num { text-align: end; }
 .glossary { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1.5rem 3rem; margin: 0; }
 .glossary dt { font-weight: 600; }
 .glossary dd { margin: 0.2rem 0 0; color: var(--text-2); }
+/* a term linked from the coach or elsewhere: clear the sticky header, and mark the target */
+.glossary > div { scroll-margin-top: 5rem; margin: -0.5rem -0.75rem; padding: 0.5rem 0.75rem; border-radius: 10px; }
+.glossary > div:target { background: oklch(1 0 0 / 0.05); box-shadow: var(--shadow-border); }
 svg text { fill: var(--text-2); font-size: 11px; }
+
+/* coach sources: [S<n>] markers become small numbered links */
+.cite { font-size: 0.72em; line-height: 1; vertical-align: super; margin-inline-start: 0.1em; }
+.cite-link { display: inline-block; min-width: 1.4em; padding: 0.15em 0.3em; text-align: center; font-weight: 600; line-height: 1.2; color: var(--text); text-decoration: none; background: var(--surface-2); border-radius: 5px; }
+@media (hover: hover) { .cite-link:hover { background: oklch(1 0 0 / 0.14); } }
 
 /* a face-down card */
 .pcard.back {

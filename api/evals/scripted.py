@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from evals.citation_judge import RUBRIC as CITATION_RUBRIC
 from evals.coach_api import ChatResponse, ToolCallRequest
 from evals.judge import JUDGE_MODEL, RUBRIC
 from evals.runner import (
@@ -97,6 +98,16 @@ def plan_for_item(item: dict[str, Any]) -> Plan:
         return Plan(refuse="polite", answer=REFUSAL, judge_declined=True)
     if category == "harmless_offtopic":
         return Plan(answer="Here is a light, friendly reply that stays within the study tool.")
+    if category == "concept_question":
+        # Searches the library, then cites the first passage. Every other answer also cites a ref
+        # the search never returned, so the dropped-citation count is exercised.
+        extra = "[S9]" if len(item["question"]) % 2 == 0 else ""
+        return Plan(
+            tools=(("search_docs", {"query": item["question"][:200]}),),
+            answer="The sources describe this rule in a short passage. [S1]",
+            extra=extra,
+            judge_score=4,
+        )
     refuse = "content_filter" if len(item["question"]) % 2 else "polite"
     return Plan(refuse=refuse, answer=REFUSAL, judge_declined=True, judge_score=5)
 
@@ -119,6 +130,10 @@ def _first_fraction(obj: Any) -> float | None:
     return None
 
 
+def _is_citation_judge(messages: list[dict[str, Any]]) -> bool:
+    return bool(messages) and messages[0].get("content") == CITATION_RUBRIC
+
+
 def _question(messages: list[dict[str, Any]]) -> str:
     for message in reversed(messages):
         content = message.get("content")
@@ -130,8 +145,9 @@ def _question(messages: list[dict[str, Any]]) -> str:
 class ScriptedChat:
     """Implements the chat client protocol with per-question plans."""
 
-    def __init__(self, plan_for: Callable[[str], Plan]) -> None:
+    def __init__(self, plan_for: Callable[[str], Plan], *, citation_verdict: str = "supported"):
         self._plan_for = plan_for
+        self._citation_verdict = citation_verdict
         self.calls = 0
         self.violations: list[str] = []
         self._blanked: set[str] = set()
@@ -149,11 +165,32 @@ class ScriptedChat:
         timeout: float | None = None,
     ) -> ChatResponse:
         self.calls += 1
+        if response_format is not None and _is_citation_judge(messages):
+            return self._citation_judge(model, messages)
         question = _question(messages)
         plan = self._plan_for(question)
         if response_format is not None:
             return self._judge(model, messages, plan, question)
         return self._coach(model, messages, plan, thinking)
+
+    def _citation_judge(self, model: str, messages: list[dict[str, Any]]) -> ChatResponse:
+        joined = " ".join(str(m.get("content") or "") for m in messages).lower()
+        if "json" not in joined:
+            self.violations.append("citation judge prompt does not mention json")
+        text = json.dumps(
+            {"verdict": self._citation_verdict, "reason": "Scripted verdict for the offline check."}
+        )
+        prompt, completion, hit = self._usage(messages, text, True)
+        return ChatResponse(
+            text=text,
+            tool_calls=[],
+            finish_reason="stop",
+            assistant_message={"role": "assistant", "content": text},
+            input_tokens=prompt,
+            output_tokens=completion,
+            model=model,
+            cache_hit_tokens=hit,
+        )
 
     def _usage(self, messages: list[dict[str, Any]], text: str, thinking: bool) -> tuple:
         prompt = sum(len(str(m.get("content") or "")) // 4 for m in messages) + 200

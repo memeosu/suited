@@ -1,0 +1,504 @@
+{
+  "args": {
+    "methods": [
+      "bm25",
+      "vector",
+      "hybrid"
+    ],
+    "min_recall5": 0.86,
+    "rerank": false
+  },
+  "corpus": {
+    "chunks": 170,
+    "hash": "0f1533e32db7b4aa513a9381067e0883721fc716ccea6ac93e7b979096ce26cc",
+    "sources": [
+      {
+        "chunks": 7,
+        "kind": "markdown",
+        "path": "docs/knowledge/rules/betting-basics.md"
+      },
+      {
+        "chunks": 5,
+        "kind": "markdown",
+        "path": "docs/knowledge/rules/minimum-raise.md"
+      },
+      {
+        "chunks": 7,
+        "kind": "markdown",
+        "path": "docs/knowledge/rules/short-all-in.md"
+      },
+      {
+        "chunks": 5,
+        "kind": "markdown",
+        "path": "docs/knowledge/rules/side-pots.md"
+      },
+      {
+        "chunks": 6,
+        "kind": "markdown",
+        "path": "docs/knowledge/rules/showdown-and-hand-rankings.md"
+      },
+      {
+        "chunks": 4,
+        "kind": "markdown",
+        "path": "docs/knowledge/concepts/equity-and-pot-odds.md"
+      },
+      {
+        "chunks": 5,
+        "kind": "markdown",
+        "path": "docs/knowledge/concepts/ranges-and-combos.md"
+      },
+      {
+        "chunks": 4,
+        "kind": "markdown",
+        "path": "docs/knowledge/concepts/position.md"
+      },
+      {
+        "chunks": 5,
+        "kind": "markdown",
+        "path": "docs/knowledge/concepts/expected-value.md"
+      },
+      {
+        "chunks": 5,
+        "kind": "markdown",
+        "path": "docs/knowledge/concepts/fold-equity.md"
+      },
+      {
+        "chunks": 5,
+        "kind": "markdown",
+        "path": "docs/knowledge/strategy/push-fold.md"
+      },
+      {
+        "chunks": 6,
+        "kind": "markdown",
+        "path": "docs/knowledge/strategy/heads-up-preflop.md"
+      },
+      {
+        "chunks": 5,
+        "kind": "markdown",
+        "path": "docs/knowledge/strategy/value-bets-and-bluffs.md"
+      },
+      {
+        "chunks": 5,
+        "kind": "markdown",
+        "path": "docs/knowledge/strategy/bet-sizing.md"
+      },
+      {
+        "chunks": 5,
+        "kind": "markdown",
+        "path": "docs/knowledge/solvers/nash-and-exploitability.md"
+      },
+      {
+        "chunks": 6,
+        "kind": "markdown",
+        "path": "docs/knowledge/solvers/cfr.md"
+      },
+      {
+        "chunks": 5,
+        "kind": "markdown",
+        "path": "docs/knowledge/app/odds.md"
+      },
+      {
+        "chunks": 5,
+        "kind": "markdown",
+        "path": "docs/knowledge/app/hand-charts.md"
+      },
+      {
+        "chunks": 6,
+        "kind": "markdown",
+        "path": "docs/knowledge/app/push-fold.md"
+      },
+      {
+        "chunks": 4,
+        "kind": "markdown",
+        "path": "docs/knowledge/app/poker-ai.md"
+      },
+      {
+        "chunks": 4,
+        "kind": "markdown",
+        "path": "docs/knowledge/app/play.md"
+      },
+      {
+        "chunks": 5,
+        "kind": "markdown",
+        "path": "docs/knowledge/app/private-tables.md"
+      },
+      {
+        "chunks": 5,
+        "kind": "markdown",
+        "path": "docs/knowledge/app/hand-review.md"
+      },
+      {
+        "chunks": 4,
+        "kind": "markdown",
+        "path": "docs/knowledge/app/coach.md"
+      },
+      {
+        "chunks": 30,
+        "kind": "glossary",
+        "path": "web/content/glossary.json"
+      },
+      {
+        "chunks": 14,
+        "kind": "markdown",
+        "path": "docs/TABLES.md"
+      },
+      {
+        "chunks": 1,
+        "kind": "markdown",
+        "path": "docs/BENCHMARKS_PUSHFOLD.md"
+      },
+      {
+        "chunks": 2,
+        "kind": "markdown",
+        "path": "docs/BENCHMARKS_SOLVER.md"
+      }
+    ]
+  },
+  "created_at": "2026-12-04T07:58:39+00:00",
+  "embedding": "potion-base-8M",
+  "environment": {
+    "cpus": 4,
+    "platform": "Linux-6.18.44-fc-v1252-x86_64-with-glibc2.39",
+    "python": "3.13.18"
+  },
+  "k": [
+    1,
+    3,
+    5,
+    10
+  ],
+  "methods": {
+    "bm25": {
+      "by_category": {
+        "app": {
+          "mrr10": 0.5776515151515151,
+          "n": 22,
+          "recall": {
+            "1": 0.36363636363636365,
+            "10": 0.9545454545454546,
+            "3": 0.7727272727272727,
+            "5": 0.8181818181818182
+          }
+        },
+        "concepts": {
+          "mrr10": 0.725,
+          "n": 12,
+          "recall": {
+            "1": 0.5833333333333334,
+            "10": 1.0,
+            "3": 0.75,
+            "5": 1.0
+          }
+        },
+        "glossary": {
+          "mrr10": 0.4431818181818182,
+          "n": 11,
+          "recall": {
+            "1": 0.2727272727272727,
+            "10": 0.8181818181818182,
+            "3": 0.5454545454545454,
+            "5": 0.6363636363636364
+          }
+        },
+        "rules": {
+          "mrr10": 0.875,
+          "n": 20,
+          "recall": {
+            "1": 0.8,
+            "10": 0.95,
+            "3": 0.95,
+            "5": 0.95
+          }
+        },
+        "solvers": {
+          "mrr10": 0.7291666666666666,
+          "n": 8,
+          "recall": {
+            "1": 0.625,
+            "10": 1.0,
+            "3": 0.75,
+            "5": 1.0
+          }
+        },
+        "strategy": {
+          "mrr10": 0.7727272727272727,
+          "n": 11,
+          "recall": {
+            "1": 0.7272727272727273,
+            "10": 0.9090909090909091,
+            "3": 0.7272727272727273,
+            "5": 0.9090909090909091
+          }
+        }
+      },
+      "mrr10": 0.6918650793650793,
+      "n": 84,
+      "recall": {
+        "1": 0.5595238095238095,
+        "10": 0.9404761904761905,
+        "3": 0.7738095238095238,
+        "5": 0.8809523809523809
+      }
+    },
+    "hybrid": {
+      "by_category": {
+        "app": {
+          "mrr10": 0.5962121212121212,
+          "n": 22,
+          "recall": {
+            "1": 0.36363636363636365,
+            "10": 0.9090909090909091,
+            "3": 0.8181818181818182,
+            "5": 0.9090909090909091
+          }
+        },
+        "concepts": {
+          "mrr10": 0.7458333333333332,
+          "n": 12,
+          "recall": {
+            "1": 0.5833333333333334,
+            "10": 1.0,
+            "3": 0.8333333333333334,
+            "5": 1.0
+          }
+        },
+        "glossary": {
+          "mrr10": 0.512987012987013,
+          "n": 11,
+          "recall": {
+            "1": 0.36363636363636365,
+            "10": 0.7272727272727273,
+            "3": 0.6363636363636364,
+            "5": 0.6363636363636364
+          }
+        },
+        "rules": {
+          "mrr10": 0.825,
+          "n": 20,
+          "recall": {
+            "1": 0.7,
+            "10": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          }
+        },
+        "solvers": {
+          "mrr10": 0.5729166666666666,
+          "n": 8,
+          "recall": {
+            "1": 0.375,
+            "10": 1.0,
+            "3": 0.75,
+            "5": 0.875
+          }
+        },
+        "strategy": {
+          "mrr10": 0.6621212121212121,
+          "n": 11,
+          "recall": {
+            "1": 0.5454545454545454,
+            "10": 1.0,
+            "3": 0.7272727272727273,
+            "5": 0.9090909090909091
+          }
+        }
+      },
+      "mrr10": 0.6675736961451247,
+      "n": 84,
+      "recall": {
+        "1": 0.5,
+        "10": 0.9404761904761905,
+        "3": 0.8214285714285714,
+        "5": 0.9047619047619048
+      }
+    },
+    "vector": {
+      "by_category": {
+        "app": {
+          "mrr10": 0.583459595959596,
+          "n": 22,
+          "recall": {
+            "1": 0.4090909090909091,
+            "10": 0.9090909090909091,
+            "3": 0.7727272727272727,
+            "5": 0.7727272727272727
+          }
+        },
+        "concepts": {
+          "mrr10": 0.6666666666666666,
+          "n": 12,
+          "recall": {
+            "1": 0.5833333333333334,
+            "10": 0.8333333333333334,
+            "3": 0.75,
+            "5": 0.75
+          }
+        },
+        "glossary": {
+          "mrr10": 0.4848484848484848,
+          "n": 11,
+          "recall": {
+            "1": 0.45454545454545453,
+            "10": 0.5454545454545454,
+            "3": 0.5454545454545454,
+            "5": 0.5454545454545454
+          }
+        },
+        "rules": {
+          "mrr10": 0.6958333333333333,
+          "n": 20,
+          "recall": {
+            "1": 0.55,
+            "10": 0.95,
+            "3": 0.8,
+            "5": 0.85
+          }
+        },
+        "solvers": {
+          "mrr10": 0.3854166666666667,
+          "n": 8,
+          "recall": {
+            "1": 0.25,
+            "10": 0.75,
+            "3": 0.5,
+            "5": 0.5
+          }
+        },
+        "strategy": {
+          "mrr10": 0.5833333333333334,
+          "n": 11,
+          "recall": {
+            "1": 0.45454545454545453,
+            "10": 0.8181818181818182,
+            "3": 0.6363636363636364,
+            "5": 0.7272727272727273
+          }
+        }
+      },
+      "mrr10": 0.5903108465608465,
+      "n": 84,
+      "recall": {
+        "1": 0.4642857142857143,
+        "10": 0.8333333333333334,
+        "3": 0.7023809523809523,
+        "5": 0.7261904761904762
+      }
+    }
+  },
+  "misses": {
+    "items": [
+      {
+        "category": "strategy",
+        "id": "rq-040",
+        "question": "Does the app give an opening chart for a two-player hand?",
+        "top": [
+          "docs-knowledge-concepts-position--where-it-shows-in-the-app--0",
+          "docs-knowledge-app-coach--what-it-answers-from--0",
+          "docs-knowledge-app-push-fold--the-two-charts--0"
+        ]
+      },
+      {
+        "category": "solvers",
+        "id": "rq-046",
+        "question": "In the three-card game, how close to perfect is the solver after a thousand practice games?",
+        "top": [
+          "docs-knowledge-app-poker-ai--choose-a-game--0",
+          "docs-knowledge-app-poker-ai--set-the-number-of-practice-games--0",
+          "docs-knowledge-solvers-nash-and-exploitability--kuhn-pokers-game-value--0"
+        ]
+      },
+      {
+        "category": "app",
+        "id": "rq-061",
+        "question": "Can I get more chips at a private table once I run out?",
+        "top": [
+          "docs-knowledge-app-private-tables--blinds-and-chips--0",
+          "docs-knowledge-app-private-tables--create-or-join-a-table--0",
+          "docs-tables--overview--0"
+        ]
+      },
+      {
+        "category": "app",
+        "id": "rq-067",
+        "question": "Where does the database keep each hand's actions and its deck?",
+        "top": [
+          "docs-knowledge-app-hand-review--your-equity-on-each-street--0",
+          "docs-knowledge-app-hand-review--_top--0",
+          "docs-tables--tables-all-need-a-player-token--2"
+        ]
+      },
+      {
+        "category": "glossary",
+        "id": "rq-074",
+        "question": "What do players call a bet of all their chips?",
+        "top": [
+          "docs-knowledge-rules-betting-basics--what-can-a-player-do--0",
+          "docs-knowledge-rules-side-pots--chips-nobody-can-match-go-back--0",
+          "docs-knowledge-app-private-tables--blinds-and-chips--0"
+        ]
+      },
+      {
+        "category": "glossary",
+        "id": "rq-080",
+        "question": "What do you call the first three shared cards?",
+        "top": [
+          "docs-knowledge-app-odds--what-you-enter--0",
+          "docs-knowledge-rules-showdown-and-hand-rankings--why-this-matters--0",
+          "docs-knowledge-app-coach--how-to-use-it--0"
+        ]
+      },
+      {
+        "category": "glossary",
+        "id": "rq-082",
+        "question": "What do players call the disc that shows who is dealing?",
+        "top": [
+          "docs-knowledge-app-coach--how-to-use-it--0",
+          "docs-knowledge-app-hand-review--the-price-of-a-call--0",
+          "docs-knowledge-strategy-value-bets-and-bluffs--practical-questions--0"
+        ]
+      },
+      {
+        "category": "glossary",
+        "id": "rq-084",
+        "question": "What's the name for the money in the middle that the winner collects?",
+        "top": [
+          "docs-knowledge-rules-showdown-and-hand-rankings--why-this-matters--0",
+          "docs-knowledge-solvers-nash-and-exploitability--kuhn-pokers-game-value--0",
+          "docs-knowledge-app-odds--limits--0"
+        ]
+      }
+    ],
+    "k": 5,
+    "method": "hybrid"
+  },
+  "mrr_depth": 10,
+  "questions": {
+    "by_category": {
+      "app": 22,
+      "concepts": 12,
+      "glossary": 11,
+      "rules": 20,
+      "solvers": 8,
+      "strategy": 11
+    },
+    "count": 84,
+    "path": "questions.jsonl",
+    "sha256": "af843020f4ff264bb591d282cfb1c768f769b99d11d501b6d30c0f63443e647f"
+  },
+  "schema": 1,
+  "settings": {
+    "bm25": {
+      "b": 0.75,
+      "k1": 1.2
+    },
+    "embedding": {
+      "dimensions": 256,
+      "model": "potion-base-8M"
+    },
+    "fusion_depth": 20,
+    "max_words": 300,
+    "min_words": 40,
+    "overlap_words": 40,
+    "rrf_k": 60
+  }
+}

@@ -1,0 +1,118 @@
+{
+  "hash": "0f1533e32db7b4aa513a9381067e0883721fc716ccea6ac93e7b979096ce26cc",
+  "chunks": 170,
+  "sources": [
+    {
+      "path": "docs/knowledge/rules/betting-basics.md",
+      "kind": "markdown"
+    },
+    {
+      "path": "docs/knowledge/rules/minimum-raise.md",
+      "kind": "markdown"
+    },
+    {
+      "path": "docs/knowledge/rules/short-all-in.md",
+      "kind": "markdown"
+    },
+    {
+      "path": "docs/knowledge/rules/side-pots.md",
+      "kind": "markdown"
+    },
+    {
+      "path": "docs/knowledge/rules/showdown-and-hand-rankings.md",
+      "kind": "markdown"
+    },
+    {
+      "path": "docs/knowledge/concepts/equity-and-pot-odds.md",
+      "kind": "markdown"
+    },
+    {
+      "path": "docs/knowledge/concepts/ranges-and-combos.md",
+      "kind": "markdown"
+    },
+    {
+      "path": "docs/knowledge/concepts/position.md",
+      "kind": "markdown"
+    },
+    {
+      "path": "docs/knowledge/concepts/expected-value.md",
+      "kind": "markdown"
+    },
+    {
+      "path": "docs/knowledge/concepts/fold-equity.md",
+      "kind": "markdown"
+    },
+    {
+      "path": "docs/knowledge/strategy/push-fold.md",
+      "kind": "markdown"
+    },
+    {
+      "path": "docs/knowledge/strategy/heads-up-preflop.md",
+      "kind": "markdown"
+    },
+    {
+      "path": "docs/knowledge/strategy/value-bets-and-bluffs.md",
+      "kind": "markdown"
+    },
+    {
+      "path": "docs/knowledge/strategy/bet-sizing.md",
+      "kind": "markdown"
+    },
+    {
+      "path": "docs/knowledge/solvers/nash-and-exploitability.md",
+      "kind": "markdown"
+    },
+    {
+      "path": "docs/knowledge/solvers/cfr.md",
+      "kind": "markdown"
+    },
+    {
+      "path": "docs/knowledge/app/odds.md",
+      "kind": "markdown"
+    },
+    {
+      "path": "docs/knowledge/app/hand-charts.md",
+      "kind": "markdown"
+    },
+    {
+      "path": "docs/knowledge/app/push-fold.md",
+      "kind": "markdown"
+    },
+    {
+      "path": "docs/knowledge/app/poker-ai.md",
+      "kind": "markdown"
+    },
+    {
+      "path": "docs/knowledge/app/play.md",
+      "kind": "markdown"
+    },
+    {
+      "path": "docs/knowledge/app/private-tables.md",
+      "kind": "markdown"
+    },
+    {
+      "path": "docs/knowledge/app/hand-review.md",
+      "kind": "markdown"
+    },
+    {
+      "path": "docs/knowledge/app/coach.md",
+      "kind": "markdown"
+    },
+    {
+      "path": "web/content/glossary.json",
+      "kind": "glossary"
+    },
+    {
+      "path": "docs/TABLES.md",
+      "kind": "markdown"
+    },
+    {
+      "path": "docs/BENCHMARKS_PUSHFOLD.md",
+      "kind": "markdown"
+    },
+    {
+      "path": "docs/BENCHMARKS_SOLVER.md",
+      "kind": "markdown"
+    }
+  ]
+}

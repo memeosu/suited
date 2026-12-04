@@ -46,6 +46,40 @@
         "title": "ActionRequest",
         "type": "object"
       },
+      "CoachCitation": {
+        "description": "A passage the answer cites with a [S<n>] marker, in order of first use.",
+        "properties": {
+          "ref": {
+            "title": "Ref",
+            "type": "string"
+          },
+          "section": {
+            "title": "Section",
+            "type": "string"
+          },
+          "snippet": {
+            "title": "Snippet",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ref",
+          "title",
+          "section",
+          "url",
+          "snippet"
+        ],
+        "title": "CoachCitation",
+        "type": "object"
+      },
       "CoachRequest": {
         "additionalProperties": false,
         "properties": {
@@ -76,6 +110,13 @@
           "answer": {
             "title": "Answer",
             "type": "string"
+          },
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/CoachCitation"
+            },
+            "title": "Citations",
+            "type": "array"
           },
           "hand_number": {
             "title": "Hand Number",
@@ -110,7 +151,8 @@
           "refused",
           "model",
           "tool_calls",
-          "unverified_numbers"
+          "unverified_numbers",
+          "citations"
         ],
         "title": "CoachResponse",
         "type": "object"
@@ -200,6 +242,84 @@
           "hand_number"
         ],
         "title": "DealRequest",
+        "type": "object"
+      },
+      "DocHit": {
+        "properties": {
+          "bm25_rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bm25 Rank"
+          },
+          "chunk_id": {
+            "title": "Chunk Id",
+            "type": "string"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          },
+          "section": {
+            "title": "Section",
+            "type": "string"
+          },
+          "snippet": {
+            "title": "Snippet",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "vector_rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vector Rank"
+          }
+        },
+        "required": [
+          "chunk_id",
+          "title",
+          "section",
+          "url",
+          "snippet",
+          "score",
+          "bm25_rank",
+          "vector_rank"
+        ],
+        "title": "DocHit",
+        "type": "object"
+      },
+      "DocsSearchResponse": {
+        "properties": {
+          "hits": {
+            "items": {
+              "$ref": "#/components/schemas/DocHit"
+            },
+            "title": "Hits",
+            "type": "array"
+          }
+        },
+        "required": [
+          "hits"
+        ],
+        "title": "DocsSearchResponse",
         "type": "object"
       },
       "EquityRequest": {
@@ -1860,6 +1980,80 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/docs/search": {
+      "get": {
+        "operationId": "search_docs_api_v1_docs_search_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "k",
+            "required": false,
+            "schema": {
+              "default": 5,
+              "maximum": 10,
+              "minimum": 1,
+              "title": "K",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "method",
+            "required": false,
+            "schema": {
+              "default": "hybrid",
+              "enum": [
+                "hybrid",
+                "bm25",
+                "vector"
+              ],
+              "title": "Method",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocsSearchResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "document search is turned off"
+          }
+        },
+        "summary": "Search the knowledge corpus (no model call)",
+        "tags": [
+          "docs"
+        ]
+      }
+    },
     "/api/v1/equity": {
       "post": {
         "operationId": "post_equity_api_v1_equity_post",

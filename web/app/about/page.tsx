@@ -1,19 +1,7 @@
 import Link from "next/link";
+import glossary from "@/content/glossary.json";
 
-const TERMS: [string, string][] = [
-  ["Equity", "Your share of the pot, on average, if the hand were played out many times. 82% equity means you win about 82 out of every 100 times."],
-  ["Hole cards", "The two private cards each player is dealt. Only you can see yours."],
-  ["Flop, turn and river", "The shared cards in the middle: three (the flop), then one more (the turn), then a last one (the river)."],
-  ["Suited and offsuit", "Suited means both cards have the same suit, such as A♥ K♥, written AKs. Offsuit means different suits, written AKo."],
-  ["Pocket pair", "Two hole cards of the same rank, such as 7♠ 7♦, written 77."],
-  ["Range", "A group of hands. You rarely know an opponent's exact cards, so you think about everything they could hold."],
-  ["Combos", "The number of exact card pairs in a hand type. A pair has 6 combos, a suited hand has 4 and an offsuit hand has 12."],
-  ["Big blind (bb)", "The smallest standard bet. Stack sizes are often counted in big blinds, so 10 bb is ten of them."],
-  ["Push", "Betting every chip you have, also called going all-in. Your opponent must call or fold."],
-  ["Nash equilibrium", "A strategy that no counter-strategy can beat. Against it, an opponent can at best break even."],
-  ["Exploitability", "How much an expert could win from a strategy's weaknesses. Zero means perfect."],
-  ["CFR", "Counterfactual regret minimization: an AI method where a program plays itself again and again, regretting bad moves and shifting toward good ones."],
-];
+const TERMS: { term: string; slug: string; definition: string }[] = glossary;
 
 export default function AboutPage() {
   const repo = "https://github.com/memeosu/poker-equity-engine";
@@ -37,8 +25,8 @@ export default function AboutPage() {
       <section className="section" aria-labelledby="terms-title">
         <header><h2 id="terms-title">Poker terms</h2></header>
         <dl className="glossary">
-          {TERMS.map(([t, d]) => (
-            <div key={t}><dt>{t}</dt><dd>{d}</dd></div>
+          {TERMS.map(({ term, slug, definition }) => (
+            <div key={slug} id={"term-" + slug}><dt>{term}</dt><dd>{definition}</dd></div>
           ))}
         </dl>
       </section>

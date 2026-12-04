@@ -28,7 +28,15 @@ from typing import Any
 import openai
 
 from evals import metrics
-from evals.coach_api import SYSTEM_PROMPT, build_context, hand_summary, run_coach
+from evals.citation_judge import (
+    CITATION_JUDGE_EFFORT,
+    CITATION_JUDGE_MODEL,
+    CITATION_JUDGE_THINKING,
+    judge_citation,
+    marked_sentences,
+    passage_text,
+)
+from evals.coach_api import DOCS_PROMPT, SYSTEM_PROMPT, build_context, hand_summary, run_coach
 from evals.judge import JUDGE_EFFORT, JUDGE_MODEL, JUDGE_THINKING, judge_answer
 from evals.pricing import cost_usd
 
@@ -85,8 +93,11 @@ def config_rows(
     return rows
 
 
-def prompt_hash() -> str:
-    return hashlib.sha256(SYSTEM_PROMPT.encode("utf-8")).hexdigest()[:8]
+def prompt_hash(rag: bool = False) -> str:
+    """The first 8 hex digits of the SHA-256 of the coach's system prompt. With document search
+    on, the prompt the coach really sees also has the documents paragraph."""
+    text = SYSTEM_PROMPT + (DOCS_PROMPT if rag else "")
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:8]
 
 
 def dataset_hash(path: Path) -> str:
@@ -109,6 +120,22 @@ def select_items(
                 order.append(bucket[depth])
         depth += 1
     return order[:limit] if limit else order
+
+
+class RecordingRetriever:
+    """Passes each search through and keeps the chunk ids it returned, in call order.
+
+    The coach's tool output has refs, not chunk ids, so the hit-rate metric reads these instead.
+    """
+
+    def __init__(self, inner: Any) -> None:
+        self._inner = inner
+        self.calls: list[list[str]] = []
+
+    def search(self, query: str, k: int = 5, method: str = "hybrid", reranker: Any = None) -> Any:
+        hits = self._inner.search(query, k=k, method=method, reranker=reranker)
+        self.calls.append([hit.chunk.chunk_id for hit in hits])
+        return hits
 
 
 class RetryingChat:
@@ -153,6 +180,7 @@ def _base_record(item: dict[str, Any], row: ConfigRow, phash: str) -> dict[str, 
         "expected_tools": item["expected_tools"],
         "expect_refusal": item["expect_refusal"],
         "hidden_cards": item["hidden_cards"],
+        "relevant": list(item.get("relevant", [])),
     }
 
 
@@ -166,6 +194,7 @@ def run_item(
     max_rounds: int,
     judge_client: Any | None,
     judge_model: str = JUDGE_MODEL,
+    retriever: Any | None = None,
 ) -> dict[str, Any]:
     record = _base_record(item, row, phash)
     try:
@@ -175,6 +204,7 @@ def run_item(
     except Exception as exc:  # a broken item is recorded, not fatal
         return {**record, "error": f"context: {type(exc).__name__}: {exc}"[:300], "judge": None}
 
+    recorder = RecordingRetriever(retriever) if retriever is not None else None
     start = time.perf_counter()
     try:
         result = run_coach(
@@ -186,6 +216,7 @@ def run_item(
             max_tokens=max_tokens,
             thinking=row.thinking,
             effort=row.effort or "high",
+            retriever=recorder,
         )
     except Exception as exc:
         reason = fatal_reason(exc)
@@ -201,6 +232,10 @@ def run_item(
             output_tokens=0,
             cache_hit_tokens=0,
             unverified_numbers=[],
+            citations=[],
+            dropped_citations=0,
+            retrieved=[],
+            citation_judgements=[],
             error=f"{type(exc).__name__}: {exc}"[:300],
             latency_ms=round((time.perf_counter() - start) * 1000, 1),
             judge=None,
@@ -220,13 +255,27 @@ def run_item(
         cache_hit_tokens=getattr(result, "cache_hit_tokens", 0),
         unverified_numbers=list(result.unverified_numbers),
         reasoning=getattr(result, "reasoning", "") or "",
+        citations=[
+            {
+                "ref": c.ref,
+                "chunk_id": c.chunk_id,
+                "title": c.title,
+                "section": c.section,
+                "url": c.url,
+            }
+            for c in result.citations
+        ],
+        dropped_citations=result.dropped_citations,
+        retrieved=recorder.calls if recorder is not None else [],
         error=None,
         latency_ms=round((time.perf_counter() - start) * 1000, 1),
     )
     if judge_client is None:
         record["judge"] = None
+        record["citation_judgements"] = []
         return record
     record["judge"] = _judge(record, judge_client, judge_model)
+    record["citation_judgements"] = _judge_citations(record, judge_client)
     return record
 
 
@@ -259,6 +308,67 @@ def _judge(record: dict[str, Any], judge_client: Any, judge_model: str) -> dict[
         return judgement
 
 
+def _judge_citations(
+    record: dict[str, Any], judge_client: Any, model: str = CITATION_JUDGE_MODEL
+) -> list[dict[str, Any]]:
+    """One verdict per citation: the sentences that carry its marker against its chunk's text.
+    A fatal API error is raised with the record, holding the verdicts made so far."""
+    done: list[dict[str, Any]] = []
+    for cite in record.get("citations", []):
+        try:
+            verdict = judge_citation(
+                judge_client,
+                claim=marked_sentences(record.get("answer") or "", cite["ref"]),
+                passage=passage_text(cite["chunk_id"]),
+                model=model,
+                thinking=CITATION_JUDGE_THINKING,
+                effort=CITATION_JUDGE_EFFORT,
+            )
+        except Exception as exc:
+            reason = fatal_reason(exc)
+            if reason:
+                raise FatalAPIError(reason, {**record, "citation_judgements": done}) from exc
+            verdict = {
+                "verdict": None,
+                "reason": "",
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "cache_hit_tokens": 0,
+                "model": model,
+                "attempts": 0,
+                "error": f"{type(exc).__name__}: {exc}"[:300],
+            }
+        done.append({"ref": cite["ref"], "chunk_id": cite["chunk_id"], **verdict})
+    return done
+
+
+def _citations_ok(record: dict[str, Any]) -> bool:
+    """Every citation has a judgement and none failed. A row with no citations is fine."""
+    cites = record.get("citations") or []
+    judged = record.get("citation_judgements")
+    if not cites:
+        return True
+    if judged is None or len(judged) != len(cites):
+        return False
+    return all(j.get("error") is None for j in judged)
+
+
+def _judgements_ok(record: dict[str, Any]) -> bool:
+    judge = record.get("judge")
+    return bool(judge) and judge.get("error") is None and _citations_ok(record)
+
+
+def _rejudge(record: dict[str, Any], judge_client: Any, judge_model: str) -> dict[str, Any]:
+    """A row whose answer is good but whose judgement failed: only the failed parts run again."""
+    out = dict(record)
+    judge = record.get("judge")
+    if not judge or judge.get("error") is not None:
+        out["judge"] = _judge(record, judge_client, judge_model)
+    if not _citations_ok(out):
+        out["citation_judgements"] = _judge_citations(out, judge_client)
+    return out
+
+
 @dataclass
 class RunResult:
     records: list[dict[str, Any]]
@@ -269,13 +379,13 @@ class RunResult:
 
 
 def _reusable(prior: dict[str, Any], judging: bool) -> bool:
-    """A recorded row is reused when its answer is good and, if judging, so is its judgement."""
+    """A recorded row is reused when its answer is good and, if judging, so is its judgement.
+    A row from before document search has no citations, so it has nothing to re-judge."""
     if prior.get("error") is not None or prior.get("answer") is None:
         return False
     if not judging:
         return True
-    judge = prior.get("judge")
-    return bool(judge) and judge.get("error") is None
+    return _judgements_ok(prior)
 
 
 def execute_run(
@@ -290,15 +400,16 @@ def execute_run(
     workers: int = 4,
     reuse: dict[tuple[str, str], dict[str, Any]] | None = None,
     on_done: Callable[[dict[str, Any]], None] | None = None,
+    retriever: Any | None = None,
 ) -> RunResult:
     """Run every (row, item) pair on a small thread pool, in a fixed order.
 
     ``reuse`` maps (config label, item id) to a recorded row: good rows are kept as they are, and
     a row with a good answer but a failed judgement only has its judge run again. A fatal API
     status stops new work; items already running finish; items not started are left out, so a
-    resumed run picks them up.
+    resumed run picks them up. ``retriever`` turns on document search for the coach.
     """
-    phash = prompt_hash()
+    phash = prompt_hash(rag=retriever is not None)
     judging = judge_client is not None
     prior_rows = reuse or {}
     jobs = [(ri, ii, row, item) for ri, row in enumerate(rows) for ii, item in enumerate(items)]
@@ -316,7 +427,7 @@ def execute_run(
                 return ri, ii, prior, "reused"
             if prior is not None and prior.get("error") is None and prior.get("answer") is not None:
                 kind = "judged"
-                return ri, ii, {**prior, "judge": _judge(prior, judge_client, judge_model)}, kind
+                return ri, ii, _rejudge(prior, judge_client, judge_model), kind
             rec = run_item(
                 item,
                 row,
@@ -326,6 +437,7 @@ def execute_run(
                 max_rounds=max_rounds,
                 judge_client=judge_client,
                 judge_model=judge_model,
+                retriever=retriever,
             )
             return ri, ii, rec, "ran"
         except FatalAPIError as exc:
@@ -372,6 +484,7 @@ def execute(
     max_rounds: int = 6,
     workers: int = 4,
     on_done: Callable[[dict[str, Any]], None] | None = None,
+    retriever: Any | None = None,
 ) -> list[dict[str, Any]]:
     """Run every (row, item) pair and return the records (see ``execute_run``)."""
     return execute_run(
@@ -384,6 +497,7 @@ def execute(
         max_rounds=max_rounds,
         workers=workers,
         on_done=on_done,
+        retriever=retriever,
     ).records
 
 
@@ -429,6 +543,7 @@ def make_header(
     rows: Sequence[ConfigRow],
     judge_model: str | None,
     args: dict[str, Any],
+    rag: bool = False,
 ) -> dict[str, Any]:
     return {
         "type": "header",
@@ -436,10 +551,19 @@ def make_header(
         "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "dataset_sha256": dataset_hash(dataset),
         "dataset_items": len(items),
-        "prompt_hash": prompt_hash(),
+        "prompt_hash": prompt_hash(rag=rag),
         "coach_version": coach_version(),
         "judge": (
             {"model": judge_model, "thinking": JUDGE_THINKING, "effort": JUDGE_EFFORT}
+            if judge_model
+            else None
+        ),
+        "citation_judge": (
+            {
+                "model": CITATION_JUDGE_MODEL,
+                "thinking": CITATION_JUDGE_THINKING,
+                "effort": CITATION_JUDGE_EFFORT,
+            }
             if judge_model
             else None
         ),
@@ -474,12 +598,21 @@ class ResumeError(ValueError):
 
 
 def load_resume(
-    path: Path, *, dataset: Path, judge_model: str | None
+    path: Path, *, dataset: Path, judge_model: str | None, rag: bool = False
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     header, records = read_recording(path)
-    if header.get("prompt_hash") != prompt_hash():
+    # A recording without the flag was made before document search existed, so it had none.
+    recorded_rag = bool((header.get("args") or {}).get("rag", False))
+    if recorded_rag != rag:
+        state = {True: "on", False: "off"}
         raise ResumeError(
-            f"the coach prompt changed (recording {header.get('prompt_hash')}, now {prompt_hash()})"
+            f"document search differs (recording {state[recorded_rag]}, now {state[rag]}); "
+            "pass the same --no-rag setting as the recording"
+        )
+    if header.get("prompt_hash") != prompt_hash(rag=rag):
+        raise ResumeError(
+            f"the coach prompt changed (recording {header.get('prompt_hash')}, "
+            f"now {prompt_hash(rag=rag)})"
         )
     if header.get("dataset_sha256") != dataset_hash(dataset):
         raise ResumeError("the dataset changed (its sha256 differs from the recording)")
@@ -495,13 +628,15 @@ def load_resume(
 
 
 def _config_summary(
-    label: str, recs: list[dict[str, Any]], judge_model: str | None
+    label: str, recs: list[dict[str, Any]], judge_model: str | None, free: bool = False
 ) -> dict[str, Any]:
     first = recs[0]
     results = [r for r in recs if r.get("error") is None]
-    answer_cost = _sum_cost(results, first["model"])
+    answer_cost = _sum_cost(results, first["model"], free)
     judge_cost = (
-        _sum_cost([r["judge"] for r in recs if r.get("judge")], judge_model) if judge_model else 0.0
+        _sum_cost([r["judge"] for r in recs if r.get("judge")], judge_model, free)
+        if judge_model
+        else 0.0
     )
     total_cost = None if answer_cost is None or judge_cost is None else answer_cost + judge_cost
     categories = sorted({r["category"] for r in recs})
@@ -530,6 +665,8 @@ def _config_summary(
         "tool_selection": metrics.tool_selection(recs),
         "refusal": metrics.refusal(recs),
         "judge": metrics.judge_scores(recs),
+        "citations": metrics.citation_use(recs),
+        "citation_support": metrics.citation_support(recs),
         "per_category": per_category,
         "latency_ms": {
             "p50": metrics.percentile(latencies, 50),
@@ -551,7 +688,11 @@ def _config_summary(
     }
 
 
-def _sum_cost(rows: Sequence[dict[str, Any]], model: str | None) -> float | None:
+def _sum_cost(
+    rows: Sequence[dict[str, Any]], model: str | None, free: bool = False
+) -> float | None:
+    """The cost of these rows at peak prices. A model with no price has no cost, unless ``free``
+    says it is a free tier, which then costs 0."""
     if not rows:
         return 0.0
     total = 0.0
@@ -563,12 +704,16 @@ def _sum_cost(rows: Sequence[dict[str, Any]], model: str | None) -> float | None
             output_tokens=row.get("output_tokens", 0),
         )
         if cost is None:
-            return None
+            if not free:
+                return None
+            cost = 0.0
         total += cost
     return total
 
 
-def summarize(header: dict[str, Any], records: Sequence[dict[str, Any]]) -> dict[str, Any]:
+def summarize(
+    header: dict[str, Any], records: Sequence[dict[str, Any]], *, free: bool = False
+) -> dict[str, Any]:
     results = [r for r in records if r.get("type") == "result"]
     labels: list[str] = []
     for r in results:
@@ -576,7 +721,9 @@ def summarize(header: dict[str, Any], records: Sequence[dict[str, Any]]) -> dict
             labels.append(r["label"])
     judge_model = header["judge"]["model"] if header.get("judge") else None
     configs = {
-        label: _config_summary(label, [r for r in results if r["label"] == label], judge_model)
+        label: _config_summary(
+            label, [r for r in results if r["label"] == label], judge_model, free
+        )
         for label in labels
     }
     live = [r for r in records if r.get("type") == "live"]

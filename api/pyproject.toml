@@ -17,6 +17,10 @@ dependencies = [
     "alembic>=1.13",
     "psycopg[binary]>=3.1",
     "openai>=3.62",
+    "numpy>=1.26",
+    "tokenizers>=0.19",
+    "safetensors>=0.4",
+    "pgvector>=0.3",
 ]
 
 [project.optional-dependencies]
@@ -27,7 +31,14 @@ redis = ["redis>=5"]
 where = ["src"]
 
 [tool.setuptools.package-data]
-pokerapi = ["migrations/*.mako", "migrations/*.py", "migrations/versions/*.py"]
+pokerapi = [
+    "migrations/*.mako",
+    "migrations/*.py",
+    "migrations/versions/*.py",
+    "rag/data/*.json",
+    "rag/data/*.jsonl",
+    "rag/model/potion-base-8M/*",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

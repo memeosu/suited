@@ -18,6 +18,7 @@ from pathlib import Path
 
 from alembic import command
 from alembic.config import Config
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     JSON,
     BigInteger,
@@ -35,6 +36,8 @@ from sqlalchemy import (
     event,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+from .rag.embed import DIMENSIONS
 
 MIGRATIONS = Path(__file__).parent / "migrations"
 
@@ -120,6 +123,44 @@ class CoachQuestionRow(Base):
     cache_hit_tokens: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     # Estimated at peak prices; see coach/pricing.py.
     cost_usd: Mapped[float] = mapped_column(Float, default=0.0, server_default="0")
+
+
+class DocChunkRow(Base):
+    """One retrievable passage of the knowledge corpus. Rows are rewritten when the bundle changes.
+
+    The embedding is a pgvector column on PostgreSQL and a JSON list elsewhere.
+    """
+
+    __tablename__ = "doc_chunks"
+    # An HNSW index for cosine distance on PostgreSQL; a plain index elsewhere.
+    __table_args__ = (
+        Index(
+            "ix_doc_chunks_embedding",
+            "embedding",
+            postgresql_using="hnsw",
+            postgresql_ops={"embedding": "vector_cosine_ops"},
+        ),
+    )
+
+    chunk_id: Mapped[str] = mapped_column(String(255), primary_key=True)
+    doc_id: Mapped[str] = mapped_column(String(255))
+    doc_title: Mapped[str] = mapped_column(Text)
+    section: Mapped[str] = mapped_column(Text)
+    url: Mapped[str] = mapped_column(Text)
+    kind: Mapped[str] = mapped_column(String(32))
+    text: Mapped[str] = mapped_column(Text)
+    embedding: Mapped[list[float]] = mapped_column(
+        Vector(DIMENSIONS).with_variant(JSON(), "sqlite")
+    )
+
+
+class RagMetaRow(Base):
+    """Key/value facts about the loaded corpus, such as the hash of the bundle it came from."""
+
+    __tablename__ = "rag_meta"
+
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    value: Mapped[str] = mapped_column(String(255))
 
 
 class PlayerRow(Base):

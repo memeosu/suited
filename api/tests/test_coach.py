@@ -732,12 +732,14 @@ def test_coach_happy_path_returns_the_documented_shape(client):
         "model",
         "tool_calls",
         "unverified_numbers",
+        "citations",
     }
     assert data["hand_number"] == 1
     assert data["answer"] == "You played the hand sensibly."
     assert data["refused"] is False
     assert data["model"] == "deepseek-flash"
     assert data["unverified_numbers"] == []
+    assert data["citations"] == []  # no search_docs without a retriever
     assert [tc["name"] for tc in data["tool_calls"]] == ["review_hand"]
     assert set(data["tool_calls"][0]) == {"name", "input", "output", "is_error"}
     assert data["tool_calls"][0]["is_error"] is False

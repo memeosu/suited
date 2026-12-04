@@ -5,6 +5,8 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass, field
 
+from .coach.llm import GEMINI_OPENAI_BASE_URL
+
 
 def _csv(value: str) -> list[str]:
     return [v.strip() for v in value.split(",") if v.strip()]
@@ -55,10 +57,38 @@ def _at_least_one(value: str, name: str) -> int:
     return number
 
 
+def _top_k(value: str) -> int:
+    number = int(value)
+    if not 1 <= number <= 10:
+        raise ValueError(f"RAG_TOP_K must be from 1 to 10, got {value!r}")
+    return number
+
+
+def _rerank(value: str) -> str:
+    v = value.strip().lower()
+    if v not in ("none", "llm"):
+        raise ValueError(f"RAG_RERANK must be none or llm, got {value!r}")
+    return v
+
+
 def _effort(value: str) -> str:
     v = value.strip().lower()
     if v not in ("low", "high", "max"):
         raise ValueError(f"COACH_EFFORT must be low, high or max, got {value!r}")
+    return v
+
+
+def _fallback_effort(value: str) -> str:
+    v = value.strip().lower()
+    if v not in ("none", "low", "medium", "high"):
+        raise ValueError(f"COACH_FALLBACK_EFFORT must be none, low, medium or high, got {value!r}")
+    return v
+
+
+def _dialect(value: str, name: str) -> str:
+    v = value.strip().lower()
+    if v not in ("gemini", "deepseek"):
+        raise ValueError(f"{name} must be gemini or deepseek, got {value!r}")
     return v
 
 
@@ -102,7 +132,26 @@ class Settings:
     COACH_DAILY_BUDGET_USD  estimated model spend allowed per UTC day, all users; 0 disables
                          (default 2.0)
     COACH_HISTORY_TURNS  earlier exchanges about the same hand sent to the model (default 3)
+    COACH_FALLBACK_API_KEY  key for a fallback model that answers when the primary cannot; falls
+                         back to GEMINI_API_KEY. Unset means no fallback. A secret: never printed
+    COACH_FALLBACK_BASE_URL  the fallback's OpenAI-compatible base URL (default Google's Gemini
+                         endpoint)
+    COACH_FALLBACK_MODEL model name for the fallback (default gemini-2.5-flash)
+    COACH_FALLBACK_DIALECT  "gemini" or "deepseek": which request options the fallback takes
+                         (default gemini)
+    COACH_FALLBACK_EFFORT  thinking effort for the fallback: none (thinking off), low, medium or
+                         high (default low)
+    COACH_FALLBACK_FREE  "1" or "0": the fallback's answers cost nothing in the spend ledger
+                         (default 1)
+    COACH_FALLBACK_COOLDOWN_SECONDS  after a credit or key error (401, 402, 403) from the
+                         primary, skip it this long (default 600)
     GAMES_PER_IP_DAY     new games per client address per UTC day; 0 disables (default 50)
+    RAG_ENABLED          "1" or "0": document search over the bundled corpus; 0 turns it off and
+                         makes /docs/search answer 503 and the coach stop citing (default 1)
+    RAG_TOP_K            passages the coach's search_docs tool returns, 1 to 10 (default 4)
+    RAG_RERANK           "none" or "llm": ask the coach's model to reorder the top 10 passages
+                         for the coach (default none). The reranker's own tokens are not in the
+                         coach's cost ledger
     """
 
     allowed_origins: list[str] = field(default_factory=lambda: ["http://localhost:3000"])
@@ -134,9 +183,19 @@ class Settings:
     coach_max_per_ip_day: int = 60
     coach_daily_budget_usd: float = 2.0
     coach_history_turns: int = 3
+    coach_fallback_api_key: str | None = field(default=None, repr=False)  # a secret
+    coach_fallback_base_url: str = GEMINI_OPENAI_BASE_URL
+    coach_fallback_model: str = "gemini-2.5-flash"
+    coach_fallback_dialect: str = "gemini"
+    coach_fallback_effort: str = "low"
+    coach_fallback_free: bool = True
+    coach_fallback_cooldown_seconds: float = 600.0
     games_per_ip_day: int = 50
     proxy_hops: int = 1
     client_ip_header: str = ""
+    rag_enabled: bool = True
+    rag_top_k: int = 4
+    rag_rerank: str = "none"
 
     @classmethod
     def from_env(cls, env: dict[str, str] | None = None) -> Settings:
@@ -187,5 +246,21 @@ class Settings:
             coach_history_turns=_non_negative_int(
                 e.get("COACH_HISTORY_TURNS", "3"), "COACH_HISTORY_TURNS"
             ),
+            coach_fallback_api_key=(
+                e.get("COACH_FALLBACK_API_KEY") or e.get("GEMINI_API_KEY") or None
+            ),
+            coach_fallback_base_url=e.get("COACH_FALLBACK_BASE_URL") or GEMINI_OPENAI_BASE_URL,
+            coach_fallback_model=e.get("COACH_FALLBACK_MODEL") or "gemini-2.5-flash",
+            coach_fallback_dialect=_dialect(
+                e.get("COACH_FALLBACK_DIALECT") or "gemini", "COACH_FALLBACK_DIALECT"
+            ),
+            coach_fallback_effort=_fallback_effort(e.get("COACH_FALLBACK_EFFORT") or "low"),
+            coach_fallback_free=_flag(e.get("COACH_FALLBACK_FREE", "1"), "COACH_FALLBACK_FREE"),
+            coach_fallback_cooldown_seconds=_non_negative_float(
+                e.get("COACH_FALLBACK_COOLDOWN_SECONDS", "600"), "COACH_FALLBACK_COOLDOWN_SECONDS"
+            ),
             games_per_ip_day=_non_negative_int(e.get("GAMES_PER_IP_DAY", "50"), "GAMES_PER_IP_DAY"),
+            rag_enabled=_flag(e.get("RAG_ENABLED", "1"), "RAG_ENABLED"),
+            rag_top_k=_top_k(e.get("RAG_TOP_K", "4")),
+            rag_rerank=_rerank(e.get("RAG_RERANK", "none")),
         )

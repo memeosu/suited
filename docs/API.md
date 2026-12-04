@@ -60,7 +60,7 @@ The player is seat 0 and the computer seat 1. Exact shapes are in `web/openapi.j
 
 `POST /games/{id}/hands/{number}/coach` with the `X-Player-Token` header and
 `{"question": "..."}` (1 to 500 characters). The reply is
-`{"hand_number", "answer", "refused", "model", "tool_calls", "unverified_numbers"}`.
+`{"hand_number", "answer", "refused", "model", "tool_calls", "unverified_numbers", "citations"}`.
 
 - The server keeps the conversation: the latest `COACH_HISTORY_TURNS` answered exchanges about
   the same hand are sent to the model, each answer cut to 2000 characters. A `history` field
@@ -91,6 +91,12 @@ The player is seat 0 and the computer seat 1. Exact shapes are in `web/openapi.j
 - The model answers by calling the engine as tools: `review_hand` (this hand's review),
   `equity`, `parse_range` and `pushfold_chart`. Each call's input and output is in
   `tool_calls`, so every number can be traced.
+- For rules, poker terms and strategy ideas the model also calls `search_docs` (the
+  knowledge corpus in `docs/knowledge/` and the glossary; see `api/README.md`). Each passage
+  it gets has a ref such as `S1`, numbered per answer. The answer cites a passage as `[S1]`.
+  `citations` lists the cited passages in order of first use: `{"ref", "title", "section",
+  "url", "snippet"}`. A `[S<n>]` marker for a ref that was never returned is removed from the
+  answer. The server omits `search_docs` when `RAG_ENABLED=0`.
 - `unverified_numbers` lists percentages in the answer that match no tool output, the hand
   summary or the question (within 0.6 points). Other numbers (odds, chips) are not checked.
 - Enforced by the server, not by the prompt: 409 while the hand is being played, before any
@@ -101,11 +107,22 @@ The player is seat 0 and the computer seat 1. Exact shapes are in `web/openapi.j
   `COACH_BASE_URL` (default `https://api.deepseek.com`), `COACH_MODEL` (default
   `deepseek-flash`), `COACH_THINKING` (1 or 0), `COACH_EFFORT` (`low`, `high` or `max`),
   `COACH_MAX_ROUNDS` (model calls per question, default 6). The quota and budget settings are
-  listed in `api/README.md`.
+  listed in `api/README.md`. When the primary model cannot answer, a fallback model answers the
+  same question (by default Gemini, with `GEMINI_API_KEY`); `model` in the response says which
+  one answered.
 - The caller's address comes from the connection, or from `X-Forwarded-For` only when
   `TRUST_PROXY=1`, and then only the entry `PROXY_HOPS` places from the right. Client-set
   forwarding headers cannot change the address used for the limits.
 - Quality is measured by `api/evals/` (see `docs/BENCHMARKS_LLM.md`).
+
+### Document search
+
+`GET /api/v1/docs/search?q=<1..200 characters>&k=<1..10, default 5>&method=hybrid|bm25|vector`
+returns `{"hits": [...]}`, each hit `{"chunk_id", "title", "section", "url", "snippet", "score",
+"bm25_rank", "vector_rank"}`. It is the search the coach uses, with no model call and no
+reranking. `method` picks BM25 alone, vectors alone, or both fused (`hybrid`, the default). The
+ranks are 1 for the best match, or `null` when that method did not return the passage. 503 when
+`RAG_ENABLED=0`.
 
 ## Private tables (play money)
 

@@ -15,7 +15,7 @@ import logging
 import threading
 import time
 from datetime import UTC, datetime
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 import openai
 from fastapi import APIRouter, HTTPException, Request
@@ -26,9 +26,13 @@ from sqlalchemy.orm import Session
 from .coach.agent import run_coach
 from .coach.context import LiveHandError, build_context
 from .coach.pricing import cost_usd_or_ceiling
+from .coach.providers import Provider, ProviderChain
 from .db import CoachQuestionRow
 from .games import Db, Token, _load, _replay_for_review
 from .ratelimit import client_ip, ip_hash, seconds_to_utc_midnight, utc_midnight
+
+if TYPE_CHECKING:
+    from .rag.search import Reranker, Retriever
 
 log = logging.getLogger("pokerapi")
 
@@ -69,6 +73,16 @@ class CoachToolCall(BaseModel):
     is_error: bool
 
 
+class CoachCitation(BaseModel):
+    """A passage the answer cites with a [S<n>] marker, in order of first use."""
+
+    ref: str
+    title: str
+    section: str
+    url: str
+    snippet: str
+
+
 class CoachResponse(BaseModel):
     hand_number: int
     answer: str
@@ -76,6 +90,7 @@ class CoachResponse(BaseModel):
     model: str
     tool_calls: list[CoachToolCall]
     unverified_numbers: list[str]
+    citations: list[CoachCitation]
 
 
 router = APIRouter(tags=["coach"])
@@ -121,8 +136,8 @@ def post_coach(
 
     if not settings.coach_enabled:
         raise HTTPException(503, "the coach is turned off")
-    client = request.app.state.coach_client
-    if client is None:
+    chain = _chain(request.app.state, settings)
+    if not chain.has_provider():
         raise HTTPException(503, "the coach is not configured")
 
     ip = client_ip(request, settings.trust_proxy, settings.proxy_hops, settings.client_ip_header)
@@ -151,15 +166,43 @@ def post_coach(
         return _answer(
             session,
             settings,
-            client,
+            chain,
             ctx=ctx,
             game_id=game_id,
             number=number,
             question=req.question,
             address=address,
+            retriever=request.app.state.retriever,
+            reranker=request.app.state.reranker,
         )
     finally:
         slots.release()
+
+
+def _chain(state, settings) -> ProviderChain:
+    """The providers for this question. ``app.state.coach_client``, when set, is the primary: the
+    app and the tests put the primary client there, so a client set after start-up is used."""
+    chain: ProviderChain = state.coach_chain
+    client = state.coach_client
+    if client is not None and (chain.primary is None or chain.primary.client is not client):
+        chain.set_primary(
+            Provider(
+                "primary",
+                client,
+                settings.coach_model,
+                settings.coach_thinking,
+                settings.coach_effort,
+                False,
+            )
+        )
+    return chain
+
+
+def _failure(exc: openai.APIError) -> str:
+    """The error class and, for an HTTP error, its status code. Never the message."""
+    status = getattr(exc, "status_code", None)
+    name = type(exc).__name__
+    return f"{name} {status}" if status else name
 
 
 def _count(session: Session, *where) -> int:
@@ -236,13 +279,15 @@ def _history(session: Session, game_id: str, number: int, turns: int) -> list[di
 def _answer(
     session: Session,
     settings,
-    client,
+    chain: ProviderChain,
     *,
     ctx,
     game_id: str,
     number: int,
     question: str,
     address: str,
+    retriever: Retriever | None,
+    reranker: Reranker | None,
 ) -> CoachResponse:
     started = time.perf_counter()
     history = _history(session, game_id, number, settings.coach_history_turns)
@@ -258,29 +303,41 @@ def _answer(
     session.add(record)
     session.commit()
 
-    try:
-        result = run_coach(
-            client,
-            ctx=ctx,
-            question=question,
-            history=history,
-            model=settings.coach_model,
-            max_rounds=settings.coach_max_rounds,
-            thinking=settings.coach_thinking,
-            effort=settings.coach_effort,
-            deadline=time.monotonic() + settings.coach_deadline_seconds,
-        )
-    except openai.APIError as exc:
-        # Log the error class only: the message can echo request details.
-        log.warning("coach model call failed: %s", type(exc).__name__)
-        record.status = "error"
-        session.commit()
-        _log_outcome(game_id, number, "error", 0, 0, 0, 0, 0.0, started)
-        raise HTTPException(502, "the coach is unavailable, try again later") from None
-    except Exception:
-        record.status = "error"
-        session.commit()
-        raise
+    candidates = chain.order()
+    for position, provider in enumerate(candidates):
+        last = position == len(candidates) - 1
+        try:
+            result = run_coach(
+                provider.client,
+                ctx=ctx,
+                question=question,
+                history=history,
+                model=provider.model,
+                max_rounds=settings.coach_max_rounds,
+                thinking=provider.thinking,
+                effort=provider.effort or "high",
+                # Each provider gets its own deadline: a fallback is not starved by the primary.
+                deadline=time.monotonic() + settings.coach_deadline_seconds,
+                retriever=retriever,
+                top_k=settings.rag_top_k,
+                reranker=reranker,
+            )
+        except openai.APIError as exc:
+            if not last and chain.should_fall_back(exc):
+                chain.record_failure(provider, exc)
+                log.warning("coach provider=%s failed: %s", provider.name, _failure(exc))
+                continue
+            # Log the error class only: the message can echo request details.
+            log.warning("coach model call failed: %s", type(exc).__name__)
+            record.status = "error"
+            session.commit()
+            _log_outcome(game_id, number, "error", 0, 0, 0, 0, 0.0, started, provider.name)
+            raise HTTPException(502, "the coach is unavailable, try again later") from None
+        except Exception:
+            record.status = "error"
+            session.commit()
+            raise
+        break
 
     if result.refused:
         status = "refused"
@@ -288,8 +345,12 @@ def _answer(
         status = "deadline"
     else:
         status = "answered"
-    cost = cost_usd_or_ceiling(
-        result.model, result.input_tokens, result.cache_hit_tokens, result.output_tokens
+    cost = (
+        0.0
+        if provider.free
+        else cost_usd_or_ceiling(
+            result.model, result.input_tokens, result.cache_hit_tokens, result.output_tokens
+        )
     )
     record.status = status
     record.answer = result.answer
@@ -309,6 +370,7 @@ def _answer(
         result.cache_hit_tokens,
         cost,
         started,
+        provider.name,
     )
 
     return CoachResponse(
@@ -321,6 +383,10 @@ def _answer(
             for c in result.tool_calls
         ],
         unverified_numbers=result.unverified_numbers,
+        citations=[
+            CoachCitation(ref=c.ref, title=c.title, section=c.section, url=c.url, snippet=c.snippet)
+            for c in result.citations
+        ],
     )
 
 
@@ -334,14 +400,16 @@ def _log_outcome(
     cache_hit_tokens: int,
     cost: float,
     started: float,
+    provider: str,
 ) -> None:
     # One line per question. Never the question, the answer or the address.
     log.info(
-        "coach game=%s hand=%d status=%s rounds=%d input_tokens=%d output_tokens=%d "
+        "coach game=%s hand=%d status=%s provider=%s rounds=%d input_tokens=%d output_tokens=%d "
         "cache_hit_tokens=%d cost_usd=%.6f duration_ms=%d",
         game_id[:8],
         number,
         status,
+        provider,
         rounds,
         input_tokens,
         output_tokens,

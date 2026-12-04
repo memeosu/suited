@@ -8,14 +8,19 @@ from __future__ import annotations
 
 import functools
 import logging
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from pokerengine.equity import equity
 from pokerengine.ranges import HAND_CLASSES, class_index, hand_class, parse_range, range_percent
 from pokerengine.review import review_hand
 from pokerengine.solver.pushfold import solve_pushfold
 
+from .citations import Source
 from .context import HandContext
+
+if TYPE_CHECKING:
+    from ..rag.rerank import LLMReranker
+    from ..rag.search import Reranker, Retriever
 
 log = logging.getLogger("pokerapi.coach")
 
@@ -23,6 +28,9 @@ EQUITY_ITERATIONS = 20_000
 MIN_STACK_BB = 1.0
 MAX_STACK_BB = 50.0
 MAX_RANGE_TEXT = 500
+DEFAULT_TOP_K = 4
+# The most passage text one search result carries to the model.
+MAX_DOC_TEXT_CHARS = 1200
 
 
 def _function(name: str, description: str, properties: dict, required: list[str]) -> dict:
@@ -96,8 +104,33 @@ TOOL_SPECS: list[dict[str, Any]] = [
     ),
 ]
 
+SEARCH_DOCS_SPEC = _function(
+    "search_docs",
+    "Search the library of rules, poker terms and strategy articles and the app's glossary. "
+    "Returns the best matching passages, each with a ref such as S1. Use it for rules, terms and "
+    "strategy ideas. It does not give numbers: use the other tools for those.",
+    {
+        "query": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 200,
+            "description": "Words to look for, such as 'short all-in reopen betting'.",
+        },
+    },
+    ["query"],
+)
+
+# The four engine tools, and the same list with search_docs for a coach that has a library.
+DOC_TOOL_SPECS: list[dict[str, Any]] = [*TOOL_SPECS, SEARCH_DOCS_SPEC]
+
+
+def tool_specs(with_docs: bool) -> list[dict[str, Any]]:
+    """The tools to offer the model: search_docs only when a retriever is there to answer it."""
+    return DOC_TOOL_SPECS if with_docs else TOOL_SPECS
+
+
 _SCHEMAS: dict[str, dict[str, Any]] = {
-    spec["function"]["name"]: spec["function"]["parameters"] for spec in TOOL_SPECS
+    spec["function"]["name"]: spec["function"]["parameters"] for spec in DOC_TOOL_SPECS
 }
 
 
@@ -117,6 +150,9 @@ def _check_arguments(schema: dict[str, Any], args: dict[str, Any]) -> None:
         kind = props[key]["type"]
         if kind == "string":
             ok = isinstance(value, str)
+            low, high = props[key].get("minLength", 0), props[key].get("maxLength")
+            if ok and (len(value) < low or (high is not None and len(value) > high)):
+                raise ToolInputError(f"{key} must be {low} to {high} characters")
         elif kind == "number":
             ok = isinstance(value, int | float) and not isinstance(value, bool)
         elif kind == "array":
@@ -138,25 +174,43 @@ def _solve_pushfold(stack_bb: float) -> dict[str, Any]:
 class Toolbox:
     """The tools bound to one hand. Results are cached per hand where they are expensive."""
 
-    def __init__(self, ctx: HandContext) -> None:
+    def __init__(
+        self,
+        ctx: HandContext,
+        retriever: Retriever | None = None,
+        top_k: int = DEFAULT_TOP_K,
+        reranker: Reranker | LLMReranker | None = None,
+    ) -> None:
         self._ctx = ctx
         self._review: dict[str, Any] | None = None
+        self._retriever = retriever
+        self._top_k = top_k
+        self._reranker = reranker
+        # Refs are numbered in the order passages are first returned, and never reused.
+        self._refs: dict[str, str] = {}  # chunk_id -> ref
+        self._sources: dict[str, Source] = {}  # ref -> the passage it names
         self._handlers = {
             "review_hand": self._review_hand,
             "equity": self._equity,
             "parse_range": self._parse_range,
             "pushfold_chart": self._pushfold_chart,
         }
+        if retriever is not None:
+            self._handlers["search_docs"] = self._search_docs
+
+    @property
+    def sources(self) -> dict[str, Source]:
+        """Every passage returned so far in this run, by ref."""
+        return dict(self._sources)
 
     def run(self, name: str, args: Any) -> tuple[dict[str, Any], bool]:
         """(output, is_error) for one tool call. Never raises."""
-        schema = _SCHEMAS.get(name)
-        if schema is None:
+        if name not in self._handlers:
             return {"error": f"unknown tool {name!r}"}, True
         if not isinstance(args, dict):
             return {"error": "arguments must be a JSON object"}, True
         try:
-            _check_arguments(schema, args)
+            _check_arguments(_SCHEMAS[name], args)
             return self._handlers[name](args), False
         except ValueError as exc:  # ToolInputError, CardError and RangeError are ValueErrors
             return {"error": str(exc)}, True
@@ -228,3 +282,37 @@ class Toolbox:
             "push_classes": [c for c in HAND_CLASSES if solved["push"][c] >= 0.5],
             "call_classes": [c for c in HAND_CLASSES if solved["call"][c] >= 0.5],
         }
+
+    def _search_docs(self, args: dict[str, Any]) -> dict[str, Any]:
+        assert self._retriever is not None
+        hits = self._retriever.search(
+            args["query"], k=self._top_k, method="hybrid", reranker=self._reranker
+        )
+        results = []
+        for hit in hits:
+            source = self._source_for(hit.chunk)
+            results.append(
+                {
+                    "ref": source.ref,
+                    "title": source.title,
+                    "section": source.section,
+                    "url": source.url,
+                    "text": source.text[:MAX_DOC_TEXT_CHARS],
+                }
+            )
+        return {"results": results}
+
+    def _source_for(self, chunk: Any) -> Source:
+        ref = self._refs.get(chunk.chunk_id)
+        if ref is None:
+            ref = f"S{len(self._refs) + 1}"
+            self._refs[chunk.chunk_id] = ref
+            self._sources[ref] = Source(
+                ref=ref,
+                chunk_id=chunk.chunk_id,
+                title=chunk.doc_title,
+                section=chunk.section,
+                url=chunk.url,
+                text=chunk.text,
+            )
+        return self._sources[ref]

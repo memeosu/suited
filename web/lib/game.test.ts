@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "./api";
 import {
+  answerParts,
   betPresets,
   coachErrorMessage,
   coachResponseSchema,
@@ -11,6 +12,8 @@ import {
   percent,
   gameViewSchema,
   parseResponse,
+  sourceTarget,
+  type CoachCitation,
   type CoachResponse,
   type GameView,
   type ReviewDecision,
@@ -127,6 +130,11 @@ describe("describeDecision", () => {
   });
 });
 
+/** A cited passage with the given ref, as the server sends it. */
+function source(ref: string, title = "Rules: short all-in", section = "Why a short all-in does not reopen the betting"): CoachCitation {
+  return { ref, title, section, url: `https://poker-equity-engine.vercel.app/about#${ref}`, snippet: "A short all-in..." };
+}
+
 describe("coachResponseSchema", () => {
   const reply: CoachResponse = {
     hand_number: 3,
@@ -135,6 +143,7 @@ describe("coachResponseSchema", () => {
     model: "test-model",
     tool_calls: [{ name: "equity", input: { players: ["AsKs", "??"] }, output: { equity: [0.52, 0.48] }, is_error: false }],
     unverified_numbers: ["55%"],
+    citations: [],
   };
 
   it("accepts a well-formed reply", () => {
@@ -143,6 +152,16 @@ describe("coachResponseSchema", () => {
   it("accepts a polite refusal with no tool calls", () => {
     const refusal = { ...reply, answer: "I can only talk about this hand.", refused: true, tool_calls: [], unverified_numbers: [] };
     expect(parseResponse(coachResponseSchema, refusal)).toEqual(refusal);
+  });
+  it("reads citations and gives an older reply with none an empty list", () => {
+    const cited = { ...reply, citations: [source("S1")] };
+    expect(parseResponse(coachResponseSchema, cited).citations).toEqual([source("S1")]);
+    const older = { ...reply, citations: undefined };
+    expect(parseResponse(coachResponseSchema, older).citations).toEqual([]);
+  });
+  it("rejects a citation that is missing a field", () => {
+    const partial = { ...source("S1"), snippet: undefined };
+    expect(() => parseResponse(coachResponseSchema, { ...reply, citations: [partial] })).toThrow(/unexpected reply/);
   });
   it("rejects a reply with a missing or wrong field", () => {
     expect(() => parseResponse(coachResponseSchema, { ...reply, answer: undefined })).toThrow(/unexpected reply/);
@@ -199,5 +218,59 @@ describe("coachErrorMessage", () => {
     expect(coachErrorMessage(new ApiError("Server error (500).", 500))).toBe("Server error (500).");
     expect(coachErrorMessage(new Error("boom"))).toBe("boom");
     expect(coachErrorMessage("nope")).toBe("Unexpected error.");
+  });
+});
+
+describe("answerParts", () => {
+  const first = source("S1", "Glossary", "Equity");
+  const second = source("S2", "Rules", "Pot odds");
+
+  it("leaves an answer with no markers as one text part", () => {
+    expect(answerParts("Plain answer.", [first])).toEqual([{ kind: "text", text: "Plain answer." }]);
+    expect(answerParts("", [])).toEqual([]);
+  });
+  it("turns a known ref into a numbered source, keeping the space before it", () => {
+    expect(answerParts("Odds rise. [S1]", [first])).toEqual([
+      { kind: "text", text: "Odds rise. " },
+      { kind: "cite", number: 1, source: first },
+    ]);
+  });
+  it("numbers sources by their place in the list, not by ref", () => {
+    // The server lists sources in the order the answer first uses them, so S2 can come first.
+    expect(answerParts("Odds rise.[S2][S1] Then more.", [second, first])).toEqual([
+      { kind: "text", text: "Odds rise." },
+      { kind: "cite", number: 1, source: second },
+      { kind: "cite", number: 2, source: first },
+      { kind: "text", text: " Then more." },
+    ]);
+  });
+  it("keeps a marker with no matching source as text", () => {
+    expect(answerParts("Odds [S9] rise.", [first])).toEqual([{ kind: "text", text: "Odds [S9] rise." }]);
+    expect(answerParts("Odds [S9] rise. [S1]", [first])).toEqual([
+      { kind: "text", text: "Odds [S9] rise. " },
+      { kind: "cite", number: 1, source: first },
+    ]);
+  });
+  it("keeps other bracket text as text", () => {
+    expect(answerParts("See [note] and [S1x].", [first])).toEqual([{ kind: "text", text: "See [note] and [S1x]." }]);
+  });
+});
+
+describe("sourceTarget", () => {
+  it("keeps links to this site inside the same tab", () => {
+    expect(sourceTarget("https://poker-equity-engine.vercel.app/about#term-equity")).toEqual({
+      kind: "internal",
+      path: "/about#term-equity",
+    });
+  });
+  it("opens any other web address in a new tab", () => {
+    expect(sourceTarget("https://github.com/memeosu/poker-equity-engine/blob/main/docs/RULES.md#x")).toEqual({
+      kind: "external",
+      href: "https://github.com/memeosu/poker-equity-engine/blob/main/docs/RULES.md#x",
+    });
+  });
+  it("makes no link of anything that is not a web address", () => {
+    expect(sourceTarget("javascript:alert(1)")).toBeNull();
+    expect(sourceTarget("not a url")).toBeNull();
   });
 });
