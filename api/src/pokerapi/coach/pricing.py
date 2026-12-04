@@ -8,6 +8,11 @@ Check https://api-docs.deepseek.com/quick_start/pricing before trusting a new nu
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
+# DeepSeek's peak hours, in UTC, Monday to Friday: (start hour inclusive, end hour exclusive).
+PEAK_WINDOWS_UTC = ((1, 4), (6, 10))
+
 PRICES = {
     "deepseek-flash": {"input_cache_hit": 0.006, "input_cache_miss": 0.30, "output": 1.20},
     "deepseek-v4-pro": {"input_cache_hit": 0.044, "input_cache_miss": 1.32, "output": 3.96},
@@ -16,6 +21,15 @@ PRICES = {
 # The most expensive known model. A model with no price is charged at this rate, so the budget
 # still applies when a model name is missing from the table.
 _CEILING_MODEL = "deepseek-v4-pro"
+
+
+def is_peak(now: datetime) -> bool:
+    """True when ``now`` falls in a peak window: Monday to Friday, in UTC. An aware datetime is
+    converted to UTC first; a naive one is taken as UTC."""
+    utc = now.replace(tzinfo=UTC) if now.tzinfo is None else now.astimezone(UTC)
+    if utc.weekday() >= 5:
+        return False
+    return any(start <= utc.hour < end for start, end in PEAK_WINDOWS_UTC)
 
 
 def cost_usd(

@@ -11,10 +11,12 @@ import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import UTC, datetime
 
 import openai
 
 from .llm import ChatClient
+from .pricing import is_peak
 
 # Statuses that mean the primary cannot answer until someone fixes its credit or key.
 _COOLDOWN_STATUSES = (401, 402, 403)
@@ -36,6 +38,9 @@ class ProviderChain:
     """The providers to try, in order, with the primary's cooldown state.
 
     ``primary`` may be None (no primary key), and ``fallback`` may be None (no fallback key).
+
+    At DeepSeek's peak hours, with ``prefer_fallback_at_peak``, the fallback is asked first and
+    the primary only if the fallback fails. ``now`` gives the current time, for that check.
     """
 
     def __init__(
@@ -44,6 +49,9 @@ class ProviderChain:
         fallback: Provider | None,
         cooldown_seconds: float,
         clock: Callable[[], float] = time.monotonic,
+        *,
+        prefer_fallback_at_peak: bool = False,
+        now: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self.primary = primary
         self.fallback = fallback
@@ -51,6 +59,8 @@ class ProviderChain:
         self._clock = clock
         self._cooldown_until: float | None = None
         self._lock = threading.Lock()
+        self._prefer_fallback_at_peak = prefer_fallback_at_peak
+        self._now = now
 
     def has_provider(self) -> bool:
         return self.primary is not None or self.fallback is not None
@@ -67,7 +77,11 @@ class ProviderChain:
             return [self.primary]
         with self._lock:
             cooling = self._cooldown_until is not None and self._clock() < self._cooldown_until
-        return [self.fallback] if cooling else [self.primary, self.fallback]
+        if cooling:
+            return [self.fallback]
+        if self._prefer_fallback_at_peak and is_peak(self._now()):
+            return [self.fallback, self.primary]
+        return [self.primary, self.fallback]
 
     def should_fall_back(self, exc: openai.APIError) -> bool:
         """True when the next provider should answer after this error. Timeouts count as

@@ -249,6 +249,7 @@ def create_app(settings: Settings | None = None, cache: Cache | None = None) -> 
             else None
         ),
         cooldown_seconds=settings.coach_fallback_cooldown_seconds,
+        prefer_fallback_at_peak=settings.coach_peak_prefer_fallback,
     )
     # Questions answered at the same time. A question over the cap gets 503, not a queue.
     app.state.coach_slots = threading.BoundedSemaphore(settings.coach_max_concurrent)

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import copy
 import logging
+from datetime import UTC, datetime, timedelta, timezone
 
 import httpx
 import openai
@@ -18,6 +19,7 @@ from sqlalchemy.orm import Session
 
 from pokerapi import main as main_module
 from pokerapi.coach.llm import GEMINI_OPENAI_BASE_URL, OpenAICompatClient, parse_response
+from pokerapi.coach.pricing import is_peak
 from pokerapi.coach.providers import Provider, ProviderChain
 from pokerapi.coach.tools import TOOL_SPECS
 from pokerapi.db import CoachQuestionRow
@@ -304,6 +306,123 @@ def test_only_the_primary_has_a_cooldown_and_without_a_fallback_it_is_still_trie
     assert names(alone.order()) == ["primary"]
 
 
+# ---------------------------------------------------------------- peak hours
+
+PEAK = datetime(2026, 12, 4, 2, 30, tzinfo=UTC)  # a Friday, inside the first window
+OFF_PEAK = datetime(2026, 12, 4, 12, 0, tzinfo=UTC)
+
+
+@pytest.mark.parametrize(
+    ("when", "expected"),
+    [
+        ((2026, 12, 4, 2, 30), True),
+        ((2026, 12, 4, 4, 0), False),  # the end hour is not peak
+        ((2026, 12, 4, 5, 59), False),
+        ((2026, 12, 4, 6, 0), True),
+        ((2026, 12, 4, 9, 59), True),
+        ((2026, 12, 4, 10, 0), False),
+        ((2026, 12, 5, 2, 30), False),  # Saturday
+    ],
+)
+def test_is_peak_follows_the_utc_windows_on_weekdays(when, expected):
+    assert is_peak(datetime(*when, tzinfo=UTC)) is expected
+
+
+def test_is_peak_converts_an_aware_datetime_to_utc():
+    minus_five = timezone(timedelta(hours=-5))
+    plus_two = timezone(timedelta(hours=2))
+    # Friday 22:30 at UTC-5 is Saturday 03:30 UTC: a peak hour, but not a weekday.
+    assert is_peak(datetime(2026, 12, 4, 22, 30, tzinfo=minus_five)) is False
+    # Friday 03:30 at UTC+2 is Friday 01:30 UTC: inside the first window.
+    assert is_peak(datetime(2026, 12, 4, 3, 30, tzinfo=plus_two)) is True
+    # Friday 12:00 at UTC-5 is 17:00 UTC: off-peak.
+    assert is_peak(datetime(2026, 12, 4, 12, 0, tzinfo=minus_five)) is False
+
+
+def peak_chain(primary, fallback, *, now, prefer=True, clock=None):
+    """A chain whose clock for the peak check is ``now``. A None client leaves that side out."""
+    return ProviderChain(
+        None if primary is None else provider("primary", primary),
+        None
+        if fallback is None
+        else provider("fallback", fallback, "gemini-2.5-flash", True, "low"),
+        cooldown_seconds=600,
+        clock=clock or Clock(),
+        prefer_fallback_at_peak=prefer,
+        now=lambda: now,
+    )
+
+
+def test_the_order_at_peak_asks_the_fallback_first():
+    chain = peak_chain(FakeChat(), FakeChat(), now=PEAK)
+    assert names(chain.order()) == ["fallback", "primary"]
+
+
+def test_the_order_off_peak_is_unchanged():
+    chain = peak_chain(FakeChat(), FakeChat(), now=OFF_PEAK)
+    assert names(chain.order()) == ["primary", "fallback"]
+
+
+def test_the_order_at_peak_with_the_setting_off_is_unchanged():
+    chain = peak_chain(FakeChat(), FakeChat(), now=PEAK, prefer=False)
+    assert names(chain.order()) == ["primary", "fallback"]
+
+
+def test_the_order_at_peak_with_no_fallback_is_the_primary_alone():
+    assert names(peak_chain(FakeChat(), None, now=PEAK).order()) == ["primary"]
+
+
+def test_the_order_at_peak_with_the_primary_cooling_down_is_the_fallback_alone():
+    chain = peak_chain(FakeChat(), FakeChat(), now=PEAK, clock=Clock())
+    chain.record_failure(chain.primary, status_error(402))
+    assert names(chain.order()) == ["fallback"]
+
+
+def test_the_order_at_peak_with_no_primary_is_the_fallback_alone():
+    assert names(peak_chain(None, FakeChat(), now=PEAK).order()) == ["fallback"]
+
+
+def use_peak_chain(client, primary, fallback, *, now=PEAK):
+    """Both fakes on the app, with the chain's clock for the peak check set to ``now``."""
+    client.app.state.coach_client = primary
+    client.app.state.coach_chain = peak_chain(primary, fallback, now=now)
+    return client.app.state.coach_chain
+
+
+def test_at_peak_the_fallback_answers_and_the_primary_is_never_called(tmp_path):
+    primary = FakeChat()
+    fallback = FakeChat(reply(text="The fallback answered at peak."))
+    with fresh(tmp_path) as client:
+        use_peak_chain(client, primary, fallback)
+        game, headers = finished_game(client)
+
+        res = ask(client, game, headers)
+
+        assert res.status_code == 200, res.text
+        assert res.json()["answer"] == "The fallback answered at peak."
+        assert res.json()["model"] == "gemini-2.5-flash"
+        assert primary.requests == []
+        [row] = coach_rows(client)
+        assert row.cost_usd == 0.0
+
+
+def test_at_peak_a_429_from_the_fallback_is_answered_by_the_primary_with_no_cooldown(tmp_path):
+    primary = FakeChat(reply(text="The primary answered.", usage=(1_000_000, 1_000_000)))
+    fallback = Raising(lambda: status_error(429))
+    with fresh(tmp_path) as client:
+        chain = use_peak_chain(client, primary, fallback)
+        game, headers = finished_game(client)
+
+        res = ask(client, game, headers)
+
+        assert res.status_code == 200, res.text
+        assert res.json()["answer"] == "The primary answered."
+        assert fallback.calls == 1
+        [row] = coach_rows(client)
+        assert row.cost_usd > 0  # the primary's answer is charged
+        assert names(chain.order()) == ["fallback", "primary"]  # no cooldown was started
+
+
 # ---------------------------------------------------------------- the route
 
 
@@ -501,3 +620,12 @@ def test_fallback_settings_are_validated_and_name_the_variable():
     for name, value in bad.items():
         with pytest.raises(ValueError, match=name):
             Settings.from_env({name: value})
+
+
+def test_the_peak_preference_parses_and_defaults_to_on():
+    assert Settings.from_env({}).coach_peak_prefer_fallback is True
+    off = Settings.from_env({"COACH_PEAK_PREFER_FALLBACK": "0"})
+    assert off.coach_peak_prefer_fallback is False
+    assert Settings.from_env({"COACH_PEAK_PREFER_FALLBACK": "1"}).coach_peak_prefer_fallback is True
+    with pytest.raises(ValueError, match="COACH_PEAK_PREFER_FALLBACK"):
+        Settings.from_env({"COACH_PEAK_PREFER_FALLBACK": "yes"})

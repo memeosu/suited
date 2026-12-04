@@ -64,6 +64,7 @@ The server honours `$PORT` (default 8000), so it also works on Render/Fly.
 | `COACH_FALLBACK_EFFORT` | `low` | thinking effort for the fallback: `none` turns thinking off, otherwise `low`, `medium` or `high` |
 | `COACH_FALLBACK_FREE` | `1` | `1` counts the fallback's answers at zero cost in the daily budget; `0` prices them like the primary |
 | `COACH_FALLBACK_COOLDOWN_SECONDS` | `600` | after a credit or key error (401, 402, 403) from the primary, the primary is skipped for this long |
+| `COACH_PEAK_PREFER_FALLBACK` | `1` | 1 or 0: during DeepSeek's peak hours (01:00-04:00 and 06:00-10:00 UTC, weekdays) ask the fallback model first and use the primary only if it fails (default 1). Has no effect without a fallback key. |
 | `GAMES_PER_IP_DAY` | `50` | new games per client address per UTC day; `0` disables |
 | `RAG_ENABLED` | `1` | document search over the bundled knowledge corpus; `0` answers `/docs/search` with 503 and removes `search_docs` from the coach |
 | `RAG_TOP_K` | `4` | passages the coach's `search_docs` tool returns, 1 to 10 |
@@ -76,7 +77,9 @@ or a timeout or network error), the coach asks the fallback model instead. By de
 `gemini-2.5-flash` through Google's OpenAI-compatible endpoint, with `GEMINI_API_KEY` or
 `COACH_FALLBACK_API_KEY`. A 401, 402 or 403 also skips the primary for
 `COACH_FALLBACK_COOLDOWN_SECONDS`, because a credit or key problem does not clear in seconds. A 400
-is a bug on our side, so it is not passed to the fallback. A free Gemini key has low and changing
+is a bug on our side, so it is not passed to the fallback. During DeepSeek's peak hours the fallback
+is asked first and the primary only when it fails (`COACH_PEAK_PREFER_FALLBACK=0` turns that off).
+A free Gemini key has low and changing
 daily limits, and Google may use free-tier prompts and answers to improve its products. Only the
 hand the player chose and the question are sent, as with DeepSeek.
 

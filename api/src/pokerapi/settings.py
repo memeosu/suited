@@ -145,6 +145,9 @@ class Settings:
                          (default 1)
     COACH_FALLBACK_COOLDOWN_SECONDS  after a credit or key error (401, 402, 403) from the
                          primary, skip it this long (default 600)
+    COACH_PEAK_PREFER_FALLBACK  "1" or "0": during DeepSeek's peak hours ask the fallback first
+                         and the primary only if it fails (default 1). No effect without a
+                         fallback key
     GAMES_PER_IP_DAY     new games per client address per UTC day; 0 disables (default 50)
     RAG_ENABLED          "1" or "0": document search over the bundled corpus; 0 turns it off and
                          makes /docs/search answer 503 and the coach stop citing (default 1)
@@ -190,6 +193,7 @@ class Settings:
     coach_fallback_effort: str = "low"
     coach_fallback_free: bool = True
     coach_fallback_cooldown_seconds: float = 600.0
+    coach_peak_prefer_fallback: bool = True
     games_per_ip_day: int = 50
     proxy_hops: int = 1
     client_ip_header: str = ""
@@ -256,6 +260,9 @@ class Settings:
             ),
             coach_fallback_effort=_fallback_effort(e.get("COACH_FALLBACK_EFFORT") or "low"),
             coach_fallback_free=_flag(e.get("COACH_FALLBACK_FREE", "1"), "COACH_FALLBACK_FREE"),
+            coach_peak_prefer_fallback=_flag(
+                e.get("COACH_PEAK_PREFER_FALLBACK", "1"), "COACH_PEAK_PREFER_FALLBACK"
+            ),
             coach_fallback_cooldown_seconds=_non_negative_float(
                 e.get("COACH_FALLBACK_COOLDOWN_SECONDS", "600"), "COACH_FALLBACK_COOLDOWN_SECONDS"
             ),

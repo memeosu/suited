@@ -109,7 +109,8 @@ The player is seat 0 and the computer seat 1. Exact shapes are in `web/openapi.j
   `COACH_MAX_ROUNDS` (model calls per question, default 6). The quota and budget settings are
   listed in `api/README.md`. When the primary model cannot answer, a fallback model answers the
   same question (by default Gemini, with `GEMINI_API_KEY`); `model` in the response says which
-  one answered.
+  one answered. During DeepSeek's peak hours (01:00-04:00 and 06:00-10:00 UTC, weekdays) the
+  fallback is asked first and the primary only if it fails, unless `COACH_PEAK_PREFER_FALLBACK=0`.
 - The caller's address comes from the connection, or from `X-Forwarded-For` only when
   `TRUST_PROXY=1`, and then only the entry `PROXY_HOPS` places from the right. Client-set
   forwarding headers cannot change the address used for the limits.
