@@ -65,6 +65,7 @@ class FakeChat:
         response_format=None,
         thinking=True,
         effort=None,
+        timeout=None,
     ):
         self.requests.append(
             {
@@ -75,6 +76,7 @@ class FakeChat:
                 "response_format": response_format,
                 "thinking": thinking,
                 "effort": effort,
+                "timeout": timeout,
             }
         )
         assert self.responses, "the coach made more model calls than were scripted"
@@ -741,10 +743,8 @@ def test_coach_happy_path_returns_the_documented_shape(client):
     assert data["tool_calls"][0]["is_error"] is False
     assert "private reasoning" not in res.text  # reasoning is never returned
     assert fake.requests[0]["model"] == "deepseek-flash"
-    assert fake.requests[0]["messages"][1:3] == [
-        {"role": "user", "content": "hi"},
-        {"role": "assistant", "content": "hello"},
-    ]
+    # The deprecated request history is ignored: the first question has no earlier turns.
+    assert len(fake.requests[0]["messages"]) == 2
 
 
 def test_coach_model_failure_is_502(client):

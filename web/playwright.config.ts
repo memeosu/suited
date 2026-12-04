@@ -29,6 +29,7 @@ export default defineConfig({
         ALLOWED_ORIGINS: WEB_URL,
         DATABASE_URL: process.env.E2E_DATABASE_URL ?? "sqlite:///./e2e.db",
         RATE_LIMIT_PER_MIN: "0",
+        GAMES_PER_IP_DAY: "0",
         // Friends' tables deal the first hand shortly after the last player joins.
         TABLE_NEXT_HAND_SECONDS: "1",
       },

@@ -8,7 +8,8 @@ calls, because each round costs money and a model that keeps calling tools is st
 from __future__ import annotations
 
 import json
-from collections.abc import Sequence
+import time
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -88,8 +89,14 @@ def run_coach(
     max_tokens: int = 4000,
     thinking: bool = True,
     effort: str = "high",
+    deadline: float | None = None,
+    clock: Callable[[], float] = time.monotonic,
 ) -> CoachResult:
-    """Answer one question about a finished hand, using tools for every number."""
+    """Answer one question about a finished hand, using tools for every number.
+
+    ``deadline`` is a ``clock()`` value. Before each model call the loop stops if less than a
+    second is left, and each call gets at most 60 seconds or what is left, whichever is less.
+    """
     if max_rounds < 1:
         raise ValueError("max_rounds must be at least 1")
     toolbox = Toolbox(ctx)
@@ -105,6 +112,14 @@ def run_coach(
     finish = ""
     refused = False
     for _ in range(max_rounds):
+        timeout: float | None = None
+        if deadline is not None:
+            remaining = deadline - clock()
+            if remaining <= 1:
+                # Out of time: answer with the text so far, if there is any.
+                finish = "deadline"
+                break
+            timeout = min(60.0, remaining)
         response = client.complete(
             model=model,
             messages=list(messages),
@@ -112,6 +127,7 @@ def run_coach(
             max_tokens=max_tokens,
             thinking=thinking,
             effort=effort if thinking else None,
+            timeout=timeout,
         )
         rounds += 1
         tokens_in += response.input_tokens

@@ -65,7 +65,8 @@ export interface HealthResponse { status: string; version: string }
 
 // ---- errors ----
 export class ApiError extends Error {
-  constructor(message: string, public readonly status: number) {
+  /** The server's own reply text (its `detail`), or "" when it sent none. */
+  constructor(message: string, public readonly status: number, public readonly detail = "") {
     super(message);
     this.name = "ApiError";
   }
@@ -101,7 +102,7 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   } catch {
     /* non-JSON body */
   }
-  throw new ApiError(messageForStatus(res.status, detail), res.status);
+  throw new ApiError(messageForStatus(res.status, detail), res.status, detail);
 }
 
 export function messageForStatus(status: number, detail: string): string {

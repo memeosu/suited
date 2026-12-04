@@ -443,7 +443,10 @@ export interface components {
         };
         /** CoachRequest */
         CoachRequest: {
-            /** History */
+            /**
+             * History
+             * @description Deprecated and ignored. The server keeps the conversation and sends the latest exchanges about this hand itself. Still accepted, so an older web build works.
+             */
             history?: components["schemas"]["CoachTurn"][];
             /** Question */
             question: string;
@@ -1111,6 +1114,13 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
+            /** @description too many new games from this address today; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     get_game_api_v1_games__game_id__get: {
@@ -1270,7 +1280,7 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description too many coach questions from this address; see Retry-After */
+            /** @description too many coach questions. The reply says which limit: this hand (no Retry-After, it never resets), this game for the day, or this address for the day (Retry-After says when to ask again) */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -1284,7 +1294,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description the coach has no model key configured */
+            /** @description the coach is turned off, has no model key, is busy (Retry-After 5), or has reached today's budget for all users (Retry-After to midnight UTC) */
             503: {
                 headers: {
                     [name: string]: unknown;

@@ -11,7 +11,6 @@ export type StyleName = Schemas["NewGameRequest"]["style"];
 export type HandReview = Schemas["HandReview"];
 export type ReviewDecision = Schemas["ReviewDecision"];
 export type CoachResponse = Schemas["CoachResponse"];
-export type CoachTurn = Schemas["CoachTurn"];
 
 /** You are always seat 0; the computer is seat 1. */
 export const YOU = 0;
@@ -149,9 +148,10 @@ export const gameApi = {
     const data = await request<unknown>(path, { headers: auth(s) });
     return parseResponse(handReviewSchema, data);
   },
-  async coach(s: Session, handNumber: number, question: string, history: CoachTurn[]) {
+  async coach(s: Session, handNumber: number, question: string) {
+    // The server keeps the conversation about each hand, so only the new question is sent.
     const path = `/games/${encodeURIComponent(s.id)}/hands/${handNumber}/coach`;
-    const body = { question, history: coachHistory(history) } satisfies Schemas["CoachRequest"];
+    const body = { question } satisfies Schemas["CoachRequest"];
     const data = await request<unknown>(path, { method: "POST", headers: auth(s), body: JSON.stringify(body) });
     return parseResponse(coachResponseSchema, data);
   },
@@ -273,15 +273,6 @@ export function describeDecision(d: ReviewDecision): { did: string; price: strin
 
 // ---- hand coach ----
 
-/** The server takes at most this many earlier turns, each at most this many characters. */
-const COACH_MAX_TURNS = 10;
-const COACH_MAX_CHARS = 4000;
-
-/** The latest turns the server will accept, with each one clamped to its length limit. */
-export function coachHistory(turns: CoachTurn[]): CoachTurn[] {
-  return turns.slice(-COACH_MAX_TURNS).map((t) => ({ role: t.role, content: t.content.slice(0, COACH_MAX_CHARS) }));
-}
-
 /** Plain name for an engine tool the coach called. Unknown names are shown as they are. */
 export function coachToolLabel(name: string): string {
   switch (name) {
@@ -298,9 +289,14 @@ export function coachToolLabel(name: string): string {
   }
 }
 
-/** Wording for a failed coach request. Other failures use the general message. */
+/**
+ * Wording for a failed coach request. The server writes its 429 and 503 replies for players
+ * (which limit was reached, or when to come back), so those are shown as they are.
+ * Other failures use the fixed wording below, or the general message.
+ */
 export function coachErrorMessage(e: unknown): string {
   if (e instanceof ApiError) {
+    if ((e.status === 429 || e.status === 503) && e.detail) return e.detail;
     switch (e.status) {
       case 404:
         return "The coach could not find this hand. Reload the page and try again.";

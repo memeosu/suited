@@ -18,6 +18,9 @@ DATABASE_URL = os.environ.get("TEST_DATABASE_URL") or f"sqlite:///{_TMP}/test.db
 def make_client(**overrides) -> TestClient:
     base = dict(
         rate_limit_per_min=0,
+        # Every test shares one database and one test address, so the per-address game cap
+        # would otherwise count games made by other tests. Its own tests turn it on.
+        games_per_ip_day=0,
         allowed_origins=["http://localhost:3000"],
         database_url=DATABASE_URL,
     )

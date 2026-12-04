@@ -3,26 +3,42 @@
 The coach only sees the person's own view of the hand, with the computer's cards removed
 (see ``coach/context.py``). A hand still in progress is refused before any model call, so the
 coach cannot be used for help during play.
+
+Every question is recorded in ``coach_questions`` before the model is called. Those rows give
+the per-hand, per-game, per-address and daily-budget quotas, and the history sent to the model.
+The checks run in the order the route documents below; nothing is spent before the last one.
 """
 
 from __future__ import annotations
 
 import logging
+import threading
+import time
+from datetime import UTC, datetime
 from typing import Literal
 
 import openai
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
 
 from .coach.agent import run_coach
 from .coach.context import LiveHandError, build_context
+from .coach.pricing import cost_usd_or_ceiling
+from .db import CoachQuestionRow
 from .games import Db, Token, _load, _replay_for_review
-from .ratelimit import client_ip
+from .ratelimit import client_ip, ip_hash, seconds_to_utc_midnight, utc_midnight
 
 log = logging.getLogger("pokerapi")
 
 MAX_HISTORY = 10
 MAX_HISTORY_CHARS = 4000
+# Earlier answers sent back to the model are cut to this length.
+HISTORY_ANSWER_CHARS = 2000
+# Answers the model gave; only these count as history.
+_ANSWERED = ("answered", "refused")
+BUSY_RETRY_SECONDS = 5
 
 
 class _Request(BaseModel):
@@ -36,7 +52,14 @@ class CoachTurn(_Request):
 
 class CoachRequest(_Request):
     question: str = Field(min_length=1, max_length=500)
-    history: list[CoachTurn] = Field(default_factory=list, max_length=MAX_HISTORY)
+    history: list[CoachTurn] = Field(
+        default_factory=list,
+        max_length=MAX_HISTORY,
+        description=(
+            "Deprecated and ignored. The server keeps the conversation and sends the latest "
+            "exchanges about this hand itself. Still accepted, so an older web build works."
+        ),
+    )
 
 
 class CoachToolCall(BaseModel):
@@ -57,6 +80,8 @@ class CoachResponse(BaseModel):
 
 router = APIRouter(tags=["coach"])
 
+_TOO_MANY = "you have asked the most coach questions allowed today"
+
 
 @router.post(
     "/games/{game_id}/hands/{number}/coach",
@@ -65,9 +90,20 @@ router = APIRouter(tags=["coach"])
     responses={
         404: {"description": "game or hand not found, or the token is wrong"},
         409: {"description": "the hand is still being played"},
-        429: {"description": "too many coach questions from this address; see Retry-After"},
+        429: {
+            "description": (
+                "too many coach questions. The reply says which limit: this hand (no "
+                "Retry-After, it never resets), this game for the day, or this address for the "
+                "day (Retry-After says when to ask again)"
+            )
+        },
         502: {"description": "the model service failed"},
-        503: {"description": "the coach has no model key configured"},
+        503: {
+            "description": (
+                "the coach is turned off, has no model key, is busy (Retry-After 5), or has "
+                "reached today's budget for all users (Retry-After to midnight UTC)"
+            )
+        },
     },
 )
 def post_coach(
@@ -80,36 +116,200 @@ def post_coach(
         ctx = build_context(number, final, decisions)
     except LiveHandError:
         raise HTTPException(409, "the hand is not over") from None
-    # The model call can take a while; give the database connection back first.
+    # Nothing below may hold a database transaction open across the model call.
     session.rollback()
 
+    if not settings.coach_enabled:
+        raise HTTPException(503, "the coach is turned off")
     client = request.app.state.coach_client
     if client is None:
         raise HTTPException(503, "the coach is not configured")
+
+    ip = client_ip(request, settings.trust_proxy, settings.proxy_hops, settings.client_ip_header)
     limiter = request.app.state.coach_limiter
     if limiter.enabled:
-        ok, retry = limiter.allow(client_ip(request, settings.trust_proxy))
+        ok, retry = limiter.allow(ip)
         if not ok:
             raise HTTPException(
                 429,
                 "too many coach questions, try again shortly",
                 headers={"Retry-After": str(max(1, int(retry + 0.999)))},
             )
+
+    address = ip_hash(ip)
+    now = datetime.now(UTC)
+    _check_quotas(session, settings, game_id, number, address, now)
+
+    slots: threading.BoundedSemaphore = request.app.state.coach_slots
+    if not slots.acquire(blocking=False):
+        raise HTTPException(
+            503,
+            "the coach is busy, try again shortly",
+            headers={"Retry-After": str(BUSY_RETRY_SECONDS)},
+        )
+    try:
+        return _answer(
+            session,
+            settings,
+            client,
+            ctx=ctx,
+            game_id=game_id,
+            number=number,
+            question=req.question,
+            address=address,
+        )
+    finally:
+        slots.release()
+
+
+def _count(session: Session, *where) -> int:
+    return session.scalar(select(func.count()).select_from(CoachQuestionRow).where(*where))
+
+
+def _check_quotas(
+    session: Session, settings, game_id: str, number: int, address: str, now: datetime
+) -> None:
+    """Refuse before any model call when a quota is used up. A limit of 0 is off."""
+    if settings.coach_max_per_hand and (
+        _count(session, CoachQuestionRow.game_id == game_id, CoachQuestionRow.hand_number == number)
+        >= settings.coach_max_per_hand
+    ):
+        raise HTTPException(429, "you have asked the most questions allowed about this hand")
+
+    midnight = utc_midnight(now)
+    retry = {"Retry-After": str(seconds_to_utc_midnight(now))}
+    if settings.coach_max_per_game_day and (
+        _count(
+            session,
+            CoachQuestionRow.game_id == game_id,
+            CoachQuestionRow.created_at >= midnight,
+        )
+        >= settings.coach_max_per_game_day
+    ):
+        raise HTTPException(429, _TOO_MANY, headers=retry)
+
+    if settings.coach_max_per_ip_day and (
+        _count(
+            session,
+            CoachQuestionRow.ip_hash == address,
+            CoachQuestionRow.created_at >= midnight,
+        )
+        >= settings.coach_max_per_ip_day
+    ):
+        raise HTTPException(429, _TOO_MANY, headers=retry)
+
+    if settings.coach_daily_budget_usd:
+        spent = session.scalar(
+            select(func.coalesce(func.sum(CoachQuestionRow.cost_usd), 0.0)).where(
+                CoachQuestionRow.created_at >= midnight
+            )
+        )
+        if spent >= settings.coach_daily_budget_usd:
+            raise HTTPException(
+                503,
+                "the coach has reached today's limit, try again tomorrow",
+                headers=retry,
+            )
+
+
+def _history(session: Session, game_id: str, number: int, turns: int) -> list[dict]:
+    """The latest answered exchanges about this hand, oldest first, as chat turns."""
+    if turns <= 0:
+        return []
+    rows = session.scalars(
+        select(CoachQuestionRow)
+        .where(
+            CoachQuestionRow.game_id == game_id,
+            CoachQuestionRow.hand_number == number,
+            CoachQuestionRow.status.in_(_ANSWERED),
+        )
+        .order_by(CoachQuestionRow.id.desc())
+        .limit(turns)
+    ).all()
+    history: list[dict] = []
+    for past in reversed(rows):
+        history.append({"role": "user", "content": past.question})
+        history.append({"role": "assistant", "content": (past.answer or "")[:HISTORY_ANSWER_CHARS]})
+    return history
+
+
+def _answer(
+    session: Session,
+    settings,
+    client,
+    *,
+    ctx,
+    game_id: str,
+    number: int,
+    question: str,
+    address: str,
+) -> CoachResponse:
+    started = time.perf_counter()
+    history = _history(session, game_id, number, settings.coach_history_turns)
+    # Written and committed first, so a request that arrives meanwhile counts this one.
+    record = CoachQuestionRow(
+        game_id=game_id,
+        hand_number=number,
+        ip_hash=address,
+        status="pending",
+        question=question,
+        model=settings.coach_model,
+    )
+    session.add(record)
+    session.commit()
+
     try:
         result = run_coach(
             client,
             ctx=ctx,
-            question=req.question,
-            history=[turn.model_dump() for turn in req.history],
+            question=question,
+            history=history,
             model=settings.coach_model,
             max_rounds=settings.coach_max_rounds,
             thinking=settings.coach_thinking,
             effort=settings.coach_effort,
+            deadline=time.monotonic() + settings.coach_deadline_seconds,
         )
     except openai.APIError as exc:
         # Log the error class only: the message can echo request details.
         log.warning("coach model call failed: %s", type(exc).__name__)
+        record.status = "error"
+        session.commit()
+        _log_outcome(game_id, number, "error", 0, 0, 0, 0, 0.0, started)
         raise HTTPException(502, "the coach is unavailable, try again later") from None
+    except Exception:
+        record.status = "error"
+        session.commit()
+        raise
+
+    if result.refused:
+        status = "refused"
+    elif result.stop_reason == "deadline":
+        status = "deadline"
+    else:
+        status = "answered"
+    cost = cost_usd_or_ceiling(
+        result.model, result.input_tokens, result.cache_hit_tokens, result.output_tokens
+    )
+    record.status = status
+    record.answer = result.answer
+    record.model = result.model
+    record.input_tokens = result.input_tokens
+    record.output_tokens = result.output_tokens
+    record.cache_hit_tokens = result.cache_hit_tokens
+    record.cost_usd = cost
+    session.commit()
+    _log_outcome(
+        game_id,
+        number,
+        status,
+        result.rounds,
+        result.input_tokens,
+        result.output_tokens,
+        result.cache_hit_tokens,
+        cost,
+        started,
+    )
 
     return CoachResponse(
         hand_number=number,
@@ -121,4 +321,31 @@ def post_coach(
             for c in result.tool_calls
         ],
         unverified_numbers=result.unverified_numbers,
+    )
+
+
+def _log_outcome(
+    game_id: str,
+    number: int,
+    status: str,
+    rounds: int,
+    input_tokens: int,
+    output_tokens: int,
+    cache_hit_tokens: int,
+    cost: float,
+    started: float,
+) -> None:
+    # One line per question. Never the question, the answer or the address.
+    log.info(
+        "coach game=%s hand=%d status=%s rounds=%d input_tokens=%d output_tokens=%d "
+        "cache_hit_tokens=%d cost_usd=%.6f duration_ms=%d",
+        game_id[:8],
+        number,
+        status,
+        rounds,
+        input_tokens,
+        output_tokens,
+        cache_hit_tokens,
+        cost,
+        round((time.perf_counter() - started) * 1000),
     )

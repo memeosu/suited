@@ -43,6 +43,9 @@ The player is seat 0 and the computer seat 1. Exact shapes are in `web/openapi.j
 | `POST /games/{id}/hands` | `{"hand_number"}` (the finished hand) | the game view with the next hand |
 | `GET /games/{id}/hands/{number}/review` | | equity per street and the price of each call |
 
+- `POST /games` answers 429 with `Retry-After` once an address has started `GAMES_PER_IP_DAY`
+  games today (UTC).
+
 - All but `POST /games` need the `X-Player-Token` header. A wrong token gets 404.
 - `to` is the total put in on this street after a bet or raise.
 - 409: the game has moved on (repeat, double click or second tab). Fetch it again.
@@ -56,9 +59,34 @@ The player is seat 0 and the computer seat 1. Exact shapes are in `web/openapi.j
 ## Hand coach (play money, needs a model key)
 
 `POST /games/{id}/hands/{number}/coach` with the `X-Player-Token` header and
-`{"question": "...", "history": [{"role": "user" | "assistant", "content": "..."}]}` (question
-1 to 500 characters, at most 10 earlier turns). The reply is
+`{"question": "..."}` (1 to 500 characters). The reply is
 `{"hand_number", "answer", "refused", "model", "tool_calls", "unverified_numbers"}`.
+
+- The server keeps the conversation: the latest `COACH_HISTORY_TURNS` answered exchanges about
+  the same hand are sent to the model, each answer cut to 2000 characters. A `history` field
+  is still accepted for older web builds, but it is ignored.
+- Every question is recorded before the model is called, and every recorded question counts
+  toward the limits below, whatever its outcome. Checks run in this order, and a refused
+  question costs nothing:
+  1. 409 while the hand is being played; 404 for a wrong token or a hand that does not exist.
+  2. 503 `the coach is turned off` when `COACH_ENABLED=0`.
+  3. 503 `the coach is not configured` with no model key.
+  4. 429 `too many coach questions, try again shortly` from the per-address burst
+     (`COACH_RATE_PER_MIN`, `COACH_RATE_BURST`).
+  5. 429 `you have asked the most questions allowed about this hand` (`COACH_MAX_PER_HAND`;
+     no `Retry-After`, the hand never gets new allowance).
+  6. 429 `you have asked the most coach questions allowed today` for the game
+     (`COACH_MAX_PER_GAME_DAY`) or the address (`COACH_MAX_PER_IP_DAY`), with `Retry-After`
+     up to midnight UTC.
+  7. 503 `the coach has reached today's limit, try again tomorrow` when the estimated spend
+     for the day across all players reaches `COACH_DAILY_BUDGET_USD`, with `Retry-After`.
+  8. 503 `the coach is busy, try again shortly` with `Retry-After: 5` when
+     `COACH_MAX_CONCURRENT` questions are already being answered.
+- A question stops with what it has when `COACH_DEADLINE_SECONDS` runs out; its `answer` then
+  says the coach could not finish, or gives the text so far.
+- Usage is logged once per question at INFO (game, hand, status, tokens, cost, time). The
+  question and answer are never logged; they are stored because they are the history. The
+  caller's address is stored only as a salted hash.
 
 - The model answers by calling the engine as tools: `review_hand` (this hand's review),
   `equity`, `parse_range` and `pushfold_chart`. Each call's input and output is in
@@ -68,12 +96,15 @@ The player is seat 0 and the computer seat 1. Exact shapes are in `web/openapi.j
 - Enforced by the server, not by the prompt: 409 while the hand is being played, before any
   model call; the model is given only your own view with the computer's cards and showdown
   hand name removed, and never the deck; 404 for a wrong token or a hand that does not exist.
-- 429: too many questions from this address (`COACH_RATE_PER_MIN`, `COACH_RATE_BURST`;
-  `Retry-After` says when to ask again). 502: the model service failed. 503: no model key set.
+- 502: the model service failed. The model is called at most twice per call (one retry).
 - Any OpenAI-compatible chat API works. Settings: `COACH_API_KEY` (or `DEEPSEEK_API_KEY`),
   `COACH_BASE_URL` (default `https://api.deepseek.com`), `COACH_MODEL` (default
   `deepseek-flash`), `COACH_THINKING` (1 or 0), `COACH_EFFORT` (`low`, `high` or `max`),
-  `COACH_MAX_ROUNDS` (model calls per question, default 6).
+  `COACH_MAX_ROUNDS` (model calls per question, default 6). The quota and budget settings are
+  listed in `api/README.md`.
+- The caller's address comes from the connection, or from `X-Forwarded-For` only when
+  `TRUST_PROXY=1`, and then only the entry `PROXY_HOPS` places from the right. Client-set
+  forwarding headers cannot change the address used for the limits.
 - Quality is measured by `api/evals/` (see `docs/BENCHMARKS_LLM.md`).
 
 ## Private tables (play money)

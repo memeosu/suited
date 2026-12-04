@@ -146,6 +146,7 @@ class ScriptedChat:
         response_format: dict | None = None,
         thinking: bool = True,
         effort: str | None = None,
+        timeout: float | None = None,
     ) -> ChatResponse:
         self.calls += 1
         question = _question(messages)

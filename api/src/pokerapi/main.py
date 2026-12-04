@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import threading
 import time
 from collections.abc import Callable
 from contextlib import asynccontextmanager
@@ -186,6 +187,8 @@ def create_app(settings: Settings | None = None, cache: Cache | None = None) -> 
         if settings.coach_api_key
         else None
     )
+    # Questions answered at the same time. A question over the cap gets 503, not a queue.
+    app.state.coach_slots = threading.BoundedSemaphore(settings.coach_max_concurrent)
 
     # --- errors: always {"detail": "<message>"}
     @app.exception_handler(RequestValidationError)
@@ -219,7 +222,14 @@ def create_app(settings: Settings | None = None, cache: Cache | None = None) -> 
     async def _rate_limit(request: Request, call_next):
         lim: TokenBucketLimiter = request.app.state.limiter
         if lim.enabled and request.method != "OPTIONS" and request.url.path not in _UNTIMED:
-            ok, retry = lim.allow(client_ip(request, settings.trust_proxy))
+            ok, retry = lim.allow(
+                client_ip(
+                    request,
+                    settings.trust_proxy,
+                    settings.proxy_hops,
+                    settings.client_ip_header,
+                )
+            )
             if not ok:
                 return JSONResponse(
                     {"detail": "rate limit exceeded"},

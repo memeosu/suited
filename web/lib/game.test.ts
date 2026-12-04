@@ -3,7 +3,6 @@ import { ApiError } from "./api";
 import {
   betPresets,
   coachErrorMessage,
-  coachHistory,
   coachResponseSchema,
   coachToolLabel,
   describeDecision,
@@ -13,7 +12,6 @@ import {
   gameViewSchema,
   parseResponse,
   type CoachResponse,
-  type CoachTurn,
   type GameView,
   type ReviewDecision,
 } from "./game";
@@ -176,27 +174,6 @@ describe("coachToolLabel", () => {
   });
 });
 
-describe("coachHistory", () => {
-  const turns: CoachTurn[] = Array.from({ length: 12 }, (_, i) => ({
-    role: i % 2 === 0 ? "user" : "assistant",
-    content: `turn ${i}`,
-  }));
-
-  it("keeps only the latest 10 turns, in order", () => {
-    const kept = coachHistory(turns);
-    expect(kept).toHaveLength(10);
-    expect(kept[0]).toEqual(turns[2]);
-    expect(kept[9]).toEqual(turns[11]);
-  });
-  it("sends a short history unchanged", () => {
-    expect(coachHistory(turns.slice(0, 3))).toEqual(turns.slice(0, 3));
-    expect(coachHistory([])).toEqual([]);
-  });
-  it("clamps a long answer to the server's limit", () => {
-    expect(coachHistory([{ role: "assistant", content: "x".repeat(4500) }])[0]?.content).toHaveLength(4000);
-  });
-});
-
 describe("coachErrorMessage", () => {
   it("explains each coach failure in plain words", () => {
     const message = (status: number) => coachErrorMessage(new ApiError("unused", status));
@@ -204,6 +181,19 @@ describe("coachErrorMessage", () => {
     expect(message(429)).toBe("That's a lot of questions at once. Wait a few seconds and ask again.");
     expect(message(502)).toBe("The coach couldn't answer just now. Try again in a moment.");
     expect(message(409)).toBe("The coach can only answer once this hand is over.");
+  });
+  it("shows the server's own words for a limit or a busy coach", () => {
+    const quota = "you have asked the most coach questions allowed today";
+    expect(coachErrorMessage(new ApiError("Too many requests.", 429, quota))).toBe(quota);
+    expect(coachErrorMessage(new ApiError("x", 503, "the coach is busy, try again shortly"))).toBe(
+      "the coach is busy, try again shortly",
+    );
+    expect(coachErrorMessage(new ApiError("x", 429))).toBe("That's a lot of questions at once. Wait a few seconds and ask again.");
+  });
+  it("keeps its own wording for other failures even when the server sent details", () => {
+    expect(coachErrorMessage(new ApiError("Server error (502).", 502, "the coach is unavailable, try again later"))).toBe(
+      "The coach couldn't answer just now. Try again in a moment.",
+    );
   });
   it("falls back to the general message for anything else", () => {
     expect(coachErrorMessage(new ApiError("Server error (500).", 500))).toBe("Server error (500).");

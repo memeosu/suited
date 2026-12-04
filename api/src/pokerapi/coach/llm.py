@@ -55,6 +55,7 @@ class ChatClient(Protocol):
         response_format: dict[str, Any] | None = None,
         thinking: bool = True,
         effort: str | None = None,
+        timeout: float | None = None,
     ) -> ChatResponse: ...
 
 
@@ -141,8 +142,9 @@ class OpenAICompatClient:
     def __init__(
         self, *, api_key: str, base_url: str = DEEPSEEK_BASE_URL, timeout: float = 60.0
     ) -> None:
+        # One retry at most: every attempt is a paid call and the caller has a deadline.
         self._client = openai.OpenAI(
-            api_key=api_key, base_url=base_url, timeout=timeout, max_retries=2
+            api_key=api_key, base_url=base_url, timeout=timeout, max_retries=1
         )
 
     def complete(
@@ -155,6 +157,7 @@ class OpenAICompatClient:
         response_format: dict[str, Any] | None = None,
         thinking: bool = True,
         effort: str | None = None,
+        timeout: float | None = None,
     ) -> ChatResponse:
         kwargs: dict[str, Any] = {
             "model": model,
@@ -170,5 +173,8 @@ class OpenAICompatClient:
             kwargs["tool_choice"] = "auto"
         if response_format is not None:
             kwargs["response_format"] = response_format
+        # Only a per-call timeout overrides the client's own; None keeps the client default.
+        if timeout is not None:
+            kwargs["timeout"] = timeout
         resp = self._client.chat.completions.create(**kwargs)
         return parse_response(resp, model)

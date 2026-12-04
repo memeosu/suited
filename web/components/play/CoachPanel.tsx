@@ -1,7 +1,7 @@
 "use client";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
-import { coachErrorMessage, coachToolLabel, gameApi, type CoachResponse, type CoachTurn } from "@/lib/game";
+import { coachErrorMessage, coachToolLabel, gameApi, type CoachResponse } from "@/lib/game";
 import { useSession } from "@/lib/session";
 
 const SUGGESTIONS = [
@@ -28,8 +28,7 @@ export default function CoachPanel({ handNumber }: { handNumber: number }) {
 
   const ask = useMutation({
     // Questions are never retried automatically: each one may be a paid model call.
-    mutationFn: ({ question, history }: { question: string; history: CoachTurn[] }) =>
-      gameApi.coach(session!, handNumber, question, history),
+    mutationFn: ({ question }: { question: string }) => gameApi.coach(session!, handNumber, question),
     onSuccess: (reply, { question }) => {
       setExchanges((prev) => [...prev, { id: prev.length, question, reply }]);
       setDraft("");
@@ -38,17 +37,12 @@ export default function CoachPanel({ handNumber }: { handNumber: number }) {
 
   const busy = ask.isPending;
 
-  // Only answered questions are sent back as history, so a failed one is not part of the conversation.
   const send = (question: string) => {
     const text = question.trim();
     if (!text || !session || busy) return;
     // Shown in the box, so a failed question can be sent again without retyping it.
     setDraft(text);
-    const history = exchanges.flatMap<CoachTurn>(({ question: q, reply }) => [
-      { role: "user", content: q },
-      { role: "assistant", content: reply.answer },
-    ]);
-    ask.mutate({ question: text, history });
+    ask.mutate({ question: text });
   };
 
   return (

@@ -27,6 +27,34 @@ def _flag(value: str, name: str) -> bool:
     raise ValueError(f"{name} must be 1 or 0, got {value!r}")
 
 
+def _non_negative_int(value: str, name: str) -> int:
+    number = int(value)
+    if number < 0:
+        raise ValueError(f"{name} must be 0 or more, got {value!r}")
+    return number
+
+
+def _non_negative_float(value: str, name: str) -> float:
+    number = float(value)
+    if number < 0:
+        raise ValueError(f"{name} must be 0 or more, got {value!r}")
+    return number
+
+
+def _positive_float(value: str, name: str) -> float:
+    number = float(value)
+    if number <= 0:
+        raise ValueError(f"{name} must be more than 0, got {value!r}")
+    return number
+
+
+def _at_least_one(value: str, name: str) -> int:
+    number = int(value)
+    if number < 1:
+        raise ValueError(f"{name} must be at least 1, got {value!r}")
+    return number
+
+
 def _effort(value: str) -> str:
     v = value.strip().lower()
     if v not in ("low", "high", "max"):
@@ -45,7 +73,10 @@ class Settings:
     REQUEST_TIMEOUT_S    per-request compute timeout; exceeded -> HTTP 503 (default 60)
     RATE_LIMIT_PER_MIN   sustained requests/minute per client IP; 0 disables (default 120)
     RATE_LIMIT_BURST     token bucket capacity (default 40)
-    TRUST_PROXY          "1": use the first X-Forwarded-For hop as the client IP
+    TRUST_PROXY          "1": use the X-Forwarded-For hop our nearest proxy added as client IP
+    PROXY_HOPS           how many trusted proxies sit in front of the app (default 1, at least 1)
+    CLIENT_IP_HEADER     a header a proxy sets to the real client IP, e.g. cf-connecting-ip; it
+                         wins over X-Forwarded-For when present (default: none)
     DATABASE_URL         game storage (default: a local SQLite file; use Postgres in production)
     TELEGRAM_BOT_TOKEN   bot token that signs Telegram Mini App data; without it Telegram
                          sign-in is off (503). A secret: set it only in the host's dashboard
@@ -62,6 +93,16 @@ class Settings:
     COACH_RATE_BURST     coach questions allowed at once before that rate applies (default 3)
     COACH_THINKING       "1" or "0": the model's thinking mode (default 1)
     COACH_EFFORT         thinking effort: low, high or max (default high)
+    COACH_ENABLED        "1" or "0": the coach's kill switch; 0 answers 503 (default 1)
+    COACH_MAX_CONCURRENT questions answered at the same time; more get 503 (default 6)
+    COACH_DEADLINE_SECONDS  wall-clock budget per question before the coach stops (default 45)
+    COACH_MAX_PER_HAND   questions per hand, all time; 0 disables (default 8)
+    COACH_MAX_PER_GAME_DAY  questions per game per UTC day; 0 disables (default 30)
+    COACH_MAX_PER_IP_DAY questions per client address per UTC day; 0 disables (default 60)
+    COACH_DAILY_BUDGET_USD  estimated model spend allowed per UTC day, all users; 0 disables
+                         (default 2.0)
+    COACH_HISTORY_TURNS  earlier exchanges about the same hand sent to the model (default 3)
+    GAMES_PER_IP_DAY     new games per client address per UTC day; 0 disables (default 50)
     """
 
     allowed_origins: list[str] = field(default_factory=lambda: ["http://localhost:3000"])
@@ -85,6 +126,17 @@ class Settings:
     coach_effort: str = "high"
     coach_rate_per_min: float = 6.0
     coach_rate_burst: int = 3
+    coach_enabled: bool = True
+    coach_max_concurrent: int = 6
+    coach_deadline_seconds: float = 45.0
+    coach_max_per_hand: int = 8
+    coach_max_per_game_day: int = 30
+    coach_max_per_ip_day: int = 60
+    coach_daily_budget_usd: float = 2.0
+    coach_history_turns: int = 3
+    games_per_ip_day: int = 50
+    proxy_hops: int = 1
+    client_ip_header: str = ""
 
     @classmethod
     def from_env(cls, env: dict[str, str] | None = None) -> Settings:
@@ -98,6 +150,8 @@ class Settings:
             rate_limit_per_min=float(e.get("RATE_LIMIT_PER_MIN", 120)),
             rate_limit_burst=int(e.get("RATE_LIMIT_BURST", 40)),
             trust_proxy=e.get("TRUST_PROXY", "0") in ("1", "true", "True"),
+            proxy_hops=_at_least_one(e.get("PROXY_HOPS", "1"), "PROXY_HOPS"),
+            client_ip_header=(e.get("CLIENT_IP_HEADER") or "").strip().lower(),
             database_url=e.get("DATABASE_URL") or "sqlite:///./poker.db",
             telegram_bot_token=e.get("TELEGRAM_BOT_TOKEN") or None,
             table_turn_seconds=float(e.get("TABLE_TURN_SECONDS", 30)),
@@ -111,4 +165,27 @@ class Settings:
             coach_effort=_effort(e.get("COACH_EFFORT", "high")),
             coach_rate_per_min=float(e.get("COACH_RATE_PER_MIN", 6)),
             coach_rate_burst=int(e.get("COACH_RATE_BURST", 3)),
+            coach_enabled=_flag(e.get("COACH_ENABLED", "1"), "COACH_ENABLED"),
+            coach_max_concurrent=_at_least_one(
+                e.get("COACH_MAX_CONCURRENT", "6"), "COACH_MAX_CONCURRENT"
+            ),
+            coach_deadline_seconds=_positive_float(
+                e.get("COACH_DEADLINE_SECONDS", "45"), "COACH_DEADLINE_SECONDS"
+            ),
+            coach_max_per_hand=_non_negative_int(
+                e.get("COACH_MAX_PER_HAND", "8"), "COACH_MAX_PER_HAND"
+            ),
+            coach_max_per_game_day=_non_negative_int(
+                e.get("COACH_MAX_PER_GAME_DAY", "30"), "COACH_MAX_PER_GAME_DAY"
+            ),
+            coach_max_per_ip_day=_non_negative_int(
+                e.get("COACH_MAX_PER_IP_DAY", "60"), "COACH_MAX_PER_IP_DAY"
+            ),
+            coach_daily_budget_usd=_non_negative_float(
+                e.get("COACH_DAILY_BUDGET_USD", "2.0"), "COACH_DAILY_BUDGET_USD"
+            ),
+            coach_history_turns=_non_negative_int(
+                e.get("COACH_HISTORY_TURNS", "3"), "COACH_HISTORY_TURNS"
+            ),
+            games_per_ip_day=_non_negative_int(e.get("GAMES_PER_IP_DAY", "50"), "GAMES_PER_IP_DAY"),
         )

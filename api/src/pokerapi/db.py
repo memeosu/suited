@@ -24,10 +24,12 @@ from sqlalchemy import (
     Boolean,
     DateTime,
     Engine,
+    Float,
     ForeignKey,
     Index,
     Integer,
     String,
+    Text,
     UniqueConstraint,
     create_engine,
     event,
@@ -43,6 +45,7 @@ class Base(DeclarativeBase):
 
 class GameRow(Base):
     __tablename__ = "games"
+    __table_args__ = (Index("ix_games_ip_hash_created", "ip_hash", "created_at"),)
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True)
     # SHA-256 of the player's secret token; the token itself is never stored.
@@ -55,6 +58,8 @@ class GameRow(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
+    # The address the game was created from, hashed. Old games have none.
+    ip_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
 
     hands: Mapped[list[HandRow]] = relationship(order_by="HandRow.number")
 
@@ -82,6 +87,39 @@ class ActionRow(Base):
     seat: Mapped[int] = mapped_column(Integer)
     action: Mapped[str] = mapped_column(String(8))
     amount_to: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+class CoachQuestionRow(Base):
+    """One question to the hand coach, kept for its quotas, its budget and its history.
+
+    A row is written as "pending" before the model is called, so requests that arrive together
+    count each other. Every row counts toward the quotas, whatever its status.
+    """
+
+    __tablename__ = "coach_questions"
+    __table_args__ = (
+        Index("ix_coach_questions_game_hand", "game_id", "hand_number"),
+        Index("ix_coach_questions_created_at", "created_at"),
+        Index("ix_coach_questions_ip_created", "ip_hash", "created_at"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    game_id: Mapped[str] = mapped_column(ForeignKey("games.id", ondelete="CASCADE"))
+    hand_number: Mapped[int] = mapped_column(Integer)
+    ip_hash: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
+    # "pending", "answered", "refused", "deadline" or "error"
+    status: Mapped[str] = mapped_column(String(16))
+    question: Mapped[str] = mapped_column(String(500))
+    answer: Mapped[str | None] = mapped_column(Text, nullable=True)
+    model: Mapped[str] = mapped_column(String(64))
+    input_tokens: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    output_tokens: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    cache_hit_tokens: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # Estimated at peak prices; see coach/pricing.py.
+    cost_usd: Mapped[float] = mapped_column(Float, default=0.0, server_default="0")
 
 
 class PlayerRow(Base):

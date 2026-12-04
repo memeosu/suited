@@ -50,6 +50,7 @@
         "additionalProperties": false,
         "properties": {
           "history": {
+            "description": "Deprecated and ignored. The server keeps the conversation and sends the latest exchanges about this hand itself. Still accepted, so an older web build works.",
             "items": {
               "$ref": "#/components/schemas/CoachTurn"
             },
@@ -1933,6 +1934,9 @@
               }
             },
             "description": "Validation Error"
+          },
+          "429": {
+            "description": "too many new games from this address today; see Retry-After"
           }
         },
         "summary": "Create Game",
@@ -2192,13 +2196,13 @@
             "description": "Validation Error"
           },
           "429": {
-            "description": "too many coach questions from this address; see Retry-After"
+            "description": "too many coach questions. The reply says which limit: this hand (no Retry-After, it never resets), this game for the day, or this address for the day (Retry-After says when to ask again)"
           },
           "502": {
             "description": "the model service failed"
           },
           "503": {
-            "description": "the coach has no model key configured"
+            "description": "the coach is turned off, has no model key, is busy (Retry-After 5), or has reached today's budget for all users (Retry-After to midnight UTC)"
           }
         },
         "summary": "Ask the hand coach about a finished hand",

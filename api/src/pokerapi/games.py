@@ -14,6 +14,7 @@ import hmac
 import random
 import secrets
 from collections.abc import Iterator
+from datetime import UTC, datetime
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
@@ -21,11 +22,12 @@ from pokerengine.bot import STYLES, choose_action
 from pokerengine.game import Match, StaleAction, shuffled_deck
 from pokerengine.review import review_hand
 from pydantic import BaseModel, ConfigDict, Field, StrictInt
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from .db import ActionRow, GameRow, HandRow
+from .ratelimit import client_ip, ip_hash, seconds_to_utc_midnight, utc_midnight
 
 HUMAN = 0
 BOT = 1
@@ -241,12 +243,37 @@ def _view(row_id: str, style: str, match: Match) -> GameView:
 router = APIRouter(tags=["games"])
 
 
-@router.post("/games", response_model=NewGameResponse, status_code=201)
-def create_game(req: NewGameRequest, session: Db):
+@router.post(
+    "/games",
+    response_model=NewGameResponse,
+    status_code=201,
+    responses={
+        429: {"description": "too many new games from this address today; see Retry-After"},
+    },
+)
+def create_game(req: NewGameRequest, request: Request, session: Db):
+    settings = request.app.state.settings
+    address = ip_hash(
+        client_ip(request, settings.trust_proxy, settings.proxy_hops, settings.client_ip_header)
+    )
+    if settings.games_per_ip_day > 0:
+        now = datetime.now(UTC)
+        made_today = session.scalar(
+            select(func.count())
+            .select_from(GameRow)
+            .where(GameRow.ip_hash == address, GameRow.created_at >= utc_midnight(now))
+        )
+        if made_today >= settings.games_per_ip_day:
+            raise HTTPException(
+                429,
+                "too many new games from this address today",
+                headers={"Retry-After": str(seconds_to_utc_midnight(now))},
+            )
     token = secrets.token_urlsafe(32)
     row = GameRow(
         id=secrets.token_hex(16),
         token_hash=_hash(token),
+        ip_hash=address,
         style=req.style,
         starting_stack=STARTING_STACK,
         small_blind=SMALL_BLIND,
