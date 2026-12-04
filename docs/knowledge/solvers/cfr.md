@@ -4,7 +4,7 @@ title: Counterfactual regret minimization (CFR)
 
 # Counterfactual regret minimization (CFR)
 
-CFR is the method behind the Kuhn and Leduc demos on the Poker AI page, and the push/fold solver. It plays a game against itself many times and, after each pass, shifts probability toward actions that would have done better.
+CFR is the method behind the engine's Kuhn and Leduc solvers, and the push/fold solver. It plays a game against itself many times and, after each pass, shifts probability toward actions that would have done better. The Kuhn and Leduc solvers live in the engine library and its tests; in the app, CFR powers the All-in or fold charts.
 
 ## The idea
 
@@ -25,10 +25,10 @@ CFR+ gets much closer to an equilibrium in the same number of passes. In Leduc i
 
 ## Limits
 
-Kuhn and Leduc are small games with few decisions. The app caps practice games at 20,000 for Kuhn and 2,000 for Leduc. The push/fold solver uses CFR+ on the 169 hand types instead of on individual cards, which keeps it fast.
+Kuhn and Leduc are small games with few decisions. The push/fold solver uses CFR+ on the 169 hand types instead of on individual cards, which keeps it fast. The engine builds the whole game tree in memory, so the same code would not scale to full Texas Hold'em.
 
 ## Reading the strategy
 
-The Poker AI page lists each situation and how often each move is chosen. In one Kuhn run with 20,000 practice games, the first player holding a king bet about 67% of the time. A mixed frequency like that is normal, and it is part of what makes the strategy hard to predict.
+The solver's result lists each situation and how often each move is chosen. In one Kuhn run with 20,000 iterations, the first player holding a king bet about 67% of the time. A mixed frequency like that is normal, and it is part of what makes the strategy hard to predict.
 
 This article describes the study app and its solver. It is not advice for real-money games.

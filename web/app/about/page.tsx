@@ -18,7 +18,7 @@ export default function AboutPage() {
           <li><Link href="/">Odds</Link>: choose cards and see each hand&rsquo;s chance of winning.</li>
           <li><Link href="/ranges">Hand charts</Link>: explore all 169 starting hands.</li>
           <li><Link href="/pushfold">All-in or fold</Link>: what to do when you are short on chips.</li>
-          <li><Link href="/solvers">Poker AI</Link>: watch a computer teach itself the game.</li>
+          <li><Link href="/play">Play</Link>: play-money hands against the computer or with friends.</li>
         </ol>
       </section>
 
@@ -45,7 +45,7 @@ export default function AboutPage() {
         <details>
           <summary>How this is built</summary>
           <ul>
-            <li><strong>engine</strong>: a Python package with a 7-card hand evaluator, exact and random-simulation equity (including ranges), CFR solvers for Kuhn and Leduc poker, and a heads-up push/fold solver.</li>
+            <li><strong>engine</strong>: a Python package with a 7-card hand evaluator, exact and random-simulation equity (including ranges), and a heads-up push/fold solver.</li>
             <li><strong>api</strong>: a FastAPI service with caching and input validation.</li>
             <li><strong>web</strong>: this Next.js and TypeScript app.</li>
           </ul>

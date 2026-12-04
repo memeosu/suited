@@ -25,12 +25,6 @@ Engine function: `pokerengine.solver.pushfold.solve_pushfold(stack_bb: float, it
 tol: float = ...) -> PushFoldResult` (frozen dataclass with the fields above minus cached/elapsed_ms,
 plus `.as_dict()`).
 
-## POST /solve/toy
-Request: `{"game": "kuhn"|"leduc", "variant": "cfr"|"cfr+", "iterations": 1000}` (iterations <= 20,000 kuhn, 2,000 leduc).
-Response: `{"game": .., "variant": .., "iterations": int, "game_value": float, "exploitability": float,
-"curve": [{"iteration": int, "exploitability": float}], "strategy": {infoset: {action: prob}},
-"elapsed_ms": float}`
-
 ## Games (play money)
 
 The player is seat 0 and the computer seat 1. Exact shapes are in `web/openapi.json` or `/docs`.

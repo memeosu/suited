@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Instrument_Serif } from "next/font/google";
 import "./globals.css";
+import Link from "next/link";
 import Nav from "@/components/Nav";
 import ApiBanner from "@/components/ApiBanner";
 
@@ -9,7 +10,7 @@ const instrument = Instrument_Serif({ subsets: ["latin"], weight: "400", variabl
 
 export const metadata: Metadata = {
   title: "Poker Odds Lab",
-  description: "Pick two hands and see each player's chances of winning. Includes hand charts, short-stack strategy and a poker AI demo.",
+  description: "Pick two hands and see each player's chances of winning. Includes hand charts, short-stack strategy and play-money games.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -20,7 +21,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ApiBanner />
         <Nav />
         <main id="main" className="container">{children}</main>
-        <footer className="site">For learning and analysis. No real money involved.</footer>
+        <footer className="site">
+          For learning and analysis. No real money involved. <Link href="/about">Poker terms explained</Link>
+        </footer>
       </body>
     </html>
   );

@@ -133,6 +133,11 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 @media (hover: hover) { .chip:not([aria-pressed="true"]):hover { color: var(--text); box-shadow: var(--shadow-border-hover); } }
 .seg { display: inline-flex; padding: 3px; border-radius: 10px; background: var(--bg); box-shadow: var(--shadow-border); }
 .seg button { min-height: 2.25rem; padding: 0.3rem 0.8rem; border: 0; border-radius: 7px; background: transparent; color: var(--text-2); font-size: var(--text-ui); font-weight: 500; transition-property: background-color, color; transition-duration: 150ms; transition-timing-function: ease-out; }
+.seg a { display: inline-flex; align-items: center; min-height: 2.25rem; padding: 0.3rem 0.8rem; border-radius: 7px; color: var(--text-2); font-size: var(--text-ui); font-weight: 500; text-decoration: none; white-space: nowrap; }
+.seg a[aria-current="page"] { background: var(--surface-2); color: var(--text); font-weight: 600; }
+@media (hover: hover) { .seg a:not([aria-current="page"]):hover { color: var(--text); } }
+.subnav { margin-bottom: 1.5rem; }
+footer.site a { color: var(--text-2); }
 .seg button[aria-pressed="true"] { background: var(--surface-2); color: var(--text); font-weight: 600; }
 .link-btn { background: none; border: 0; padding: 0.25rem 0; color: var(--text-2); font-size: var(--text-ui); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: oklch(1 0 0 / 0.3); }
 @media (hover: hover) { .link-btn:hover { color: var(--text); } }
@@ -162,6 +167,10 @@ nav.site .links::-webkit-scrollbar { display: none; }
 nav.site a.link { color: var(--text-2); text-decoration: none; padding: 0.5rem 0.75rem; border-radius: 8px; font-size: var(--text-ui); font-weight: 500; white-space: nowrap; }
 nav.site a.link[aria-current="page"] { color: var(--text); background: var(--surface-2); font-weight: 600; }
 @media (hover: hover) { nav.site a.link:not([aria-current="page"]):hover { color: var(--text); } }
+@media (max-width: 420px) {
+  nav.site .brand { margin-inline-end: 0.5rem; }
+  nav.site a.link { padding-inline: 0.55rem; }
+}
 footer.site { color: var(--text-3); font-size: var(--text-caption); padding: 2rem 1rem; text-align: center; box-shadow: 0 -1px 0 var(--hairline); }
 
 /* playing cards */

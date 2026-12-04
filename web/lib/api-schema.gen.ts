@@ -225,23 +225,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/solve/toy": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post Toy */
-        post: operations["post_toy_api_v1_solve_toy_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/tables": {
         parameters: {
             query?: never;
@@ -525,13 +508,6 @@ export interface components {
              * @enum {string}
              */
             role: "user" | "assistant";
-        };
-        /** CurvePoint */
-        CurvePoint: {
-            /** Exploitability */
-            exploitability: number;
-            /** Iteration */
-            iteration: number;
         };
         /** DealRequest */
         DealRequest: {
@@ -1040,53 +1016,6 @@ export interface components {
             /** Init Data */
             init_data: string;
         };
-        /** ToyRequest */
-        ToyRequest: {
-            /**
-             * Game
-             * @enum {string}
-             */
-            game: "kuhn" | "leduc";
-            /**
-             * Iterations
-             * @default 1000
-             */
-            iterations: number;
-            /**
-             * Variant
-             * @default cfr+
-             * @enum {string}
-             */
-            variant: "cfr" | "cfr+";
-        };
-        /** ToyResponse */
-        ToyResponse: {
-            /**
-             * Cached
-             * @default false
-             */
-            cached: boolean;
-            /** Curve */
-            curve: components["schemas"]["CurvePoint"][];
-            /** Elapsed Ms */
-            elapsed_ms: number;
-            /** Exploitability */
-            exploitability: number;
-            /** Game */
-            game: string;
-            /** Game Value */
-            game_value: number;
-            /** Iterations */
-            iterations: number;
-            /** Strategy */
-            strategy: {
-                [key: string]: {
-                    [key: string]: number;
-                };
-            };
-            /** Variant */
-            variant: string;
-        };
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -1586,39 +1515,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PushFoldResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    post_toy_api_v1_solve_toy_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ToyRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ToyResponse"];
                 };
             };
             /** @description Validation Error */

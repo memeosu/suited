@@ -27,10 +27,10 @@ def test_docs_and_openapi(client):
         "/api/v1/equity",
         "/api/v1/ranges/parse",
         "/api/v1/solve/pushfold",
-        "/api/v1/solve/toy",
         "/health",
     ):
         assert p in paths
+    assert "/api/v1/solve/toy" not in paths
 
 
 # ------------------------------------------------------------------ equity
@@ -159,54 +159,6 @@ def test_ranges_parse_errors(client):
     assert client.post("/api/v1/ranges/parse", json={"range": "XX+"}).status_code == 422
     assert client.post("/api/v1/ranges/parse", json={"range": ""}).status_code == 422
     assert client.post("/api/v1/ranges/parse", json={}).status_code == 422
-
-
-# ------------------------------------------------------------------ toy solver
-
-
-def test_toy_kuhn_cfr_plus_value(client):
-    r = client.post(
-        "/api/v1/solve/toy", json={"game": "kuhn", "variant": "cfr+", "iterations": 1000}
-    )
-    assert r.status_code == 200
-    d = r.json()
-    assert d["game_value"] == pytest.approx(-1 / 18, abs=5e-3)
-    assert d["exploitability"] < 1e-2
-    assert d["curve"][-1]["iteration"] == 1000
-    assert d["curve"][0]["exploitability"] > d["curve"][-1]["exploitability"]
-    assert d["strategy"] and all(
-        sum(p.values()) == pytest.approx(1.0) for p in d["strategy"].values()
-    )
-    assert d["cached"] is False
-    again = client.post(
-        "/api/v1/solve/toy", json={"game": "kuhn", "variant": "cfr+", "iterations": 1000}
-    )
-    assert again.json()["cached"] is True
-    assert again.json()["elapsed_ms"] < d["elapsed_ms"]
-
-
-def test_toy_leduc_small(client):
-    r = client.post("/api/v1/solve/toy", json={"game": "leduc", "iterations": 50})
-    assert r.status_code == 200
-    d = r.json()
-    assert d["game"] == "leduc" and d["variant"] == "cfr+"
-    assert d["exploitability"] > 0
-
-
-@pytest.mark.parametrize(
-    "body",
-    [
-        {"game": "kuhn", "iterations": 20_001},
-        {"game": "leduc", "iterations": 2_001},
-        {"game": "holdem"},
-        {"game": "kuhn", "variant": "mccfr"},
-        {"game": "kuhn", "iterations": 0},
-    ],
-)
-def test_toy_validation(client, body):
-    r = client.post("/api/v1/solve/toy", json=body)
-    assert r.status_code == 422
-    assert isinstance(r.json()["detail"], str)
 
 
 # ------------------------------------------------------------------ pushfold

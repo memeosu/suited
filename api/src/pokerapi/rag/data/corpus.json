@@ -1,6 +1,6 @@
 {
-  "hash": "ff59736a1a1119aa5ca30e59f74adf32ce455dc85c7c3ce7064f70dc4e88d7d5",
-  "chunks": 170,
+  "hash": "32462ca5044e3448da6ac24f7ac999906fd4cc88c1dd6944e65acb70680c3c89",
+  "chunks": 166,
   "sources": [
     {
       "path": "docs/knowledge/rules/betting-basics.md",
@@ -76,10 +76,6 @@
     },
     {
       "path": "docs/knowledge/app/push-fold.md",
-      "kind": "markdown"
-    },
-    {
-      "path": "docs/knowledge/app/poker-ai.md",
       "kind": "markdown"
     },
     {

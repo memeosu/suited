@@ -2,6 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import NewGame from "@/components/play/NewGame";
 import PokerTable from "@/components/play/PokerTable";
+import SubNav, { PLAY_TABS } from "@/components/SubNav";
 import { ApiError, friendlyError } from "@/lib/api";
 import { gameApi, type ActionName, type GameView, type StyleName } from "@/lib/game";
 import { saveSession, useSession } from "@/lib/session";
@@ -69,13 +70,16 @@ export default function PlayPage() {
         // During a game the table needs the room, especially on a phone.
         <h1 className="sr-only">Play a hand</h1>
       ) : (
-        <header className="page-head">
-          <h1>Play a hand</h1>
-          <p className="lead">
-            Texas Hold&rsquo;em against the computer. Play chips only: they cannot be bought, cashed out or
-            swapped for anything.
-          </p>
-        </header>
+        <>
+          <SubNav label="Who to play" tabs={PLAY_TABS} current="/play" />
+          <header className="page-head">
+            <h1>Play a hand</h1>
+            <p className="lead">
+              Texas Hold&rsquo;em against the computer. Play chips only: they cannot be bought, cashed out or
+              swapped for anything.
+            </p>
+          </header>
+        </>
       )}
 
       {session === undefined ? (

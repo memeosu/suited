@@ -28,8 +28,6 @@ from .rag.search import PgVectorBackend, Retriever
 from .rag.sync import sync_bundle
 from .ratelimit import TokenBucketLimiter, client_ip
 from .schemas import (
-    MAX_ITER,
-    CurvePoint,
     EquityRequest,
     EquityResponse,
     HealthResponse,
@@ -37,8 +35,6 @@ from .schemas import (
     PushFoldResponse,
     RangeParseRequest,
     RangeParseResponse,
-    ToyRequest,
-    ToyResponse,
 )
 from .settings import Settings
 
@@ -126,36 +122,6 @@ def _run_pushfold(stack_bb: float) -> dict:
     res = solve(stack_bb)
     d = res.as_dict() if hasattr(res, "as_dict") else dict(res)
     return {k: d[k] for k in PushFoldResponse.model_fields if k in d}
-
-
-def _run_toy(req: ToyRequest) -> dict:
-    from pokerengine.solver import CFR, KuhnPoker, LeducPoker, compile_game
-    from pokerengine.solver.best_response import exploitability, strategy_value
-
-    if req.iterations > MAX_ITER[req.game]:
-        raise ValueError(f"iterations must be <= {MAX_ITER[req.game]} for {req.game}")
-    game = KuhnPoker() if req.game == "kuhn" else LeducPoker()
-    tree = compile_game(game)
-    solver = CFR(tree, variant=req.variant)
-    curve: list[dict] = []
-    every = max(1, req.iterations // 40)
-
-    def hook(s: CFR, t: int) -> None:
-        curve.append({"iteration": t, "exploitability": exploitability(tree, s.average_strategy())})
-
-    solver.run(req.iterations, hooks=[hook], hook_every=every)
-    if not curve or curve[-1]["iteration"] != req.iterations:
-        hook(solver, req.iterations)
-    strat = solver.average_strategy()
-    return {
-        "game": req.game,
-        "variant": req.variant,
-        "iterations": req.iterations,
-        "game_value": strategy_value(tree, strat),
-        "exploitability": curve[-1]["exploitability"],
-        "curve": [CurvePoint(**p).model_dump() for p in curve],
-        "strategy": {k: {str(a): p for a, p in v.items()} for k, v in strat.items()},
-    }
 
 
 # ---------------------------------------------------------------- app factory
@@ -381,17 +347,6 @@ def create_app(settings: Settings | None = None, cache: Cache | None = None) -> 
         if isinstance(res, JSONResponse):
             return res
         return PushFoldResponse(**res, cached=hit, elapsed_ms=ms(t0))
-
-    @app.post(f"{API}/solve/toy", response_model=ToyResponse, tags=["solvers"])
-    async def post_toy(req: ToyRequest):
-        t0 = time.perf_counter()
-        if req.iterations > MAX_ITER[req.game]:
-            raise ValueError(f"iterations must be <= {MAX_ITER[req.game]} for {req.game}")
-        key = make_key("toy", req.model_dump())
-        res, hit = await cached_compute(key, _run_toy, req)
-        if isinstance(res, JSONResponse):
-            return res
-        return ToyResponse(**res, cached=hit, elapsed_ms=ms(t0))
 
     app.include_router(games.router, prefix=API)
     app.include_router(coach_routes.router, prefix=API)

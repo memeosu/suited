@@ -211,24 +211,6 @@
         "title": "CoachTurn",
         "type": "object"
       },
-      "CurvePoint": {
-        "properties": {
-          "exploitability": {
-            "title": "Exploitability",
-            "type": "number"
-          },
-          "iteration": {
-            "title": "Iteration",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "iteration",
-          "exploitability"
-        ],
-        "title": "CurvePoint",
-        "type": "object"
-      },
       "DealRequest": {
         "additionalProperties": false,
         "properties": {
@@ -1835,102 +1817,6 @@
         "title": "TelegramSignInRequest",
         "type": "object"
       },
-      "ToyRequest": {
-        "additionalProperties": false,
-        "properties": {
-          "game": {
-            "enum": [
-              "kuhn",
-              "leduc"
-            ],
-            "title": "Game",
-            "type": "string"
-          },
-          "iterations": {
-            "default": 1000,
-            "maximum": 20000.0,
-            "minimum": 1.0,
-            "title": "Iterations",
-            "type": "integer"
-          },
-          "variant": {
-            "default": "cfr+",
-            "enum": [
-              "cfr",
-              "cfr+"
-            ],
-            "title": "Variant",
-            "type": "string"
-          }
-        },
-        "required": [
-          "game"
-        ],
-        "title": "ToyRequest",
-        "type": "object"
-      },
-      "ToyResponse": {
-        "properties": {
-          "cached": {
-            "default": false,
-            "title": "Cached",
-            "type": "boolean"
-          },
-          "curve": {
-            "items": {
-              "$ref": "#/components/schemas/CurvePoint"
-            },
-            "title": "Curve",
-            "type": "array"
-          },
-          "elapsed_ms": {
-            "title": "Elapsed Ms",
-            "type": "number"
-          },
-          "exploitability": {
-            "title": "Exploitability",
-            "type": "number"
-          },
-          "game": {
-            "title": "Game",
-            "type": "string"
-          },
-          "game_value": {
-            "title": "Game Value",
-            "type": "number"
-          },
-          "iterations": {
-            "title": "Iterations",
-            "type": "integer"
-          },
-          "strategy": {
-            "additionalProperties": {
-              "additionalProperties": {
-                "type": "number"
-              },
-              "type": "object"
-            },
-            "title": "Strategy",
-            "type": "object"
-          },
-          "variant": {
-            "title": "Variant",
-            "type": "string"
-          }
-        },
-        "required": [
-          "game",
-          "variant",
-          "iterations",
-          "game_value",
-          "exploitability",
-          "curve",
-          "strategy",
-          "elapsed_ms"
-        ],
-        "title": "ToyResponse",
-        "type": "object"
-      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -2670,47 +2556,6 @@
           }
         },
         "summary": "Post Pushfold",
-        "tags": [
-          "solvers"
-        ]
-      }
-    },
-    "/api/v1/solve/toy": {
-      "post": {
-        "operationId": "post_toy_api_v1_solve_toy_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ToyRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ToyResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Post Toy",
         "tags": [
           "solvers"
         ]

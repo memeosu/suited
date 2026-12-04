@@ -35,8 +35,8 @@ flowchart LR
 - **engine/**: Python package `pokerengine`. The evaluator is verified against every 7-card hand.
 - **api/**: FastAPI app with an LRU+TTL cache (Redis if `REDIS_URL` is set), per-IP token-bucket
   rate limiting, CORS, timeouts, and a Dockerfile.
-- **web/**: Next.js App Router front end for beginners, with pages for odds, hand charts,
-  all-in-or-fold, poker AI and a glossary.
+- **web/**: Next.js App Router front end for beginners: odds, hand charts (including
+  all-in-or-fold), play against the computer or friends, and a glossary.
 - **docs/**: the API contract (`API.md`), build plan, benchmark reports, and `knowledge/`, the
   articles the coach searches and cites.
 
@@ -47,7 +47,7 @@ flowchart LR
 | Evaluator | 5 to 7 card hand ranking, batched with NumPy |
 | Equity | Hand vs hand and range vs range, exact or Monte Carlo, with card removal |
 | Ranges | Parser for `TT+`, `A5s-A2s`, `AKo`, specific combos; 13x13 grid |
-| Solvers | CFR, CFR+ and chance-sampled MCCFR on Kuhn and Leduc poker |
+| Solvers | CFR, CFR+ and chance-sampled MCCFR on Kuhn and Leduc poker (engine library only; not in the API or web app) |
 | Push/fold | Heads-up preflop Nash push/call charts for stacks of 1 to 100 bb |
 | Play | Heads-up No-Limit Hold'em against a rule-based opponent, saved in a database |
 | Hand review | After a hand: your equity on each street, and what each call needed to break even |
@@ -178,8 +178,6 @@ CPython 3.13, single-threaded.
 |---|---:|---:|
 | Exact flop, heads-up | 1.84 ms | 1.00 ms |
 | Monte Carlo, 100k, seeded | 119.7 ms | 1.25 ms |
-| Kuhn CFR+, 1,000 iterations | 89.5 ms | 1.10 ms |
-| Leduc CFR+, 200 iterations | 562 ms | 1.07 ms |
 
 The cache helps most on expensive requests. For cheap exact equity, the saving is small because
 HTTP overhead dominates.

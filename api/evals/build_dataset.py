@@ -292,7 +292,6 @@ _SV = "docs-knowledge-strategy-value-bets-and-bluffs"
 _SB = "docs-knowledge-strategy-bet-sizing"
 _VN = "docs-knowledge-solvers-nash-and-exploitability"
 _VC = "docs-knowledge-solvers-cfr"
-_AI = "docs-knowledge-app-poker-ai"
 _AP = "docs-knowledge-app-push-fold"
 _BP = "docs-benchmarks-pushfold"
 _BS = "docs-benchmarks-solver"
@@ -432,7 +431,7 @@ CONCEPT_QUESTIONS: list[tuple[str, list[str]]] = [
     ),
     (
         "How are the frequencies of each move shown for a solver run?",
-        [f"{_AI}--read-the-results", f"{_VC}--reading-the-strategy"],
+        [f"{_VC}--reading-the-strategy"],
     ),
 ]
 

@@ -205,7 +205,7 @@ Update `web/openapi.json` (`python api/scripts/export_openapi.py`) and `docs/API
 
 ## 3. Web
 
-- Routes: `/tables` (lobby) and `/tables/[id]` (table), with a nav link "Play friends".
+- Routes: `/tables` (lobby) and `/tables/[id]` (table), reached from the "Play" nav link through a "With friends" tab.
   A shared layout wraps them in the existing `QueryProvider`.
 - Identity in `localStorage` key `poker-player` (`{token, id, name}`), same storage pattern
   as `lib/session.ts`. Inside Telegram (`window.Telegram?.WebApp?.initData` non-empty) sign

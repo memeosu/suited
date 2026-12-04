@@ -2,10 +2,12 @@
 import { Suspense } from "react";
 import Lobby from "@/components/tables/Lobby";
 import PlayerGate from "@/components/tables/PlayerGate";
+import SubNav, { PLAY_TABS } from "@/components/SubNav";
 
 export default function TablesPage() {
   return (
     <>
+      <SubNav label="Who to play" tabs={PLAY_TABS} current="/tables" />
       <header className="page-head">
         <h1>Play with friends</h1>
         <p className="lead">

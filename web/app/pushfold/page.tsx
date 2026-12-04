@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { API_URL, api, friendlyError, type PushFoldResponse } from "@/lib/api";
 import { comboCount, describeHand } from "@/lib/hands";
 import RangeGrid, { GridKey } from "@/components/RangeGrid";
+import SubNav, { CHART_TABS } from "@/components/SubNav";
 
 const pc = (x: number) => `${Math.round(x * 100)}%`;
 const advice = (f: number | undefined, yes: string, no: string, some: string) =>
@@ -37,6 +38,7 @@ export default function PushFoldPage() {
 
   return (
     <>
+      <SubNav label="Chart type" tabs={CHART_TABS} current="/pushfold" />
       <header className="page-head">
         <h1>All-in or fold</h1>
         <p className="lead">

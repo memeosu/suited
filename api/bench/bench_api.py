@@ -42,16 +42,6 @@ CASES = [
         "/api/v1/equity",
         {"players": ["AsKs", "QhQd"], "method": "montecarlo", "iterations": 100_000, "seed": 42},
     ),
-    (
-        "/solve/toy Kuhn CFR+ 1000 iters",
-        "/api/v1/solve/toy",
-        {"game": "kuhn", "variant": "cfr+", "iterations": 1000},
-    ),
-    (
-        "/solve/toy Leduc CFR+ 200 iters",
-        "/api/v1/solve/toy",
-        {"game": "leduc", "variant": "cfr+", "iterations": 200},
-    ),
 ]
 
 

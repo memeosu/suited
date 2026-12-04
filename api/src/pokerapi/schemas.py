@@ -7,7 +7,6 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 MAX_EQUITY_ITERATIONS = 2_000_000
-MAX_ITER = {"kuhn": 20_000, "leduc": 2_000}
 
 
 class EquityRequest(BaseModel):
@@ -70,31 +69,6 @@ class PushFoldResponse(BaseModel):
     exploitability_bb: float
     iterations: int
     cached: bool
-    elapsed_ms: float
-
-
-class ToyRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    game: Literal["kuhn", "leduc"]
-    variant: Literal["cfr", "cfr+"] = "cfr+"
-    iterations: int = Field(default=1000, ge=1, le=max(MAX_ITER.values()))
-
-
-class CurvePoint(BaseModel):
-    iteration: int
-    exploitability: float
-
-
-class ToyResponse(BaseModel):
-    game: str
-    variant: str
-    iterations: int
-    game_value: float
-    exploitability: float
-    curve: list[CurvePoint]
-    strategy: dict[str, dict[str, float]]
-    cached: bool = False
     elapsed_ms: float
 
 

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { API_URL, api, friendlyError } from "@/lib/api";
 import { HAND_CLASSES, RANGE_PRESETS, comboCount, describeHand, labelsToRangeText } from "@/lib/hands";
 import RangeGrid, { GridKey } from "@/components/RangeGrid";
+import SubNav, { CHART_TABS } from "@/components/SubNav";
 
 export default function RangesPage() {
   const [text, setText] = useState("TT+, AKs");
@@ -58,6 +59,7 @@ export default function RangesPage() {
 
   return (
     <>
+      <SubNav label="Chart type" tabs={CHART_TABS} current="/ranges" />
       <header className="page-head">
         <h1>Hand charts</h1>
         <p className="lead">

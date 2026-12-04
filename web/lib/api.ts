@@ -47,20 +47,6 @@ export interface PushFoldResponse {
   elapsed_ms: number;
 }
 
-export type ToyGame = "kuhn" | "leduc";
-export type ToyVariant = "cfr" | "cfr+";
-export interface ToyRequest { game: ToyGame; variant: ToyVariant; iterations: number }
-export interface ToyResponse {
-  game: string;
-  variant: string;
-  iterations: number;
-  game_value: number;
-  exploitability: number;
-  curve: { iteration: number; exploitability: number }[];
-  strategy: Record<string, Record<string, number>>;
-  elapsed_ms: number;
-}
-
 export interface HealthResponse { status: string; version: string }
 
 // ---- errors ----
@@ -125,5 +111,4 @@ export const api = {
   equity: (b: EquityRequest) => post<EquityResponse>("/equity", b),
   parseRange: (range: string) => post<RangeParseResponse>("/ranges/parse", { range } satisfies RangeParseRequest),
   pushfold: (stack_bb: number) => post<PushFoldResponse>("/solve/pushfold", { stack_bb } satisfies PushFoldRequest),
-  toy: (b: ToyRequest) => post<ToyResponse>("/solve/toy", b),
 };

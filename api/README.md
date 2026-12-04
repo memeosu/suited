@@ -118,8 +118,8 @@ repository root, then `npm run gen:api` in `web/`.
   background; put a reverse proxy or worker limit in front for hostile traffic.
 - Caching: key = canonical request (players parsed to sorted combo lists, dead cards sorted,
   board, method, iterations, seed). Only deterministic results are cached: exact equity,
-  seeded Monte Carlo, and the solvers. Seedless Monte Carlo is never cached. Responses carry
-  `cached` and `elapsed_ms` (`/solve/toy` also returns `cached`, an additive field).
+  seeded Monte Carlo, and push/fold. Seedless Monte Carlo is never cached. Responses carry
+  `cached` and `elapsed_ms`.
 - `/solve/pushfold` imports the engine solver lazily and caches per `stack_bb`.
 - Rate limiting is per process and per IP (in-memory); use an edge limiter if you scale out.
 - Tests: `pytest -m "not integration"` skips the real push/fold solve; the integration test
