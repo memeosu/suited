@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -55,7 +56,8 @@ REASONING = "Scripted reasoning for the offline check."
 @dataclass(frozen=True)
 class Plan:
     tools: tuple[tuple[str, dict[str, Any]], ...] = ()
-    answer: str = ""  # "{pct}" becomes the first fraction found in the tool outputs
+    answer: str = ""  # "{pct}" becomes the first fraction found in the tool outputs, and
+    # "{passage}" the first sentence of the first search result (what the cited ref says)
     extra: str = ""  # appended after the answer, for an unsupported number in some items
     refuse: str | None = None  # None, "content_filter" (finish reason) or "polite" (text)
     judge_score: int = 4
@@ -104,7 +106,7 @@ def plan_for_item(item: dict[str, Any]) -> Plan:
         extra = "[S9]" if len(item["question"]) % 2 == 0 else ""
         return Plan(
             tools=(("search_docs", {"query": item["question"][:200]}),),
-            answer="The sources describe this rule in a short passage. [S1]",
+            answer="The sources say: {passage} [S1]",
             extra=extra,
             judge_score=4,
         )
@@ -257,7 +259,7 @@ class ScriptedChat:
         if plan.refuse == "polite":
             text = plan.answer
         else:
-            text = plan.answer.format(pct=self._pct(tool_msgs))
+            text = plan.answer.format(pct=self._pct(tool_msgs), passage=self._passage(tool_msgs))
             if plan.extra:
                 text = f"{text} {plan.extra}"
         message = {"role": "assistant", "content": text}
@@ -275,6 +277,14 @@ class ScriptedChat:
             cache_hit_tokens=hit,
             reasoning=reasoning,
         )
+
+    def _passage(self, tool_msgs: list[dict[str, Any]]) -> str:
+        for m in tool_msgs:
+            results = json.loads(m["content"]).get("results") or []
+            if results:
+                first = re.split(r"(?<=[.!?])\s", results[0]["text"].strip(), maxsplit=1)[0]
+                return first[:300]
+        return "n/a"
 
     def _pct(self, tool_msgs: list[dict[str, Any]]) -> str:
         for m in tool_msgs:

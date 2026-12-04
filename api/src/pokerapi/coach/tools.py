@@ -15,6 +15,7 @@ from pokerengine.ranges import HAND_CLASSES, class_index, hand_class, parse_rang
 from pokerengine.review import review_hand
 from pokerengine.solver.pushfold import solve_pushfold
 
+from ..rag.search import source_text
 from .citations import Source
 from .context import HandContext
 
@@ -29,8 +30,6 @@ MIN_STACK_BB = 1.0
 MAX_STACK_BB = 50.0
 MAX_RANGE_TEXT = 500
 DEFAULT_TOP_K = 4
-# The most passage text one search result carries to the model.
-MAX_DOC_TEXT_CHARS = 1200
 
 
 def _function(name: str, description: str, properties: dict, required: list[str]) -> dict:
@@ -297,7 +296,7 @@ class Toolbox:
                     "title": source.title,
                     "section": source.section,
                     "url": source.url,
-                    "text": source.text[:MAX_DOC_TEXT_CHARS],
+                    "text": source.text,
                 }
             )
         return {"results": results}
@@ -307,12 +306,15 @@ class Toolbox:
         if ref is None:
             ref = f"S{len(self._refs) + 1}"
             self._refs[chunk.chunk_id] = ref
+            assert self._retriever is not None
             self._sources[ref] = Source(
                 ref=ref,
                 chunk_id=chunk.chunk_id,
                 title=chunk.doc_title,
                 section=chunk.section,
                 url=chunk.url,
-                text=chunk.text,
+                # The hit chunk and the next piece of its section: the text the model reads,
+                # and the text the citation verifier and the judge check against.
+                text=source_text(self._retriever, chunk.chunk_id),
             )
         return self._sources[ref]

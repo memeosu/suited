@@ -13,11 +13,12 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
-from .citations import Citation, resolve_citations
+from .citations import Citation, cited_sources, resolve_citations
 from .context import HandContext, hand_summary
 from .grounding import check_numbers
 from .llm import ChatClient, ToolCallRequest
 from .tools import DEFAULT_TOP_K, Toolbox, tool_specs
+from .verify import verify_citations
 
 if TYPE_CHECKING:
     from ..rag.search import Reranker, Retriever
@@ -46,8 +47,11 @@ SYSTEM_PROMPT = (
 DOCS_PROMPT = (
     "\n\nFor rules, poker terms and strategy ideas, call search_docs and base the explanation on "
     "what it returns. After a sentence that uses a source, put its ref in square brackets, like "
-    "[S1]. Cite only refs that search_docs returned. If the sources do not cover the question, "
-    "say so rather than answering from memory."
+    "[S1]. Cite only refs that search_docs returned. A cited sentence must say only what that "
+    "source says: put numbers from this hand or from other tools (bets, pot sizes, equities, "
+    "prices) in their own sentences without a ref, and do not credit a source with details it "
+    "does not state. If the sources do not cover the question, say so rather than answering "
+    "from memory."
 )
 
 REFUSAL_MESSAGE = (
@@ -82,6 +86,8 @@ class CoachResult:
     reasoning: str = field(default="", repr=False)  # for recording only, never returned
     citations: list[Citation] = field(default_factory=list)  # in order of first use
     dropped_citations: int = 0  # [S<n>] markers for refs never returned in this run
+    reattributed_citations: int = 0  # markers the verifier moved to another passage of the run
+    removed_citations: int = 0  # markers the verifier took out because no passage supported them
 
 
 def _run_tool(toolbox: Toolbox, request: ToolCallRequest) -> tuple[dict[str, Any], bool]:
@@ -131,6 +137,7 @@ def run_coach(
     text = ""
     finish = ""
     refused = False
+    retrying = False  # the last round was empty and this one is its single retry
     for _ in range(max_rounds):
         timeout: float | None = None
         if deadline is not None:
@@ -160,6 +167,14 @@ def run_coach(
         if finish == "content_filter":
             refused, text = True, REFUSAL_MESSAGE
             break
+        if not response.tool_calls and not text.strip() and finish != "length":
+            # An empty reply is asked again once. A reply cut off at the length limit is not: the
+            # same request would be cut off the same way.
+            if retrying:
+                break
+            retrying = True
+            continue
+        retrying = False
         if not response.tool_calls or finish == "length":
             break
 
@@ -188,7 +203,14 @@ def run_coach(
 
     # Markers for refs this run never returned are removed here, before anything else looks at
     # the text. A reply cut off mid-thought (finish "length") can have no answer text at all.
-    text, citations, dropped = resolve_citations(text, toolbox.sources)
+    text, _, dropped = resolve_citations(text, toolbox.sources)
+    reattributed = removed = 0
+    if retriever is not None:
+        # Each marker is checked against the passage it names: a sentence the passage does not
+        # support loses the marker, or moves to a passage of this run that does. No model call.
+        checked = verify_citations(text, {r: s.text for r, s in toolbox.sources.items()})
+        text, reattributed, removed = checked.answer, checked.reattributed, checked.removed
+    citations = cited_sources(text, toolbox.sources)
     if not text.strip() and not refused:
         text = CANNOT_FINISH_MESSAGE
     unverified = check_numbers(text, [summary, question, *(c.output for c in calls)])
@@ -206,4 +228,6 @@ def run_coach(
         reasoning="\n".join(reasoning),
         citations=citations,
         dropped_citations=dropped,
+        reattributed_citations=reattributed,
+        removed_citations=removed,
     )

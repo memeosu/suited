@@ -334,6 +334,29 @@ def test_glossary_rejects_malformed_entries(entries):
         chunk_glossary(entries, "web/content/glossary.json")
 
 
+def test_glossary_aliases_are_part_of_the_text_the_search_reads():
+    entries = [
+        {
+            "term": "Button",
+            "slug": "button",
+            "definition": "The dealer marker.",
+            "aliases": ["dealer button", "the dealer"],
+        },
+    ]
+    (button,) = chunk_glossary(entries, "web/content/glossary.json")
+    assert button.text == "Button (also: dealer button, the dealer): The dealer marker."
+    assert button.url == "https://poker-equity-engine.vercel.app/about#term-button"
+    index = BM25Index([button.chunk_id], [button.indexed_text])
+    assert index.search("dealer button", 1)[0][0] == button.chunk_id
+
+
+@pytest.mark.parametrize("aliases", ["dealer", [""], [3], [None]])
+def test_glossary_aliases_must_be_a_list_of_text(aliases):
+    entries = [{"term": "x", "slug": "x", "definition": "y", "aliases": aliases}]
+    with pytest.raises(ValueError):
+        chunk_glossary(entries, "web/content/glossary.json")
+
+
 # ---------------------------------------------------------------- BM25 and tokens
 
 
@@ -381,7 +404,7 @@ def test_rrf_fuses_the_two_rankings_by_reciprocal_rank():
         ListBackend([("b", 0.9), ("a", 0.8), ("c", 0.7)]),
         embedder=StubEmbedder(),
     )
-    hits = retriever.search("alpha", k=3)
+    hits = retriever.search("alpha", k=3, bm25_weight=1.0)
     assert [h.chunk.chunk_id for h in hits] == ["a", "b", "c"]
     top = hits[0]
     assert top.score == pytest.approx(1 / 61 + 1 / 62)
@@ -393,8 +416,28 @@ def test_rrf_breaks_ties_by_chunk_id():
     chunks = [chunk("zeta", "alpha"), chunk("beta", "other words")]
     retriever = Retriever(chunks, ListBackend([("beta", 0.5)]), embedder=StubEmbedder())
     # "zeta" is first in BM25 (rank 1) and "beta" first in the vectors (rank 1): equal scores.
-    hits = retriever.search("alpha", k=2)
+    hits = retriever.search("alpha", k=2, bm25_weight=1.0)
     assert [h.chunk.chunk_id for h in hits] == ["beta", "zeta"]
+
+
+def test_bm25_weight_moves_the_lexical_match_up_the_fused_order():
+    # "aaa" is only in the vectors (rank 1); "zzz" is only in BM25 (rank 1). Plain fusion ties
+    # them and the chunk id decides; a BM25 weight of 2 puts the lexical match first.
+    chunks = [chunk("aaa", "gamma"), chunk("zzz", "alpha")]
+    retriever = Retriever(chunks, ListBackend([("aaa", 0.9)]), embedder=StubEmbedder())
+    plain = retriever.search("alpha", k=2, bm25_weight=1.0)
+    assert [h.chunk.chunk_id for h in plain] == ["aaa", "zzz"]
+    assert plain[0].score == pytest.approx(1 / 61)
+    weighted = retriever.search("alpha", k=2, bm25_weight=2.0)
+    assert [h.chunk.chunk_id for h in weighted] == ["zzz", "aaa"]
+    assert weighted[0].score == pytest.approx(2 / 61)
+    assert [h.chunk.chunk_id for h in retriever.search("alpha", k=2, bm25_weight=0.0)] == [
+        "aaa",
+        "zzz",
+    ]
+    assert retriever.search("alpha", k=2)[0].chunk.chunk_id == "zzz"  # the default is weighted
+    with pytest.raises(ValueError):
+        retriever.search("alpha", bm25_weight=-1.0)
 
 
 def test_single_method_searches_return_their_own_ranking():
@@ -629,7 +672,7 @@ def test_search_docs_results_have_the_documented_shape_and_capped_text():
     assert set(result) == {"ref", "title", "section", "url", "text"}
     assert result["ref"] == "S1"
     assert result["title"] == "Big doc"
-    assert len(result["text"]) == 1200
+    assert len(result["text"]) == 2000  # the passage text is capped at SOURCE_CHARS
 
 
 def test_search_docs_refs_are_stable_across_calls_in_one_run():
@@ -654,10 +697,16 @@ def test_coach_run_cites_search_results_and_drops_refs_it_never_saw():
     retriever = corpus_retriever()
     fake = FakeChat(
         reply(tool_calls=[call("c1", "search_docs", '{"query": "short all-in reopen"}')]),
-        reply(text="A short all-in does not reopen the betting [S1]. See also [S7] and [S1]."),
+        reply(
+            text="A short all-in does not reopen the betting [S1]. A short all-in is a raise that "
+            "adds less than a full raise [S7] and [S1]."
+        ),
     )
     result = run_coach(fake, ctx=ctx_for_showdown(), question="why?", retriever=retriever)
-    assert result.answer == "A short all-in does not reopen the betting [S1]. See also and [S1]."
+    assert result.answer == (
+        "A short all-in does not reopen the betting [S1]. A short all-in is a raise that adds "
+        "less than a full raise and [S1]."
+    )
     assert result.dropped_citations == 1
     assert [c.ref for c in result.citations] == ["S1"]
     cited = result.citations[0]
@@ -671,7 +720,10 @@ def test_citations_are_listed_in_order_of_first_use():
     retriever = corpus_retriever()
     fake = FakeChat(
         reply(tool_calls=[call("c1", "search_docs", '{"query": "equity pot odds chips"}')]),
-        reply(text="Equity is your share of the pot [S2] and the glossary says [S1]. [S2] again."),
+        reply(
+            text="All-in means putting every chip you have into the pot [S2]. Equity is your "
+            "share of the pot [S1]."
+        ),
     )
     result = run_coach(fake, ctx=ctx_for_showdown(), question="q", retriever=retriever)
     refs = [r["ref"] for r in result.tool_calls[0].output["results"]]

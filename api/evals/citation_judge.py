@@ -1,10 +1,11 @@
 """Citation support judge: does the cited passage support the sentence the coach cited it for?
 
 After a coach answer with citations, each citation goes to the judge with the sentence(s) that
-carry its ``[S<n>]`` marker and the full text of the cited chunk, looked up by chunk_id in the
-bundled corpus. The judge replies ``{"verdict": "supported" | "partial" | "unsupported",
-"reason": "..."}``. It is the same provider as the coach and it is run with thinking on, like
-the answer judge. The recording stores each judgement with its citation.
+carry its ``[S<n>]`` marker and the passage the coach was shown for it (``source_text``: the chunk
+and the next piece of its section), looked up by chunk_id in the bundled corpus. The judge
+replies ``{"verdict": "supported" | "partial" | "unsupported", "reason": "..."}``. It is the same
+provider as the coach and it is run with thinking on, like the answer judge. The recording
+stores each judgement with its citation.
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ import re
 from functools import lru_cache
 from typing import Any, Protocol
 
-from evals.coach_api import ChatResponse, load_bundle
+from evals.coach_api import ChatResponse, load_bundle, source_text
 
 CITATION_JUDGE_MODEL = "deepseek-v4-pro"
 CITATION_JUDGE_THINKING = True
@@ -62,15 +63,29 @@ class CitationChat(Protocol):
     ) -> ChatResponse: ...
 
 
+class _BundleChunks:
+    """The bundled chunks by id, in the form ``source_text`` reads (a retriever's ``chunk``)."""
+
+    def __init__(self, chunks: Any) -> None:
+        self._by_id = {chunk.chunk_id: chunk for chunk in chunks}
+
+    def chunk(self, chunk_id: str) -> Any:
+        return self._by_id.get(chunk_id)
+
+
 @lru_cache(maxsize=1)
-def _chunks_by_id() -> dict[str, Any]:
-    return {chunk.chunk_id: chunk for chunk in load_bundle().chunks}
+def _bundle_chunks() -> _BundleChunks:
+    return _BundleChunks(load_bundle().chunks)
 
 
 def passage_text(chunk_id: str) -> str:
-    """The full text of a bundled chunk, with its title and section. KeyError if unknown."""
-    chunk = _chunks_by_id()[chunk_id]
-    return f"{chunk.doc_title} > {chunk.section}\n{chunk.text}"
+    """The passage the coach was shown for a bundled chunk (``source_text``), with its title and
+    section, so the judge reads what the model read. KeyError if the chunk is unknown."""
+    chunks = _bundle_chunks()
+    chunk = chunks.chunk(chunk_id)
+    if chunk is None:
+        raise KeyError(chunk_id)
+    return f"{chunk.doc_title} > {chunk.section}\n{source_text(chunks, chunk_id)}"
 
 
 def marked_sentences(answer: str, ref: str) -> str:

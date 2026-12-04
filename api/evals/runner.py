@@ -137,6 +137,10 @@ class RecordingRetriever:
         self.calls.append([hit.chunk.chunk_id for hit in hits])
         return hits
 
+    def chunk(self, chunk_id: str) -> Any:
+        # The coach reads the passage text (source_text) through the retriever it is given.
+        return self._inner.chunk(chunk_id)
+
 
 class RetryingChat:
     """Wraps a chat client: retries rate limits, connection errors and 5xx with backoff."""

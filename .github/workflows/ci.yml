@@ -50,7 +50,7 @@ jobs:
         run: pytest api/evals/tests
       - name: Check offline retrieval recall on the labelled question set (no model calls)
         working-directory: api
-        run: python -m evals.retrieval.run --check --min-recall5 0.86
+        run: python -m evals.retrieval.run --check --min-recall5 0.90
       - name: Replay the recorded coach eval and check its gates (no model calls)
         working-directory: api
         run: python -m evals.run_eval --replay evals/data/fixture_run.jsonl --check

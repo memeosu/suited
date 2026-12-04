@@ -1,10 +1,11 @@
 """Hybrid search over the chunks: BM25 on the words, cosine on the static embeddings, fused.
 
 ``Retriever.search`` ranks with one of three methods. ``hybrid`` takes the top 20 from BM25 and
-from the vectors and fuses them by reciprocal rank (score ``sum 1/(60 + rank)``, ties by
-chunk_id). An optional reranker then reorders the top 10. A reranker that fails keeps the fused
-order. The vector side is a ``PgVectorBackend`` on PostgreSQL, and a ``NumpyBackend`` (in memory,
-no database) everywhere else.
+from the vectors and fuses them by reciprocal rank: the score is
+``w/(60 + bm25_rank) + 1/(60 + vector_rank)``, where w is ``bm25_weight`` (ties by chunk_id). An
+optional reranker then reorders the top 10. A reranker that fails keeps the fused order. The
+vector side is a ``PgVectorBackend`` on PostgreSQL, and a ``NumpyBackend`` (in memory, no
+database) everywhere else.
 """
 
 from __future__ import annotations
@@ -29,6 +30,9 @@ log = logging.getLogger("pokerapi.rag")
 
 METHODS = ("hybrid", "bm25", "vector")
 RRF_K = 60
+# The weight of the BM25 ranking in the hybrid fusion (the vector ranking has weight 1). 1 is
+# plain reciprocal rank fusion. Compare other weights with ``evals.retrieval.run --bm25-weight``.
+BM25_WEIGHT = 2.0
 FUSION_DEPTH = 20
 RERANK_POOL = 10
 K1 = 1.2
@@ -175,6 +179,10 @@ class Retriever:
     def chunks(self) -> list[Chunk]:
         return sorted(self._chunks.values(), key=lambda c: c.chunk_id)
 
+    def chunk(self, chunk_id: str) -> Chunk | None:
+        """The chunk with this id, or None when the corpus does not have it."""
+        return self._chunks.get(chunk_id)
+
     @classmethod
     def from_chunks(
         cls, chunks: Sequence[Chunk], embedder: StaticEmbedder | None = None
@@ -205,11 +213,14 @@ class Retriever:
         k: int = 5,
         method: str = "hybrid",
         reranker: Reranker | None = None,
+        bm25_weight: float = BM25_WEIGHT,
     ) -> list[Hit]:
         if method not in METHODS:
             raise ValueError(f"method must be one of {', '.join(METHODS)}, got {method!r}")
         if k < 1:
             raise ValueError("k must be at least 1")
+        if not 0.0 <= bm25_weight <= 10.0:
+            raise ValueError("bm25_weight must be between 0 and 10")
         depth = max(k, FUSION_DEPTH)
         bm25 = self._bm25.search(query, depth) if method != "vector" else []
         vector = self._vector_search(query, depth) if method != "bm25" else []
@@ -219,9 +230,9 @@ class Retriever:
         hits: list[Hit] = []
         if method == "hybrid":
             fused: dict[str, float] = {}
-            for ranks in (bm25_ranks, vector_ranks):
+            for ranks, weight in ((bm25_ranks, bm25_weight), (vector_ranks, 1.0)):
                 for cid, rank in ranks.items():
-                    fused[cid] = fused.get(cid, 0.0) + 1.0 / (RRF_K + rank)
+                    fused[cid] = fused.get(cid, 0.0) + weight / (RRF_K + rank)
             ordered = sorted(fused.items(), key=lambda item: (-item[1], item[0]))
             for cid, score in ordered:
                 hits.append(self._hit(cid, score, bm25_ranks, vector_ranks))
@@ -265,3 +276,34 @@ class Retriever:
             return hits
         order = sorted(range(len(head)), key=lambda i: (-scores[i], i))
         return [head[i] for i in order] + hits[RERANK_POOL:]
+
+
+SOURCE_CHARS = 2000
+
+
+class ChunkSource(Protocol):
+    def chunk(self, chunk_id: str) -> Chunk | None: ...
+
+
+def source_text(source: ChunkSource, chunk_id: str) -> str:
+    """The passage a citation points to, as the coach is shown it: the chunk's text, then the text
+    of the next chunk of the same document and section when there is one, capped at 2000 chars.
+
+    The chunking gives the n-th piece of one section the id ``<prefix>--<n>``, so the next piece
+    is found by id. The search results, the citation verifier and the citation judge all read this
+    text, so each of them sees what the model saw. KeyError for a chunk the source does not have.
+    """
+    chunk = source.chunk(chunk_id)
+    if chunk is None:
+        raise KeyError(chunk_id)
+    text = chunk.text
+    prefix, sep, number = chunk_id.rpartition("--")
+    if sep and number.isdigit():
+        following = source.chunk(f"{prefix}--{int(number) + 1}")
+        if (
+            following is not None
+            and following.doc_id == chunk.doc_id
+            and following.section == chunk.section
+        ):
+            text = f"{text}\n\n{following.text}"
+    return text[:SOURCE_CHARS]

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import glossary from "@/content/glossary.json";
 
-const TERMS: { term: string; slug: string; definition: string }[] = glossary;
+const TERMS: { term: string; slug: string; definition: string; aliases?: string[] }[] = glossary;
 
 export default function AboutPage() {
   const repo = "https://github.com/memeosu/poker-equity-engine";
@@ -25,8 +25,18 @@ export default function AboutPage() {
       <section className="section" aria-labelledby="terms-title">
         <header><h2 id="terms-title">Poker terms</h2></header>
         <dl className="glossary">
-          {TERMS.map(({ term, slug, definition }) => (
-            <div key={slug} id={"term-" + slug}><dt>{term}</dt><dd>{definition}</dd></div>
+          {TERMS.map(({ term, slug, definition, aliases }) => (
+            <div key={slug} id={"term-" + slug}>
+              <dt>{term}</dt>
+              <dd>
+                {definition}
+                {aliases && aliases.length > 0 && (
+                  <span className="muted" style={{ display: "block", marginTop: "0.25rem", fontSize: "0.9em" }}>
+                    Also called: {aliases.join(", ")}
+                  </span>
+                )}
+              </dd>
+            </div>
           ))}
         </dl>
       </section>

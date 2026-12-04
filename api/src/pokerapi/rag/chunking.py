@@ -290,7 +290,8 @@ def chunk_markdown(text: str, doc_id: str) -> list[Chunk]:
 
 
 def chunk_glossary(entries: object, doc_id: str) -> list[Chunk]:
-    """One chunk per glossary term. ``entries`` is the parsed glossary JSON."""
+    """One chunk per glossary term. ``entries`` is the parsed glossary JSON. An optional
+    ``aliases`` list of other names for the term goes into the chunk's text."""
     if not isinstance(entries, list):
         raise ValueError(f"{doc_id}: the glossary must be a JSON list")
     slug = doc_slug(doc_id)
@@ -303,7 +304,15 @@ def chunk_glossary(entries: object, doc_id: str) -> list[Chunk]:
             raise ValueError(f"{doc_id}: each entry needs non-empty term, slug and definition")
         if not _SLUG_KEY.fullmatch(term_slug):
             raise ValueError(f"{doc_id}: slug {term_slug!r} must be lower-case words and hyphens")
+        aliases = entry.get("aliases", [])
+        if not isinstance(aliases, list) or not all(
+            isinstance(a, str) and a.strip() for a in aliases
+        ):
+            raise ValueError(f"{doc_id}: aliases must be a list of non-empty strings")
         term, definition = term.strip(), definition.strip()
+        aliases = [a.strip() for a in aliases]
+        # The aliases go in the text the search reads, so "dealer button" finds "Button".
+        label = f"{term} (also: {', '.join(aliases)})" if aliases else term
         chunks.append(
             Chunk(
                 chunk_id=f"{slug}--{term_slug}--0",
@@ -312,7 +321,7 @@ def chunk_glossary(entries: object, doc_id: str) -> list[Chunk]:
                 section=term,
                 url=f"{GLOSSARY_URL}#term-{term_slug}",
                 kind="glossary",
-                text=f"{term}: {definition}",
+                text=f"{label}: {definition}",
             )
         )
     return chunks

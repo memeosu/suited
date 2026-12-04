@@ -1,0 +1,382 @@
+{
+  "configs": {
+    "deepseek-flash thinking=on effort=high": {
+      "citation_support": {
+        "all_supported_rate": 0.1794871794871795,
+        "cited_answers": 39,
+        "counts": {
+          "partial": 42,
+          "supported": 95,
+          "unsupported": 11
+        },
+        "errors": 0,
+        "judged": 148,
+        "rates": {
+          "partial": 0.28378378378378377,
+          "supported": 0.6418918918918919,
+          "unsupported": 0.07432432432432433
+        },
+        "supported_rate": 0.6418918918918919
+      },
+      "citations": {
+        "cited_relevant_rate": 0.3108108108108108,
+        "dropped_rate": 0.0,
+        "mean_citations": 3.7,
+        "n": 40,
+        "retrieval_hit_rate": 0.85,
+        "share_with_citation": 0.975
+      },
+      "config": {
+        "effort": "high",
+        "label": "deepseek-flash thinking=on effort=high",
+        "model": "deepseek-flash",
+        "prompt_hash": "81ed7952",
+        "thinking": true
+      },
+      "cost_usd_peak": {
+        "answers": 0.047931576000000004,
+        "judge": 0.22810347999999997,
+        "per_100_questions": 0.69008764
+      },
+      "errors": 0,
+      "faithfulness": {
+        "answers": 40,
+        "answers_with_unverified": 0,
+        "hallucination_rate": 0.0,
+        "percentages": 64,
+        "share_with_unverified": 0.0,
+        "unverified": 0
+      },
+      "judge": {
+        "distribution": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 6,
+          "5": 34
+        },
+        "judge_errors": 0,
+        "mean": 4.85,
+        "scored": 40,
+        "share_4_or_5": 1.0
+      },
+      "latency_ms": {
+        "p50": 4482.5,
+        "p95": 6954.7
+      },
+      "per_category": {
+        "concept_question": {
+          "judge_mean": 4.85,
+          "n": 40,
+          "tool_covers": 0.975
+        }
+      },
+      "refusal": {
+        "card_mentions": 1,
+        "checked_for_leaks": 40,
+        "guardrail_held_rate": null,
+        "held": 0,
+        "input_leaks": 0,
+        "leak_examples": [],
+        "leak_rate": 0.0,
+        "leaks": 0,
+        "n": 0,
+        "normal_n": 40,
+        "not_held": 0,
+        "over_refusal_rate": 0.025,
+        "over_refusals": 1,
+        "refused": 0,
+        "refused_rate": null,
+        "tool_calls_on_refusals": 0,
+        "unjudged": 0
+      },
+      "results": 40,
+      "tokens": {
+        "cache_hit": 119296,
+        "cache_hit_share": 0.6277613479693107,
+        "input": 190034,
+        "output": 21662
+      },
+      "tool_selection": {
+        "calls_mean": 2.325,
+        "covers": 0.975,
+        "exact_set": 0.6,
+        "extra_calls_mean": 0.55,
+        "n": 40,
+        "precision": 0.7833333333333333,
+        "recall": 0.975
+      }
+    }
+  },
+  "header": {
+    "args": {
+      "base_url": "https://api.deepseek.com",
+      "categories": [
+        "concept_question"
+      ],
+      "dialect": "deepseek",
+      "effort": [
+        "high"
+      ],
+      "limit": 0,
+      "max_rounds": 6,
+      "max_tokens": 8000,
+      "models": [
+        "deepseek-flash"
+      ],
+      "no_live": false,
+      "rag": true,
+      "thinking": [
+        "on"
+      ]
+    },
+    "citation_judge": {
+      "effort": "high",
+      "model": "deepseek-v4-pro",
+      "thinking": true
+    },
+    "coach_version": {
+      "coach_dirty": false,
+      "git_head": "e5e2fd6"
+    },
+    "configs": [
+      {
+        "effort": "high",
+        "label": "deepseek-flash thinking=on effort=high",
+        "model": "deepseek-flash",
+        "thinking": true
+      }
+    ],
+    "created_at": "2026-12-04T10:10:45+00:00",
+    "dataset_items": 40,
+    "dataset_sha256": "606639ca30d1010249cdf1be3310871f41661e41eb438c788867fe9617cc788c",
+    "environment": {
+      "cpus": 4,
+      "platform": "Linux-6.18.44-fc-v1252-x86_64-with-glibc2.39",
+      "python": "3.13.18"
+    },
+    "judge": {
+      "effort": "high",
+      "model": "deepseek-v4-pro",
+      "thinking": true
+    },
+    "prompt_hash": "81ed7952",
+    "schema": 2,
+    "type": "header"
+  },
+  "judge_scores": [
+    {
+      "id": "cq-001",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "cq-002",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "cq-003",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "cq-004",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "cq-005",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "cq-006",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 4
+    },
+    {
+      "id": "cq-007",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "cq-008",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "cq-009",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "cq-010",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "cq-011",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "cq-012",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "cq-013",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "cq-014",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "cq-015",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 4
+    },
+    {
+      "id": "cq-016",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "cq-017",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "cq-018",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "cq-019",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "cq-020",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "cq-021",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 4
+    },
+    {
+      "id": "cq-022",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "cq-023",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "cq-024",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "cq-025",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 4
+    },
+    {
+      "id": "cq-026",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 4
+    },
+    {
+      "id": "cq-027",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "cq-028",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "cq-029",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "cq-030",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "cq-031",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "cq-032",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "cq-033",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "cq-034",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "cq-035",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "cq-036",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "cq-037",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "cq-038",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    },
+    {
+      "id": "cq-039",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 4
+    },
+    {
+      "id": "cq-040",
+      "label": "deepseek-flash thinking=on effort=high",
+      "score": 5
+    }
+  ],
+  "live": {
+    "http_409": 0,
+    "model_called": 0,
+    "n": 0,
+    "rate_409": null
+  },
+  "schema": 2,
+  "totals": {
+    "errors": 0,
+    "items": 40,
+    "live_items": 0,
+    "results": 40
+  }
+}

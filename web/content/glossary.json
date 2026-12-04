@@ -2,151 +2,278 @@
   {
     "term": "Equity",
     "slug": "equity",
-    "definition": "Your share of the pot, on average, if the hand were played out many times. 82% equity means you win about 82 out of every 100 times."
+    "definition": "Your share of the pot, on average, if the hand were played out many times. 82% equity means you win about 82 out of every 100 times.",
+    "aliases": [
+      "win probability",
+      "share of the pot"
+    ]
   },
   {
     "term": "Hole cards",
     "slug": "hole-cards",
-    "definition": "The two private cards each player is dealt. Only you can see yours."
+    "definition": "The two private cards each player is dealt. Only you can see yours.",
+    "aliases": [
+      "pocket cards",
+      "down cards",
+      "starting hand"
+    ]
   },
   {
     "term": "Flop, turn and river",
     "slug": "flop-turn-and-river",
-    "definition": "The shared cards in the middle: three (the flop), then one more (the turn), then a last one (the river)."
+    "definition": "The shared cards in the middle: three (the flop), then one more (the turn), then a last one (the river).",
+    "aliases": [
+      "community cards",
+      "board cards",
+      "the board"
+    ]
   },
   {
     "term": "Suited and offsuit",
     "slug": "suited-and-offsuit",
-    "definition": "Suited means both cards have the same suit, such as A♥ K♥, written AKs. Offsuit means different suits, written AKo."
+    "definition": "Suited means both cards have the same suit, such as A♥ K♥, written AKs. Offsuit means different suits, written AKo.",
+    "aliases": [
+      "same suit",
+      "unsuited"
+    ]
   },
   {
     "term": "Pocket pair",
     "slug": "pocket-pair",
-    "definition": "Two hole cards of the same rank, such as 7♠ 7♦, written 77."
+    "definition": "Two hole cards of the same rank, such as 7♠ 7♦, written 77.",
+    "aliases": [
+      "pocket pairs",
+      "paired hand"
+    ]
   },
   {
     "term": "Range",
     "slug": "range",
-    "definition": "A group of hands. You rarely know an opponent's exact cards, so you think about everything they could hold."
+    "definition": "A group of hands. You rarely know an opponent's exact cards, so you think about everything they could hold.",
+    "aliases": [
+      "hand range",
+      "range of hands"
+    ]
   },
   {
     "term": "Combos",
     "slug": "combos",
-    "definition": "The number of exact card pairs in a hand type. A pair has 6 combos, a suited hand has 4 and an offsuit hand has 12."
+    "definition": "The number of exact card pairs in a hand type. A pair has 6 combos, a suited hand has 4 and an offsuit hand has 12.",
+    "aliases": [
+      "combinations",
+      "card combinations"
+    ]
   },
   {
     "term": "Big blind (bb)",
     "slug": "big-blind",
-    "definition": "The smallest standard bet. Stack sizes are often counted in big blinds, so 10 bb is ten of them."
+    "definition": "The smallest standard bet. Stack sizes are often counted in big blinds, so 10 bb is ten of them.",
+    "aliases": [
+      "the big blind",
+      "big blind amount"
+    ]
   },
   {
     "term": "Push",
     "slug": "push",
-    "definition": "Betting every chip you have, also called going all-in. Your opponent must call or fold."
+    "definition": "Betting every chip you have, also called going all-in. Your opponent must call or fold.",
+    "aliases": [
+      "shove",
+      "jam",
+      "move all in"
+    ]
   },
   {
     "term": "Nash equilibrium",
     "slug": "nash-equilibrium",
-    "definition": "A strategy that no counter-strategy can beat. Against it, an opponent can at best break even."
+    "definition": "A strategy that no counter-strategy can beat. Against it, an opponent can at best break even.",
+    "aliases": [
+      "equilibrium strategy",
+      "GTO",
+      "game-theory optimal strategy"
+    ]
   },
   {
     "term": "Exploitability",
     "slug": "exploitability",
-    "definition": "How much an expert could win from a strategy's weaknesses. Zero means perfect."
+    "definition": "How much an expert could win from a strategy's weaknesses. Zero means perfect.",
+    "aliases": [
+      "how exploitable a strategy is"
+    ]
   },
   {
     "term": "CFR",
     "slug": "cfr",
-    "definition": "Counterfactual regret minimization: an AI method where a program plays itself again and again, regretting bad moves and shifting toward good ones."
+    "definition": "Counterfactual regret minimization: an AI method where a program plays itself again and again, regretting bad moves and shifting toward good ones.",
+    "aliases": [
+      "counterfactual regret",
+      "regret minimization"
+    ]
   },
   {
     "term": "Pot",
     "slug": "pot",
-    "definition": "All the chips put in during one hand. The winner takes the pot, except for any extra chips that nobody could match, which go back to the player who bet them."
+    "definition": "All the chips put in during one hand. The winner takes the pot, except for any extra chips that nobody could match, which go back to the player who bet them.",
+    "aliases": [
+      "the middle",
+      "the bank",
+      "pot size"
+    ]
   },
   {
     "term": "Button",
     "slug": "button",
-    "definition": "The dealer marker. It moves one seat after each hand. In a two-player game, the player with the button posts the small blind and acts first before the flop."
+    "definition": "The dealer marker. It moves one seat after each hand. In a two-player game, the player with the button posts the small blind, acts first before the flop and acts last after it.",
+    "aliases": [
+      "dealer button",
+      "the dealer",
+      "dealer marker",
+      "BTN"
+    ]
   },
   {
     "term": "Small blind",
     "slug": "small-blind",
-    "definition": "A forced bet posted before the cards are dealt. In this app it is 50 chips, half of the 100-chip big blind."
+    "definition": "A forced bet posted before the cards are dealt. In this app it is 50 chips, half of the 100-chip big blind.",
+    "aliases": [
+      "SB",
+      "the small blind"
+    ]
   },
   {
     "term": "Check",
     "slug": "check",
-    "definition": "To pass without adding chips. You may check only when nobody has bet more than you on this street."
+    "definition": "To pass without adding chips. You may check only when nobody has bet more than you on this street.",
+    "aliases": [
+      "pass",
+      "check it"
+    ]
   },
   {
     "term": "Raise",
     "slug": "raise",
-    "definition": "To increase a bet that someone else has already made. In this app you enter the total you want to have in on this street, called raise to, not just the extra chips."
+    "definition": "To increase a bet that someone else has already made. In this app you enter the total you want to have in on this street, called raise to, not just the extra chips.",
+    "aliases": [
+      "re-raise",
+      "increase the bet"
+    ]
   },
   {
     "term": "Minimum raise",
     "slug": "minimum-raise",
-    "definition": "The smallest legal raise. It is the current bet plus the size of the last full bet or raise, and at least one big blind."
+    "definition": "The smallest legal raise. It is the current bet plus the size of the last full bet or raise, and at least one big blind.",
+    "aliases": [
+      "min raise",
+      "minimum legal raise"
+    ]
   },
   {
     "term": "All-in",
     "slug": "all-in",
-    "definition": "Betting every chip you have. You may always go all-in, even when that is less than a minimum raise."
+    "definition": "Betting every chip you have. You may always go all-in, even when that is less than a minimum raise.",
+    "aliases": [
+      "all in",
+      "shove",
+      "jam"
+    ]
   },
   {
     "term": "Side pot",
     "slug": "side-pot",
-    "definition": "An extra pot made when one player is all-in for less than the others. Only players who put in at least that much can win it."
+    "definition": "An extra pot made when one player is all-in for less than the others. Only players who put in at least that much can win it.",
+    "aliases": [
+      "sidepot",
+      "extra pot"
+    ]
   },
   {
     "term": "Kicker",
     "slug": "kicker",
-    "definition": "A side card that decides a tie between hands of the same type. With a pair of kings, a higher second card beats a lower one."
+    "definition": "A side card that decides a tie between hands of the same type. With a pair of kings, a higher second card beats a lower one.",
+    "aliases": [
+      "side card",
+      "tiebreaker card"
+    ]
   },
   {
     "term": "The nuts",
     "slug": "the-nuts",
-    "definition": "The best hand that is possible on a given board. Nobody can have a better one."
+    "definition": "The best hand that is possible on a given board. Nobody can have a better one.",
+    "aliases": [
+      "nut hand",
+      "the best possible hand"
+    ]
   },
   {
     "term": "Pot odds",
     "slug": "pot-odds",
-    "definition": "The share of the final pot that a call would pay for: the call divided by the pot after you call. If your equity is at least that share, the call breaks even or better."
+    "definition": "The share of the final pot that a call would pay for: the call divided by the pot after you call. If your equity is at least that share, the call breaks even or better.",
+    "aliases": [
+      "the price",
+      "call price"
+    ]
   },
   {
     "term": "Position",
     "slug": "position",
-    "definition": "Where you sit compared with the button. Players who act later on a street have seen more of their opponents' actions before they decide."
+    "definition": "Where you sit compared with the button. Players who act later on a street have seen more of their opponents' actions before they decide.",
+    "aliases": [
+      "table position",
+      "seat"
+    ]
   },
   {
     "term": "Showdown",
     "slug": "showdown",
-    "definition": "The end of a hand when the players still in it turn their cards face up. The best hand wins the pot."
+    "definition": "The end of a hand when the players still in it turn their cards face up. The best hand wins the pot.",
+    "aliases": [
+      "the reveal",
+      "the show"
+    ]
   },
   {
     "term": "Effective stack",
     "slug": "effective-stack",
-    "definition": "The smaller of two stacks in a hand. It is the most either player can lose to the other, so it limits how big a bet can really be."
+    "definition": "The smaller of two stacks in a hand. It is the most either player can lose to the other, so it limits how big a bet can really be.",
+    "aliases": [
+      "effective stacks",
+      "effective chips"
+    ]
   },
   {
     "term": "Overbet",
     "slug": "overbet",
-    "definition": "A bet bigger than the pot."
+    "definition": "A bet bigger than the pot.",
+    "aliases": [
+      "overbetting",
+      "over-pot bet"
+    ]
   },
   {
     "term": "Value bet",
     "slug": "value-bet",
-    "definition": "A bet made to get called by a worse hand, so that it pays you."
+    "definition": "A bet made to get called by a worse hand, so that it pays you.",
+    "aliases": [
+      "value betting",
+      "betting for value"
+    ]
   },
   {
     "term": "Bluff",
     "slug": "bluff",
-    "definition": "A bet with a hand that is probably behind, made to win by making opponents fold."
+    "definition": "A bet with a hand that is probably behind, made to win by making opponents fold.",
+    "aliases": [
+      "bluffing",
+      "semi-bluff"
+    ]
   },
   {
     "term": "Fold equity",
     "slug": "fold-equity",
-    "definition": "The extra chance to win a pot because an opponent folds to your bet. It is one reason a bluff can win without reaching a showdown."
+    "definition": "The extra chance to win a pot because an opponent folds to your bet. It is one reason a bluff can win without reaching a showdown.",
+    "aliases": [
+      "folds to a bet",
+      "chance they fold"
+    ]
   }
 ]

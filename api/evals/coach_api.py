@@ -4,7 +4,9 @@ used stay in one file."""
 from __future__ import annotations
 
 from pokerapi.coach import agent, context, grounding, llm, tools
+from pokerapi.coach import verify as coach_verify
 from pokerapi.rag import bundle as rag_bundle
+from pokerapi.rag import embed as rag_embed
 from pokerapi.rag import rerank as rag_rerank
 from pokerapi.rag import search as rag_search
 
@@ -32,3 +34,6 @@ Retriever = rag_search.Retriever
 LLMReranker = rag_rerank.LLMReranker
 RERANK_MODEL = rag_rerank.RERANK_MODEL
 load_bundle = rag_bundle.load_bundle
+source_text = rag_search.source_text
+verify = coach_verify
+get_embedder = rag_embed.get_embedder

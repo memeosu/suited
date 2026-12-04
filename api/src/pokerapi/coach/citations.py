@@ -66,15 +66,26 @@ def resolve_citations(
         return match.group(1) + "".join(f"[{ref}]" for ref in kept)
 
     text = _MARKER.sub(replace, answer)
-    citations = [
-        Citation(
-            ref=s.ref,
-            chunk_id=s.chunk_id,
-            title=s.title,
-            section=s.section,
-            url=s.url,
-            snippet=s.text[:SNIPPET_CHARS],
-        )
-        for s in cited.values()
-    ]
-    return text, citations, dropped
+    return text, [_citation(s) for s in cited.values()], dropped
+
+
+def cited_sources(answer: str, sources: Mapping[str, Source]) -> list[Citation]:
+    """The sources the answer's markers name, in order of first use. For an answer whose markers
+    have already been resolved and checked, so every ref in it is a known source."""
+    refs: list[str] = []
+    for match in _MARKER.finditer(answer):
+        for ref in _REF.findall(match.group(2)):
+            if ref in sources and ref not in refs:
+                refs.append(ref)
+    return [_citation(sources[ref]) for ref in refs]
+
+
+def _citation(source: Source) -> Citation:
+    return Citation(
+        ref=source.ref,
+        chunk_id=source.chunk_id,
+        title=source.title,
+        section=source.section,
+        url=source.url,
+        snippet=source.text[:SNIPPET_CHARS],
+    )

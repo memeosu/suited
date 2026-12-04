@@ -168,7 +168,7 @@ coach's system prompt. A summary made by the scripted client is labelled as not 
 ```
 python -m evals.retrieval.run                                  # table only
 python -m evals.retrieval.run --out evals/results/retrieval-<date>.json
-python -m evals.retrieval.run --check --min-recall5 0.86       # the CI gate
+python -m evals.retrieval.run --check --min-recall5 0.90       # the CI gate
 ```
 
 `retrieval/questions.jsonl` holds 84 questions in six categories: rules, concepts, strategy,
@@ -178,11 +178,11 @@ id equals a label or starts with the label and `--`. Labels were written by read
 `api/src/pokerapi/rag/data/chunks.jsonl` before any retrieval ran. The run checks every label
 against the bundle before it scores anything.
 
-The run scores `bm25`, `vector` and `hybrid` (reciprocal rank fusion of the first two): recall@1,
+The run scores `bm25`, `vector` and `hybrid` (reciprocal rank fusion of the first two, with BM25 weighted by `BM25_WEIGHT`, 2; `--bm25-weight` overrides it): recall@1,
 3, 5 and 10 (the share of questions with a relevant chunk in the top k), MRR@10, and the same per
 category. It also lists the questions hybrid misses at k=5, with the top 3 chunk ids. `--rerank`
 adds `hybrid+rerank` with the LLM reranker. It needs `DEEPSEEK_API_KEY` and costs money, so CI
-never passes it. `--check` exits 1 when hybrid recall@5 is below `--min-recall5`; CI uses 0.86.
+never passes it. `--check` exits 1 when hybrid recall@5 is below `--min-recall5`; CI uses 0.90.
 
 The measured numbers are in `docs/BENCHMARKS_RAG.md`, generated from the results file.
 
@@ -193,7 +193,7 @@ The concept questions ask the coach to answer with `search_docs` on. The coach c
 other marker is dropped and counted.
 
 `citation_judge.py` runs after the coach answer, only for answers with citations. For each
-citation it sends the sentence that carries the marker and the full text of the cited chunk
+citation it sends the sentence that carries the marker and the text the coach was shown for the cited ref (the chunk plus the next piece of the same section, up to 2000 characters)
 (looked up by chunk id in the bundle). The judge returns `supported`, `partial` or `unsupported`
 with a reason. It uses `deepseek-v4-pro` with thinking on, effort high and JSON mode, and retries
 once on a blank or invalid reply. Verdicts are stored per row as `citation_judgements`. It runs

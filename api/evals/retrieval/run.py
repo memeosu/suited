@@ -4,7 +4,8 @@ From ``api/``::
 
     python -m evals.retrieval.run                                 # print the tables
     python -m evals.retrieval.run --out evals/results/retrieval-2026-12-04.json
-    python -m evals.retrieval.run --check --min-recall5 0.86      # CI gate on hybrid recall@5
+    python -m evals.retrieval.run --check --min-recall5 0.90      # CI gate on hybrid recall@5
+    python -m evals.retrieval.run --bm25-weight 1.5               # weight BM25 in the fusion
     python -m evals.retrieval.run --rerank                        # adds hybrid+rerank (paid)
 
 The bm25, vector and hybrid methods need no network and no database: they read the bundled
@@ -97,11 +98,17 @@ def _rerank_client() -> Any:
     return coach_api.OpenAICompatClient(api_key=key, base_url=DEFAULT_BASE_URL, timeout=60.0)
 
 
+def _weight_kwargs(bm25_weight: float | None) -> dict[str, float]:
+    """The fusion weight for ``search``, or nothing to use the search module's default."""
+    return {} if bm25_weight is None else {"bm25_weight": bm25_weight}
+
+
 def run_method(
     retriever: Any,
     questions: Sequence[dict[str, Any]],
     method: str,
     reranker: Any | None = None,
+    bm25_weight: float | None = None,
 ) -> dict[str, int | None]:
     """The first relevant rank (within MRR_DEPTH) for each question id, or None."""
     ranks: dict[str, int | None] = {}
@@ -111,6 +118,7 @@ def run_method(
             k=metrics.MRR_DEPTH,
             method="hybrid" if reranker is not None else method,
             reranker=reranker,
+            **_weight_kwargs(bm25_weight),
         )
         ids = [h.chunk.chunk_id for h in hits]
         ranks[row["id"]] = metrics.first_relevant_rank(ids, row["relevant"])
@@ -118,9 +126,16 @@ def run_method(
 
 
 def top_chunks(
-    retriever: Any, question: str, method: str, reranker: Any | None, n: int
+    retriever: Any,
+    question: str,
+    method: str,
+    reranker: Any | None,
+    n: int,
+    bm25_weight: float | None = None,
 ) -> list[str]:
-    hits = retriever.search(question, k=n, method=method, reranker=reranker)
+    hits = retriever.search(
+        question, k=n, method=method, reranker=reranker, **_weight_kwargs(bm25_weight)
+    )
     return [h.chunk.chunk_id for h in hits]
 
 
@@ -191,16 +206,19 @@ def build_report(
     rerank: bool,
     questions_path: Path,
     args: dict[str, Any],
+    bm25_weight: float | None = None,
 ) -> dict[str, Any]:
     bundle = load_bundle()
     categories = {row["id"]: row["category"] for row in questions}
     by_method: dict[str, dict[str, int | None]] = {}
     for method in methods:
-        by_method[method] = run_method(retriever, questions, method)
+        by_method[method] = run_method(retriever, questions, method, bm25_weight=bm25_weight)
     counter = None
     if rerank:
         counter = CountingReranker(LLMReranker(_rerank_client()))
-        by_method[RERANK_METHOD] = run_method(retriever, questions, "hybrid", reranker=counter)
+        by_method[RERANK_METHOD] = run_method(
+            retriever, questions, "hybrid", reranker=counter, bm25_weight=bm25_weight
+        )
 
     method_stats = {
         name: {
@@ -213,7 +231,7 @@ def build_report(
     for row in questions:
         rank = by_method[GATE_METHOD][row["id"]]
         if rank is None or rank > GATE_K:
-            top = top_chunks(retriever, row["question"], GATE_METHOD, None, MISS_TOP)
+            top = top_chunks(retriever, row["question"], GATE_METHOD, None, MISS_TOP, bm25_weight)
             misses.append(
                 {
                     "id": row["id"],
@@ -243,6 +261,7 @@ def build_report(
             "max_words": chunking.MAX_WORDS,
             "overlap_words": chunking.OVERLAP_WORDS,
             "rrf_k": search.RRF_K,
+            "bm25_weight": search.BM25_WEIGHT if bm25_weight is None else bm25_weight,
             "fusion_depth": search.FUSION_DEPTH,
             "bm25": {"k1": search.K1, "b": search.B},
             "embedding": {"model": "potion-base-8M", "dimensions": embed.DIMENSIONS},
@@ -279,6 +298,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--check", action="store_true", help="exit 1 if hybrid recall@5 is below --min-recall5"
     )
     p.add_argument("--min-recall5", type=float, default=None, help="hybrid recall@5 floor, 0 to 1")
+    p.add_argument(
+        "--bm25-weight",
+        type=float,
+        default=None,
+        help="weight of BM25 in the hybrid fusion (default: the search module's BM25_WEIGHT)",
+    )
     return p
 
 
@@ -289,6 +314,8 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--check needs --min-recall5")
     if args.min_recall5 is not None and not 0.0 <= args.min_recall5 <= 1.0:
         parser.error("--min-recall5 must be between 0 and 1")
+    if args.bm25_weight is not None and not 0.0 <= args.bm25_weight <= 10.0:
+        parser.error("--bm25-weight must be between 0 and 10")
     try:
         chunk_ids = [c.chunk_id for c in load_bundle().chunks]
         questions = load_questions(args.questions, chunk_ids)
@@ -303,7 +330,9 @@ def main(argv: list[str] | None = None) -> int:
                 "methods": list(BASE_METHODS) + ([RERANK_METHOD] if args.rerank else []),
                 "rerank": args.rerank,
                 "min_recall5": args.min_recall5,
+                "bm25_weight": args.bm25_weight,
             },
+            bm25_weight=args.bm25_weight,
         )
     except UsageError as exc:
         print(exc, file=sys.stderr)
