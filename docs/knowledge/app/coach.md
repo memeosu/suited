@@ -5,7 +5,7 @@ url: https://poker-equity-engine.vercel.app/play
 
 # Hand coach: ask questions about a finished hand
 
-The hand coach is a panel on the play page. After a hand ends, press Ask the coach and type a question about that hand. Some questions are suggested, such as "Was my last decision good?", and you can write your own, up to 500 characters.
+The hand coach is a panel on the play page. After a hand ends, it opens under the result: pick a suggested question, such as "Was my last decision good?", or type your own about that hand, up to 500 characters. The Coach page in the main menu shows an example answer, the coach's test results, and a search box over the same articles the coach cites.
 
 ## What it answers from
 

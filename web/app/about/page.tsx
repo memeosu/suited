@@ -15,7 +15,7 @@ export default function AboutPage() {
       <section className="section" aria-labelledby="start-title">
         <header><h2 id="start-title">Where to start</h2></header>
         <ol style={{ margin: 0, paddingInlineStart: "1.25rem", lineHeight: 1.9 }}>
-          <li><Link href="/">Odds</Link>: choose cards and see each hand&rsquo;s chance of winning.</li>
+          <li><Link href="/odds">Odds</Link>: choose cards and see each hand&rsquo;s chance of winning.</li>
           <li><Link href="/ranges">Hand charts</Link>: explore all 169 starting hands.</li>
           <li><Link href="/pushfold">All-in or fold</Link>: what to do when you are short on chips.</li>
           <li><Link href="/play">Play</Link>: play-money hands against the computer or with friends.</li>

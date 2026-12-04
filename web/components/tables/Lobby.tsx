@@ -164,7 +164,7 @@ export default function Lobby({ player }: { player: Player }) {
           <ul className="mt-3 flex list-none flex-col gap-2 p-0">
             {mine.data.map((t) => (
               <li key={t.id}>
-                <Link href={`/tables/${encodeURIComponent(t.id)}`} className="seat-box flex flex-wrap items-center justify-between gap-2 no-underline">
+                <Link href={`/tables/${encodeURIComponent(t.id)}`} className="row-link flex flex-wrap items-center justify-between gap-2 no-underline">
                   <b>{t.name}</b>
                   <span className="caption">{t.players} of 4 players &middot; code {t.code}</span>
                 </Link>

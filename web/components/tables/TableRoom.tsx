@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { PlayingCard } from "@/components/Card";
+import TableCenter from "@/components/table/TableCenter";
 import InvitePanel from "@/components/tables/InvitePanel";
 import TableActionBar from "@/components/tables/TableActionBar";
 import TableSeat from "@/components/tables/TableSeat";
@@ -79,105 +79,92 @@ export default function TableRoom({
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_16rem]">
       <div>
-        <div className="row-between mb-3">
+        <header className="table-head">
           <h1 className="table-title">{view.name}</h1>
-          <span className="caption">Blinds {chips(view.small_blind)} / {chips(view.big_blind)} &middot; play chips</span>
-        </div>
+          <span className="table-meta" data-testid="hand-info">
+            {hand ? <>Hand {hand.number}</> : <>No hand yet</>} &middot; Blinds {chips(view.small_blind)} / {chips(view.big_blind)} &middot; play chips
+          </span>
+        </header>
 
-        <p className="text-ink-2 mb-3 mt-0" role="status" data-testid="status">{tableStatus(view, now)}</p>
+        <p className="status-line" role="status" data-testid="status">{tableStatus(view, now)}</p>
 
-        <div className="surface flex flex-col gap-4">
-          <div
-            className="grid gap-2"
-            style={{ gridTemplateColumns: `repeat(${Math.max(columns, 1)}, minmax(0, 1fr))` }}
-          >
-            {others.map((seat) => (
-              <TableSeat
-                key={seat}
-                view={view}
-                seat={seat}
-                isYou={false}
-                secondsLeft={hand?.actor === seat ? secondsLeft : null}
-                onRemove={isHost && view.seats[seat] ? () => remove(seat) : undefined}
-                pending={pending}
-              />
-            ))}
+        <div className="rail">
+          <div className="well">
+            <div className="seats" style={{ gridTemplateColumns: `repeat(${Math.max(columns, 1)}, minmax(0, 1fr))` }}>
+              {others.map((seat) => (
+                <TableSeat
+                  key={seat}
+                  view={view}
+                  seat={seat}
+                  isYou={false}
+                  secondsLeft={hand?.actor === seat ? secondsLeft : null}
+                  onRemove={isHost && view.seats[seat] ? () => remove(seat) : undefined}
+                  pending={pending}
+                />
+              ))}
+            </div>
+
+            <TableCenter board={hand?.board ?? []} pot={hand ? hand.pot : null} note={hand ? undefined : <span className="text-ink-3">Waiting for the first deal</span>} />
+
+            {you !== null && (
+              <TableSeat view={view} seat={you} isYou secondsLeft={hand?.actor === you ? secondsLeft : null} />
+            )}
           </div>
-
-          <section aria-label="Shared cards" className="flex w-full flex-col items-center gap-3">
-            <div className="flex flex-wrap justify-center gap-2" data-testid="board">
-              {[0, 1, 2, 3, 4].map((i) => {
-                const card = hand?.board[i];
-                return card ? (
-                  <PlayingCard key={card} card={card} size="sm" />
-                ) : (
-                  <span key={i} className="pcard sm empty" aria-hidden="true" />
-                );
-              })}
-            </div>
-            <div className="num" data-testid="hand-info">
-              {hand ? (
-                <>
-                  Hand {hand.number} &middot; Pot <b>{chips(hand.pot)}</b>
-                </>
-              ) : (
-                <>No hand yet</>
-              )}
-            </div>
-          </section>
-
-          {you !== null && (
-            <TableSeat view={view} seat={you} isYou secondsLeft={hand?.actor === you ? secondsLeft : null} />
-          )}
         </div>
+
+        {myTurn && hand ? (
+          <TableActionBar key={`${hand.number}-${hand.sequence}`} hand={hand} pending={pending} secondsLeft={secondsLeft} onAction={onAction} />
+        ) : null}
 
         {hand?.result && (
-          <section className="mt-5" aria-label="Hand result" data-testid="result" aria-live="polite">
-            <p className="m-0 text-lg font-semibold">Hand {hand.number} is over</p>
-            <ul className="mt-2 flex list-none flex-col gap-1 p-0">
+          <section className="result-card" aria-label="Hand result" data-testid="result" aria-live="polite">
+            <h2>Hand {hand.number} is over</h2>
+            <ul>
               {lines.map((l) => <li key={l}>{l}</li>)}
             </ul>
             {nets.length > 0 && (
-              <p className="caption mt-3">
-                {nets.map((r) => `${r.name === "You" ? "You" : r.name} ${r.net >= 0 ? "+" : "−"}${chips(Math.abs(r.net))}`).join(" · ")}
+              <p className="mt-3 mb-0 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                {nets.map((r) => (
+                  <span key={r.name} className={`num font-semibold ${r.net > 0 ? "text-win" : r.net < 0 ? "text-lose" : "text-ink-2"}`}>
+                    {r.name} {r.net >= 0 ? "+" : "−"}{chips(Math.abs(r.net))}
+                  </span>
+                ))}
               </p>
             )}
           </section>
         )}
 
-        {myTurn && hand ? (
-          <TableActionBar key={`${hand.number}-${hand.sequence}`} hand={hand} pending={pending} onAction={onAction} />
-        ) : null}
-
         {view.you === null && !view.closed && (
-          <p className="surface mt-5" role="status" data-testid="not-seated">
+          <p className="result-card" role="status" data-testid="not-seated">
             You are no longer seated at this table. The host may have removed you.
           </p>
         )}
 
         {view.closed && (
-          <p className="surface mt-5" role="status" data-testid="closed">
+          <p className="result-card" role="status" data-testid="closed">
             The host closed this table. Chips stay as they are; nothing more will be dealt.
           </p>
         )}
 
-        <div className="row mt-5">
-          {yourSeat?.away && !view.closed && (
-            <button type="button" className="btn large" disabled={pending} onClick={onBack}>
-              I&apos;m back
-            </button>
-          )}
-          {view.can_deal && (
-            <button type="button" className="btn large" disabled={pending} onClick={onDeal}>
-              {hand ? "Deal next hand" : "Deal now"}
-            </button>
-          )}
-          {view.can_rebuy && (
-            <button type="button" className="btn-secondary" disabled={pending} onClick={onRebuy}>
-              Rebuy {chips(view.starting_stack)} free chips
-            </button>
-          )}
-        </div>
+        {(yourSeat?.away && !view.closed) || view.can_deal || view.can_rebuy ? (
+          <div className="row mt-5">
+            {yourSeat?.away && !view.closed && (
+              <button type="button" className="btn large" disabled={pending} onClick={onBack}>
+                I&apos;m back
+              </button>
+            )}
+            {view.can_deal && (
+              <button type="button" className="btn large" disabled={pending} onClick={onDeal}>
+                {hand ? "Deal next hand" : "Deal now"}
+              </button>
+            )}
+            {view.can_rebuy && (
+              <button type="button" className="btn-secondary large" disabled={pending} onClick={onRebuy}>
+                Rebuy {chips(view.starting_stack)} free chips
+              </button>
+            )}
+          </div>
+        ) : null}
         {outOfChips && <p className="caption mt-2">You are out of chips. You can rebuy free chips when this hand ends.</p>}
 
         {error && <p className="error" role="alert">{error}</p>}
@@ -202,15 +189,13 @@ export default function TableRoom({
         </div>
       </div>
 
-      <aside aria-labelledby="log-title">
-        <h3 id="log-title">This hand</h3>
+      <aside className="log" aria-labelledby="log-title">
+        <h2 id="log-title">This hand</h2>
         {hand ? (
-          <ol className="text-ink-2 mt-3 flex list-none flex-col gap-1 p-0 text-sm">
+          <ol>
             {hand.events.map((e, i) => (
               <li key={i}>
-                {i > 0 && hand.events[i - 1]?.street !== e.street && (
-                  <div className="text-ink mt-2 font-semibold capitalize">{e.street}</div>
-                )}
+                {i > 0 && hand.events[i - 1]?.street !== e.street && <div className="street">{e.street}</div>}
                 {describeTableEvent(e, view)}
               </li>
             ))}

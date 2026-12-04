@@ -25,11 +25,15 @@ export function CardFaceContent({ card }: { card: string }) {
   );
 }
 
-/** A playing card face. */
-export function PlayingCard({ card, size = "md" }: { card: string; size?: "xs" | "sm" | "md" | "lg" }) {
+/**
+ * A playing card face. Pass `deal` with the card's position in its group to play the short
+ * deal-in animation when the card first appears.
+ */
+export function PlayingCard({ card, size = "md", deal }: { card: string; size?: "xs" | "sm" | "md" | "lg"; deal?: number }) {
   return (
     <span
-      className={`pcard ${size === "md" ? "" : size} ${isRed(card) ? "red" : ""}`}
+      className={`pcard ${size === "md" ? "" : size} ${isRed(card) ? "red" : ""} ${deal !== undefined ? "deal" : ""}`}
+      style={deal !== undefined ? ({ "--i": deal } as React.CSSProperties) : undefined}
       role="img"
       aria-label={`${RANK_LABEL[card[0] ?? ""] ?? card[0]} of ${suitName(card[1] ?? "")}`}
     >

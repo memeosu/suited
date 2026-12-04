@@ -1,11 +1,11 @@
 ---
 title: Odds page: what are your chances?
-url: https://poker-equity-engine.vercel.app/
+url: https://poker-equity-engine.vercel.app/odds
 ---
 
 # Odds page: what are your chances?
 
-The odds page is the home page of the app. It shows how often each hand wins, ties or loses against the others. You do not need poker experience to use it.
+The odds page shows how often each hand wins, ties or loses against the others. You do not need poker experience to use it.
 
 ## What you enter
 

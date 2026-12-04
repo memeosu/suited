@@ -133,7 +133,7 @@ test("the pages fit the screen and the odds calculator still works", async ({ pa
   await playOutHand(page);
   expect(await overflow()).toBeLessThanOrEqual(0);
 
-  await page.goto("/");
+  await page.goto("/odds");
   await page.getByRole("button", { name: /Aces vs kings/ }).click();
   await expect(page.locator("#results")).toContainText("%");
   expect(await overflow()).toBeLessThanOrEqual(0);

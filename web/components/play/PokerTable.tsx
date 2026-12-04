@@ -1,5 +1,7 @@
 "use client";
 import { PlayingCard } from "@/components/Card";
+import { Amount, Avatar } from "@/components/table/Avatar";
+import TableCenter from "@/components/table/TableCenter";
 import ActionBar from "@/components/play/ActionBar";
 import CoachPanel from "@/components/play/CoachPanel";
 import HandReviewPanel from "@/components/play/HandReviewPanel";
@@ -17,29 +19,54 @@ interface Props {
 const chips = (n: number) => n.toLocaleString("en-US");
 
 function Seat({ game, seat, cards }: { game: GameView; seat: number; cards: string[] | null }) {
-  const name = seat === YOU ? "You" : `Computer (${game.style})`;
+  const isYou = seat === YOU;
+  const name = isYou ? "You" : `Computer (${game.style})`;
   const folded = game.events.some((e) => e.seat === seat && e.action === "fold");
+  const acting = !game.result && game.actor === seat;
+  const won = !!game.result && (game.result.payouts[seat] ?? 0) > 0;
+  const stack = game.stacks[seat] ?? 0;
+  const bet = game.committed[seat] ?? 0;
+  const size = isYou ? "lg" : "xs";
+  const classes = ["seat", isYou ? "mine" : "", acting ? "acting" : "", won ? "won" : "", folded ? "folded" : ""];
+
+  const cardRow = !folded && (
+    <div className="cards">
+      {cards ? (
+        cards.map((c, i) => <PlayingCard key={c} card={c} size={size} deal={i} />)
+      ) : (
+        <>
+          <span className={`pcard back ${size}`} role="img" aria-label="Face-down card" />
+          <span className={`pcard back ${size}`} role="img" aria-label="Face-down card" />
+        </>
+      )}
+    </div>
+  );
+  const who = (
+    <div className="who">
+      <Avatar tint={isYou ? "rose" : "sand"} label={isYou ? "Y" : "PC"} acting={acting} size={isYou ? "sm" : "md"} />
+      <div>
+        <span className="name">{name}</span>
+        <span className="stack">
+          <Amount value={stack} testId={`stack-${seat}`} />
+          <span className="sr-only"> chips</span>
+        </span>
+      </div>
+    </div>
+  );
+
   return (
-    <section aria-label={seat === YOU ? "Your seat" : "Computer's seat"} className="flex flex-col items-center gap-2">
-      <div className="flex flex-wrap items-center justify-center gap-2">
-        <b>{name}</b>
-        {game.button === seat && <span className="tag">Dealer</span>}
+    <section aria-label={isYou ? "Your seat" : "Computer's seat"} className={classes.filter(Boolean).join(" ")}>
+      {isYou ? <>{cardRow}{who}</> : <>{who}{cardRow}</>}
+      <div className="tags">
+        {game.button === seat && <span className="tag dealer">Dealer</span>}
         {folded && <span className="tag">Folded</span>}
       </div>
-      <div className="flex gap-2">
-        {cards ? (
-          cards.map((c) => <PlayingCard key={c} card={c} />)
-        ) : (
-          <>
-            <span className="pcard back" role="img" aria-label="Face-down card" />
-            <span className="pcard back" role="img" aria-label="Face-down card" />
-          </>
-        )}
-      </div>
-      <div className="num text-ink-2 text-sm">
-        <span data-testid={`stack-${seat}`}>{chips(game.stacks[seat] ?? 0)}</span> chips
-        {(game.committed[seat] ?? 0) > 0 && <> &middot; {chips(game.committed[seat] ?? 0)} bet</>}
-      </div>
+      {bet > 0 && (
+        <span className="bet">
+          <Amount value={bet} />
+          <span className="sr-only"> bet</span>
+        </span>
+      )}
     </section>
   );
 }
@@ -53,33 +80,29 @@ export default function PokerTable({ game, pending, error, onAction, onDeal, onL
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_16rem]">
       <div>
-        <div className="surface flex flex-col items-center gap-4">
-          <Seat game={game} seat={COMPUTER} cards={game.opponent_hole} />
-
-          <section aria-label="Shared cards" className="flex w-full flex-col items-center gap-3">
-            <div className="flex flex-wrap justify-center gap-2" data-testid="board">
-              {[0, 1, 2, 3, 4].map((i) => {
-                const card = game.board[i];
-                return card ? (
-                  <PlayingCard key={card} card={card} size="sm" />
-                ) : (
-                  <span key={i} className="pcard sm empty" aria-hidden="true" />
-                );
-              })}
+        <header className="table-head">
+          <h1 className="table-title">Heads-up</h1>
+          <span className="table-meta">Hand {game.hand_number} &middot; Blinds {chips(game.small_blind)} / {chips(game.big_blind)}</span>
+        </header>
+        <div className="rail">
+          <div className="well">
+            <div className="seats" style={{ gridTemplateColumns: "minmax(0, 1fr)" }}>
+              <Seat game={game} seat={COMPUTER} cards={game.opponent_hole} />
             </div>
-            <div className="num">
-              {game.result ? <>Hand {game.hand_number} is over</> : <>Pot <b>{chips(game.pot)}</b></>}
-            </div>
-          </section>
-
-          <Seat game={game} seat={YOU} cards={game.hole} />
+            <TableCenter
+              board={game.board}
+              pot={game.pot}
+              note={game.result ? <span className="label">Hand {game.hand_number} is over</span> : undefined}
+            />
+            <Seat game={game} seat={YOU} cards={game.hole} />
+          </div>
         </div>
 
-        <div className="mt-5" aria-live="polite">
+        <div className="mt-4" aria-live="polite">
           {game.result ? (
-            <p className="text-center text-lg font-semibold" data-testid="result">{describeResult(game)}</p>
+            <p className="result-card result-line" data-testid="result">{describeResult(game)}</p>
           ) : lastComputerMove ? (
-            <p className="text-ink-2 text-center">{describeEvent(lastComputerMove)}.</p>
+            <p className="status-line text-center">{describeEvent(lastComputerMove)}.</p>
           ) : null}
         </div>
 
@@ -104,17 +127,17 @@ export default function PokerTable({ game, pending, error, onAction, onDeal, onL
 
         {error && <p className="error" role="alert">{error}</p>}
 
-        {game.result && <HandReviewPanel key={`review-${game.hand_number}`} handNumber={game.hand_number} />}
         {game.result && <CoachPanel key={`coach-${game.hand_number}`} handNumber={game.hand_number} />}
+        {game.result && <HandReviewPanel key={`review-${game.hand_number}`} handNumber={game.hand_number} />}
       </div>
 
-      <aside aria-labelledby="log-title">
-        <h3 id="log-title">This hand</h3>
-        <ol className="text-ink-2 mt-3 flex list-none flex-col gap-1 p-0 text-sm">
+      <aside className="log" aria-labelledby="log-title">
+        <h2 id="log-title">This hand</h2>
+        <ol>
           {game.events.map((e, i) => (
             <li key={i}>
               {i > 0 && game.events[i - 1]?.street !== e.street && (
-                <div className="text-ink mt-2 font-semibold capitalize">{e.street}</div>
+                <div className="street">{e.street}</div>
               )}
               {describeEvent(e)}
             </li>
