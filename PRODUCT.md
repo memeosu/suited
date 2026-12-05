@@ -53,7 +53,7 @@ from it rather than guessing. No real money ever touches it.
 
 ## Brand Commitments
 
-- Name in use: "Poker Odds Lab". Telegram bot `@memeosuPokerBot`, Mini App name "pokernight".
+- Name in use: "Suited" (a poker term for two cards of one suit). Formerly "Poker Odds Lab". Telegram bot `@memeosuPokerBot`, Mini App name "pokernight".
 - Play money only: chips cannot be bought, cashed out or exchanged, and the app must say so
   plainly. No real-money features, no gambling connections, no casino upsell language.
 - Look (owner's pin, 2026-12-04): clean, mature and premium, in the spirit of Offsuit and a
@@ -61,7 +61,7 @@ from it rather than guessing. No real money ever touches it.
 
 ## Evidence on Hand
 
-- Live app: https://poker-equity-engine.vercel.app. Real engine output (equity, push/fold
+- Live app: https://suited-ai.vercel.app (the old address, https://poker-equity-engine.vercel.app, also works). Real engine output (equity, push/fold
   frequencies, hand review numbers) can be shown.
 - No users, testimonials, ratings, player counts or screenshots from real games exist. Do not
   invent them.

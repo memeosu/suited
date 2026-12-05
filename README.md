@@ -1,15 +1,17 @@
-# Poker Equity Engine + Solver
+# Suited
 
-A poker analysis tool built for study: hand evaluation, equity calculation, range tools,
+Play poker with friends, then let an AI coach explain your hands. (It was called Poker Odds Lab before.)
+
+Under the hood it is a poker analysis tool built for study: hand evaluation, equity calculation, range tools,
 game-theory solvers, a heads-up push/fold Nash solver, and play-money Texas Hold'em: against
 the computer, or with up to three friends at a private table that also runs as a Telegram
 Mini App. It runs as a Python engine, a
 FastAPI service and a Next.js front end.
 
-**Live demo:** [poker-equity-engine.vercel.app](https://poker-equity-engine.vercel.app)
+**Live demo:** [suited-ai.vercel.app](https://suited-ai.vercel.app)
 (API: [poker-equity-engine.onrender.com](https://poker-equity-engine.onrender.com/docs)).
-You can [play a hand](https://poker-equity-engine.vercel.app/play) or
-[open a private table](https://poker-equity-engine.vercel.app/tables) there. Games are saved in a
+You can [play a hand](https://suited-ai.vercel.app/play) or
+[open a private table](https://suited-ai.vercel.app/tables) there. Games are saved in a
 hosted PostgreSQL database (Neon). The API runs on a free Render instance that sleeps when idle,
 so the first request after a quiet period can take up to a minute while it wakes up.
 

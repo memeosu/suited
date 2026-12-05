@@ -1,5 +1,5 @@
 ---
-name: Poker Odds Lab
+name: Suited
 description: Night Session. A quiet, near-black room, clean white cards and one violet for what is live. Play-money Texas Hold'em for friends, phone first.
 colors:
   bg: "oklch(0.145 0.004 286)"
@@ -71,7 +71,7 @@ components:
     rounded: "{rounded.group}"
 ---
 
-# Poker Odds Lab design
+# Suited design
 
 ## Overview
 

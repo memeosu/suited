@@ -9,7 +9,7 @@ import ApiBanner from "@/components/ApiBanner";
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
 export const metadata: Metadata = {
-  title: { default: "Poker Odds Lab", template: "%s · Poker Odds Lab" },
+  title: { default: "Suited", template: "%s · Suited" },
   description:
     "Play-money Texas Hold'em with up to three friends or against the computer, with an odds calculator and hand charts built on the same engine.",
 };
