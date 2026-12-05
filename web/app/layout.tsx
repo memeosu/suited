@@ -8,10 +8,16 @@ import ApiBanner from "@/components/ApiBanner";
 // Apple devices use their system face (SF Pro); everywhere else gets Inter.
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
+const description =
+  "Play-money Texas Hold'em with up to three friends or against the computer, with an odds calculator and hand charts built on the same engine.";
+
 export const metadata: Metadata = {
+  metadataBase: new URL("https://suited-ai.vercel.app"),
   title: { default: "Suited", template: "%s · Suited" },
-  description:
-    "Play-money Texas Hold'em with up to three friends or against the computer, with an odds calculator and hand charts built on the same engine.",
+  description,
+  // The preview image is app/opengraph-image.png; Next.js adds its tags.
+  openGraph: { title: "Suited", description, siteName: "Suited", type: "website" },
+  twitter: { card: "summary_large_image", title: "Suited", description },
 };
 
 export const viewport: Viewport = { themeColor: "#0b0b0d", colorScheme: "dark" };
