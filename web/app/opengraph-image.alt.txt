@@ -1,1 +1,1 @@
-Suited: Deal your friends in. Texas Hold'em with friends, from any phone.
+Suited: a poker coach that shows its work. An AI hand review citing equity and pot odds computed by its own engine.
