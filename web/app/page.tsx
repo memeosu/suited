@@ -57,30 +57,29 @@ export default function HomePage() {
     <div className="hub">
       <section className="hub-hero" aria-labelledby="hub-title">
         <div>
-          <h1 id="hub-title">Deal your friends in.</h1>
+          <h1 id="hub-title">Find out why you lost the&nbsp;pot.</h1>
           <p className="lead">
-            Texas Hold&rsquo;em for two to four players with free play chips. Start a table, send the link, and play
-            from any phone, Telegram included.
+            Play a hand against the computer, then ask the coach what went wrong. It works out the odds with this
+            app&rsquo;s own engine and links the rule behind each answer.
           </p>
           <div className="hub-actions">
-            <Link href="/tables" className="btn large">Start a table</Link>
-            <Link href="/play" className="btn-secondary large">Play the computer</Link>
+            <Link href="/play" className="btn large">Play a hand</Link>
+            <Link href="/coach" className="btn-secondary large">See how the coach works</Link>
           </div>
-          <p className="hub-note">No sign-up: you pick a name when you sit down. Chips cannot be bought or cashed out.</p>
+          <p className="hub-note">No sign-up and no money: you play with free chips that cannot be bought or cashed out.</p>
         </div>
-        <SampleTable />
+        <CoachExample />
       </section>
 
-      <section className="feature-hero coach-feature" aria-labelledby="coach-feature-title">
-        <CoachExample />
+      <section className="feature-hero side-feature" aria-labelledby="friends-title">
+        <SampleTable />
         <div>
-          <h2 id="coach-feature-title">Ask the coach about any&nbsp;hand.</h2>
+          <h2 id="friends-title">Deal your friends&nbsp;in.</h2>
           <p className="lead">
-            After a hand against the computer, ask why you lost the pot or what to do next time. The coach runs this
-            app&rsquo;s equity engine for every number and links the article behind each rule.
+            Start a table for two to four players, send the link, and play from any phone, Telegram included.
           </p>
           <div className="hub-actions">
-            <Link href="/coach" className="btn-secondary large">See how the coach works</Link>
+            <Link href="/tables" className="btn-secondary large">Start a table</Link>
           </div>
         </div>
       </section>

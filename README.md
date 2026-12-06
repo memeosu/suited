@@ -1,6 +1,6 @@
 # Suited
 
-Play poker with friends, then let an AI coach explain your hands. (It was called Poker Odds Lab before.)
+Find out why you lost the pot: an AI coach reviews your poker hands with odds from its own engine. You can also play the computer or up to three friends with free chips. (It was called Poker Odds Lab before.)
 
 Under the hood it is a poker analysis tool built for study: hand evaluation, equity calculation, range tools,
 game-theory solvers, a heads-up push/fold Nash solver, and play-money Texas Hold'em: against

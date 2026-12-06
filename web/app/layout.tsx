@@ -9,7 +9,7 @@ import ApiBanner from "@/components/ApiBanner";
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
 const description =
-  "Play-money Texas Hold'em with up to three friends or against the computer, with an odds calculator and hand charts built on the same engine.";
+  "An AI poker coach that reviews your hands with real odds from its own engine. Play the computer with free chips and ask why you lost the pot, or open a table for up to four friends.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://suited-ai.vercel.app"),
