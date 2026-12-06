@@ -1,1 +1,1 @@
-Suited: a poker coach that shows its work. It reviews your hands with odds from its own engine and links the rule behind each answer.
+Suited: find out why you lost the pot. An AI coach that reviews your poker hands with real odds.
