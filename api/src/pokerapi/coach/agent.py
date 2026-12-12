@@ -125,11 +125,7 @@ def run_coach(
         raise ValueError("max_rounds must be at least 1")
     toolbox = Toolbox(ctx, retriever=retriever, top_k=top_k, reranker=reranker)
     tools = tool_specs(with_docs=retriever is not None)
-    summary = hand_summary(ctx)
-    system = SYSTEM_PROMPT + (DOCS_PROMPT if retriever is not None else "")
-    messages: list[dict[str, Any]] = [{"role": "system", "content": system}]
-    messages += [{"role": turn["role"], "content": turn["content"]} for turn in history]
-    messages.append({"role": "user", "content": f"{summary}\n\nQuestion: {question}"})
+    summary, messages = build_messages(ctx, question, history, with_docs=retriever is not None)
 
     calls: list[ToolCall] = []
     tokens_in = tokens_out = cache_hits = rounds = 0
@@ -181,31 +177,91 @@ def run_coach(
         # Send the assistant turn back exactly as the model produced it, reasoning included:
         # with tools in the request the API rejects a conversation without it.
         messages.append(response.assistant_message)
-        for request in response.tool_calls:
-            output, is_error = _run_tool(toolbox, request)
-            calls.append(
-                ToolCall(
-                    name=request.name,
-                    input=request.arguments
-                    if request.arguments is not None
-                    else {"raw_arguments": request.raw_arguments},
-                    output=output,
-                    is_error=is_error,
-                )
-            )
-            messages.append(
-                {"role": "tool", "tool_call_id": request.id, "content": json.dumps(output)}
-            )
+        new_calls, tool_messages = run_tool_calls(toolbox, response.tool_calls)
+        calls += new_calls
+        messages += tool_messages
     else:
         # The cap was reached while the model still wanted tools: answer with what exists.
         finish = "max_rounds"
         text = text or CANNOT_FINISH_MESSAGE
 
+    return finish_result(
+        text,
+        finish=finish,
+        refused=refused,
+        calls=calls,
+        toolbox=toolbox,
+        checks_citations=retriever is not None,
+        grounding_sources=[summary, question],
+        model=model,
+        input_tokens=tokens_in,
+        output_tokens=tokens_out,
+        cache_hit_tokens=cache_hits,
+        rounds=rounds,
+        reasoning=reasoning,
+    )
+
+
+def build_messages(
+    ctx: HandContext, question: str, history: Sequence[dict[str, Any]], with_docs: bool
+) -> tuple[str, list[dict[str, Any]]]:
+    """The hand summary, and the opening messages: system prompt, earlier turns, the question."""
+    summary = hand_summary(ctx)
+    system = SYSTEM_PROMPT + (DOCS_PROMPT if with_docs else "")
+    messages: list[dict[str, Any]] = [{"role": "system", "content": system}]
+    messages += [{"role": turn["role"], "content": turn["content"]} for turn in history]
+    messages.append({"role": "user", "content": f"{summary}\n\nQuestion: {question}"})
+    return summary, messages
+
+
+def run_tool_calls(
+    toolbox: Toolbox, requests: Sequence[ToolCallRequest]
+) -> tuple[list[ToolCall], list[dict[str, Any]]]:
+    """Run the tools one response asked for: the calls made, and the tool messages to send back."""
+    calls: list[ToolCall] = []
+    messages: list[dict[str, Any]] = []
+    for request in requests:
+        output, is_error = _run_tool(toolbox, request)
+        calls.append(
+            ToolCall(
+                name=request.name,
+                input=request.arguments
+                if request.arguments is not None
+                else {"raw_arguments": request.raw_arguments},
+                output=output,
+                is_error=is_error,
+            )
+        )
+        messages.append({"role": "tool", "tool_call_id": request.id, "content": json.dumps(output)})
+    return calls, messages
+
+
+def finish_result(
+    text: str,
+    *,
+    finish: str,
+    refused: bool,
+    calls: list[ToolCall],
+    toolbox: Toolbox,
+    checks_citations: bool,
+    grounding_sources: list[Any],
+    model: str,
+    input_tokens: int,
+    output_tokens: int,
+    cache_hit_tokens: int,
+    rounds: int,
+    reasoning: list[str],
+) -> CoachResult:
+    """Clean up the final text's citations, check its numbers, and build the result.
+
+    ``grounding_sources`` are what the answer may take numbers from besides the tool outputs:
+    the hand summary and the question. Both coach loops finish through here.
+    """
     # Markers for refs this run never returned are removed here, before anything else looks at
     # the text. A reply cut off mid-thought (finish "length") can have no answer text at all.
     text, _, dropped = resolve_citations(text, toolbox.sources)
     reattributed = removed = 0
-    if retriever is not None:
+    if checks_citations:
         # Each marker is checked against the passage it names: a sentence the passage does not
         # support loses the marker, or moves to a passage of this run that does. No model call.
         checked = verify_citations(text, {r: s.text for r, s in toolbox.sources.items()})
@@ -213,7 +269,7 @@ def run_coach(
     citations = cited_sources(text, toolbox.sources)
     if not text.strip() and not refused:
         text = CANNOT_FINISH_MESSAGE
-    unverified = check_numbers(text, [summary, question, *(c.output for c in calls)])
+    unverified = check_numbers(text, [*grounding_sources, *(c.output for c in calls)])
     return CoachResult(
         answer=text,
         tool_calls=calls,
@@ -221,10 +277,10 @@ def run_coach(
         stop_reason=finish,
         refused=refused,
         unverified_numbers=unverified,
-        input_tokens=tokens_in,
-        output_tokens=tokens_out,
+        input_tokens=input_tokens,
+        output_tokens=output_tokens,
         rounds=rounds,
-        cache_hit_tokens=cache_hits,
+        cache_hit_tokens=cache_hit_tokens,
         reasoning="\n".join(reasoning),
         citations=citations,
         dropped_citations=dropped,

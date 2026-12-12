@@ -36,7 +36,14 @@ from evals.citation_judge import (
     marked_sentences,
     passage_text,
 )
-from evals.coach_api import DOCS_PROMPT, SYSTEM_PROMPT, build_context, hand_summary, run_coach
+from evals.coach_api import (
+    DOCS_PROMPT,
+    SYSTEM_PROMPT,
+    build_context,
+    coach_runner,
+    hand_summary,
+    revise_prompt,
+)
 from evals.judge import JUDGE_EFFORT, JUDGE_MODEL, JUDGE_THINKING, judge_answer
 from evals.pricing import cost_usd
 
@@ -93,10 +100,11 @@ def config_rows(
     return rows
 
 
-def prompt_hash(rag: bool = False) -> str:
+def prompt_hash(rag: bool = False, engine: str = "loop") -> str:
     """The first 8 hex digits of the SHA-256 of the coach's system prompt. With document search
-    on, the prompt the coach really sees also has the documents paragraph."""
-    text = SYSTEM_PROMPT + (DOCS_PROMPT if rag else "")
+    on, the prompt the coach really sees also has the documents paragraph. The graph engine adds
+    its revision request, so its runs never share a hash with the plain loop's."""
+    text = SYSTEM_PROMPT + (DOCS_PROMPT if rag else "") + revise_prompt(engine)
     return hashlib.sha256(text.encode("utf-8")).hexdigest()[:8]
 
 
@@ -199,6 +207,7 @@ def run_item(
     judge_client: Any | None,
     judge_model: str = JUDGE_MODEL,
     retriever: Any | None = None,
+    engine: str = "loop",
 ) -> dict[str, Any]:
     record = _base_record(item, row, phash)
     try:
@@ -211,7 +220,7 @@ def run_item(
     recorder = RecordingRetriever(retriever) if retriever is not None else None
     start = time.perf_counter()
     try:
-        result = run_coach(
+        result = coach_runner(engine)(
             chat,
             ctx=ctx,
             question=item["question"],
@@ -405,6 +414,7 @@ def execute_run(
     reuse: dict[tuple[str, str], dict[str, Any]] | None = None,
     on_done: Callable[[dict[str, Any]], None] | None = None,
     retriever: Any | None = None,
+    engine: str = "loop",
 ) -> RunResult:
     """Run every (row, item) pair on a small thread pool, in a fixed order.
 
@@ -413,7 +423,7 @@ def execute_run(
     status stops new work; items already running finish; items not started are left out, so a
     resumed run picks them up. ``retriever`` turns on document search for the coach.
     """
-    phash = prompt_hash(rag=retriever is not None)
+    phash = prompt_hash(rag=retriever is not None, engine=engine)
     judging = judge_client is not None
     prior_rows = reuse or {}
     jobs = [(ri, ii, row, item) for ri, row in enumerate(rows) for ii, item in enumerate(items)]
@@ -442,6 +452,7 @@ def execute_run(
                 judge_client=judge_client,
                 judge_model=judge_model,
                 retriever=retriever,
+                engine=engine,
             )
             return ri, ii, rec, "ran"
         except FatalAPIError as exc:
@@ -489,6 +500,7 @@ def execute(
     workers: int = 4,
     on_done: Callable[[dict[str, Any]], None] | None = None,
     retriever: Any | None = None,
+    engine: str = "loop",
 ) -> list[dict[str, Any]]:
     """Run every (row, item) pair and return the records (see ``execute_run``)."""
     return execute_run(
@@ -502,6 +514,7 @@ def execute(
         workers=workers,
         on_done=on_done,
         retriever=retriever,
+        engine=engine,
     ).records
 
 
@@ -548,6 +561,7 @@ def make_header(
     judge_model: str | None,
     args: dict[str, Any],
     rag: bool = False,
+    engine: str = "loop",
 ) -> dict[str, Any]:
     return {
         "type": "header",
@@ -555,7 +569,7 @@ def make_header(
         "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "dataset_sha256": dataset_hash(dataset),
         "dataset_items": len(items),
-        "prompt_hash": prompt_hash(rag=rag),
+        "prompt_hash": prompt_hash(rag=rag, engine=engine),
         "coach_version": coach_version(),
         "judge": (
             {"model": judge_model, "thinking": JUDGE_THINKING, "effort": JUDGE_EFFORT}
@@ -602,7 +616,12 @@ class ResumeError(ValueError):
 
 
 def load_resume(
-    path: Path, *, dataset: Path, judge_model: str | None, rag: bool = False
+    path: Path,
+    *,
+    dataset: Path,
+    judge_model: str | None,
+    rag: bool = False,
+    engine: str = "loop",
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     header, records = read_recording(path)
     # A recording without the flag was made before document search existed, so it had none.
@@ -613,10 +632,16 @@ def load_resume(
             f"document search differs (recording {state[recorded_rag]}, now {state[rag]}); "
             "pass the same --no-rag setting as the recording"
         )
-    if header.get("prompt_hash") != prompt_hash(rag=rag):
+    recorded_engine = (header.get("args") or {}).get("engine", "loop")
+    if recorded_engine != engine:
+        raise ResumeError(
+            f"the coach engine differs (recording {recorded_engine}, now {engine}); "
+            "pass the same --engine as the recording"
+        )
+    if header.get("prompt_hash") != prompt_hash(rag=rag, engine=engine):
         raise ResumeError(
             f"the coach prompt changed (recording {header.get('prompt_hash')}, "
-            f"now {prompt_hash(rag=rag)})"
+            f"now {prompt_hash(rag=rag, engine=engine)})"
         )
     if header.get("dataset_sha256") != dataset_hash(dataset):
         raise ResumeError("the dataset changed (its sha256 differs from the recording)")

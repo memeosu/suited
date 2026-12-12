@@ -91,6 +91,13 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="do not offer the coach search_docs (no document search, no citations)",
     )
+    p.add_argument(
+        "--engine",
+        default="loop",
+        choices=["loop", "graph"],
+        help="coach loop: loop (production default) or graph (LangGraph, revises ungrounded "
+        "percentages once; needs the [graph] extra)",
+    )
     p.add_argument("--base-url", default=DEFAULT_BASE_URL)
     p.add_argument(
         "--dialect",
@@ -254,7 +261,11 @@ def live(args: argparse.Namespace, labels: list[dict[str, Any]]) -> int:
     if args.resume is not None:
         try:
             prior_header, prior_records = load_resume(
-                args.resume, dataset=args.dataset, judge_model=judge_model, rag=rag
+                args.resume,
+                dataset=args.dataset,
+                judge_model=judge_model,
+                rag=rag,
+                engine=args.engine,
             )
         except (ResumeError, OSError, ValueError) as exc:
             print(f"cannot resume from {args.resume}: {exc}", file=sys.stderr)
@@ -305,6 +316,7 @@ def live(args: argparse.Namespace, labels: list[dict[str, Any]]) -> int:
         workers=args.workers,
         reuse=reuse,
         retriever=retriever,
+        engine=args.engine,
     )
     records = result.records
     if prior_header is not None:
@@ -322,8 +334,10 @@ def live(args: argparse.Namespace, labels: list[dict[str, Any]]) -> int:
         rows=rows,
         judge_model=judge_model,
         rag=rag,
+        engine=args.engine,
         args={
             "rag": rag,
+            "engine": args.engine,
             "models": _csv(args.models),
             "thinking": ["on" if t else "off" for t in args.thinking],
             "effort": args.effort,

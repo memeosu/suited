@@ -14,6 +14,7 @@ from __future__ import annotations
 import logging
 import threading
 import time
+from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Literal
 
@@ -23,7 +24,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .coach.agent import run_coach
+from .coach.agent import CoachResult, run_coach
 from .coach.context import LiveHandError, build_context
 from .coach.pricing import cost_usd_or_ceiling
 from .coach.providers import Provider, ProviderChain
@@ -198,6 +199,19 @@ def _chain(state, settings) -> ProviderChain:
     return chain
 
 
+def _coach_runner(engine: str) -> Callable[..., CoachResult]:
+    """The coach loop for ``COACH_ENGINE``. The graph needs LangGraph, an optional extra: without
+    it the plain loop answers and a warning says so, rather than every question failing."""
+    if engine != "graph":
+        return run_coach
+    try:
+        from .coach.agent_graph import run_coach_graph
+    except ImportError:
+        log.warning("COACH_ENGINE=graph but langgraph is not installed; using the plain loop")
+        return run_coach
+    return run_coach_graph
+
+
 def _failure(exc: openai.APIError) -> str:
     """The error class and, for an HTTP error, its status code. Never the message."""
     status = getattr(exc, "status_code", None)
@@ -307,7 +321,7 @@ def _answer(
     for position, provider in enumerate(candidates):
         last = position == len(candidates) - 1
         try:
-            result = run_coach(
+            result = _coach_runner(settings.coach_engine)(
                 provider.client,
                 ctx=ctx,
                 question=question,

@@ -85,6 +85,13 @@ def _fallback_effort(value: str) -> str:
     return v
 
 
+def _engine(value: str) -> str:
+    v = value.strip().lower()
+    if v not in ("loop", "graph"):
+        raise ValueError(f"COACH_ENGINE must be loop or graph, got {value!r}")
+    return v
+
+
 def _dialect(value: str, name: str) -> str:
     v = value.strip().lower()
     if v not in ("gemini", "deepseek"):
@@ -124,6 +131,9 @@ class Settings:
     COACH_THINKING       "1" or "0": the model's thinking mode (default 1)
     COACH_EFFORT         thinking effort: low, high or max (default high)
     COACH_ENABLED        "1" or "0": the coach's kill switch; 0 answers 503 (default 1)
+    COACH_ENGINE         "loop" or "graph": the plain tool loop, or the LangGraph prototype that
+                         rewrites an answer with ungrounded percentages once (default loop).
+                         "graph" needs the [graph] extra; without it the plain loop answers
     COACH_MAX_CONCURRENT questions answered at the same time; more get 503 (default 6)
     COACH_DEADLINE_SECONDS  wall-clock budget per question before the coach stops (default 45)
     COACH_MAX_PER_HAND   questions per hand, all time; 0 disables (default 8)
@@ -179,6 +189,7 @@ class Settings:
     coach_rate_per_min: float = 6.0
     coach_rate_burst: int = 3
     coach_enabled: bool = True
+    coach_engine: str = "loop"
     coach_max_concurrent: int = 6
     coach_deadline_seconds: float = 45.0
     coach_max_per_hand: int = 8
@@ -229,6 +240,7 @@ class Settings:
             coach_rate_per_min=float(e.get("COACH_RATE_PER_MIN", 6)),
             coach_rate_burst=int(e.get("COACH_RATE_BURST", 3)),
             coach_enabled=_flag(e.get("COACH_ENABLED", "1"), "COACH_ENABLED"),
+            coach_engine=_engine(e.get("COACH_ENGINE") or "loop"),
             coach_max_concurrent=_at_least_one(
                 e.get("COACH_MAX_CONCURRENT", "6"), "COACH_MAX_CONCURRENT"
             ),

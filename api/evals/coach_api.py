@@ -26,6 +26,29 @@ ToolCallRequest = llm.ToolCallRequest
 OpenAICompatClient = llm.OpenAICompatClient
 TOOL_SPECS = tools.TOOL_SPECS
 run_coach = agent.run_coach
+ENGINES = ("loop", "graph")
+
+
+def coach_runner(engine: str = "loop"):
+    """The coach loop for an engine name. The graph needs the [graph] extra (LangGraph)."""
+    if engine == "loop":
+        return agent.run_coach
+    if engine == "graph":
+        from pokerapi.coach import agent_graph
+
+        return agent_graph.run_coach_graph
+    raise ValueError(f"engine must be one of {ENGINES}, got {engine!r}")
+
+
+def revise_prompt(engine: str) -> str:
+    """Prompt text an engine adds beyond the system prompt: the graph's revision request."""
+    if engine == "graph":
+        from pokerapi.coach import agent_graph
+
+        return agent_graph.REVISE_PROMPT
+    return ""
+
+
 CoachResult = agent.CoachResult
 SYSTEM_PROMPT = agent.SYSTEM_PROMPT
 DOCS_PROMPT = agent.DOCS_PROMPT

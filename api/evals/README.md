@@ -82,6 +82,14 @@ pass `--no-judge` or a `--judge-model` that the Gemini endpoint serves. `--free`
 with no price at zero cost, since the free tier charges nothing; pass it again when replaying the
 recording.
 
+`--engine graph` runs the LangGraph coach (`pokerapi.coach.agent_graph`, `COACH_ENGINE=graph` in
+the API) instead of the plain loop. It needs the `[graph]` extra (`pip install -e '.[graph]'`).
+The graph sends an answer whose percentages no tool supports back to the model once, so compare
+the two on hallucination rate, `unverified_numbers`, rounds and cost:
+`python -m evals.run_eval --models deepseek-flash --thinking on --effort high --engine graph`.
+Graph runs get their own prompt hash, and a recording resumes only with the engine it was made
+with.
+
 Each live run writes `runs/<name>.jsonl` (header plus one line per result) and
 `runs/<name>.summary.json`. Every row records its config (model, thinking, effort, prompt hash),
 token counts including cache hits, reasoning text, the tool calls, and the judge result.
