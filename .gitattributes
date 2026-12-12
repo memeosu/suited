@@ -1,0 +1,8 @@
+# The retrieval corpus is hashed byte for byte (rag/data/corpus.json records the hash), so the
+# bundle and the sources it is built from keep LF line endings on every platform.
+api/src/pokerapi/rag/data/** text eol=lf
+docs/knowledge/** text eol=lf
+web/content/glossary.json text eol=lf
+api/tests/data/rag_corpus/** text eol=lf
+# Recorded datasets and eval recordings are compared byte for byte too.
+*.jsonl text eol=lf
