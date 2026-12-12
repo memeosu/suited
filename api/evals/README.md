@@ -20,6 +20,7 @@ Run everything from `api/` unless a command says otherwise. Install the packages
 | `pricing.py` | Prices per 1M tokens, the only place they are set |
 | `scripted.py` | Scripted fake chat client, used for the offline tests and the fixture |
 | `label.py` | Interactive labelling for judge calibration |
+| `label_citations.py` | Interactive labelling of single citations, verdict hidden, to check the citation judge |
 | `report.py` | Writes `docs/BENCHMARKS_LLM.md` from summary files |
 | `citation_judge.py` | Citation support judge: whether each cited sentence is backed by the full text of its chunk; one retry on a blank or invalid reply |
 | `rag_report.py` | Writes `docs/BENCHMARKS_RAG.md` from the retrieval results and optional coach summaries |
