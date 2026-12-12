@@ -171,11 +171,15 @@ def _solve_pushfold(stack_bb: float) -> dict[str, Any]:
 
 
 class Toolbox:
-    """The tools bound to one hand. Results are cached per hand where they are expensive."""
+    """The tools bound to one hand. Results are cached per hand where they are expensive.
+
+    Without a hand (``ctx`` None, as in the MCP server) ``review_hand`` is not offered: the other
+    tools answer general study questions and need no hand.
+    """
 
     def __init__(
         self,
-        ctx: HandContext,
+        ctx: HandContext | None,
         retriever: Retriever | None = None,
         top_k: int = DEFAULT_TOP_K,
         reranker: Reranker | LLMReranker | None = None,
@@ -189,11 +193,12 @@ class Toolbox:
         self._refs: dict[str, str] = {}  # chunk_id -> ref
         self._sources: dict[str, Source] = {}  # ref -> the passage it names
         self._handlers = {
-            "review_hand": self._review_hand,
             "equity": self._equity,
             "parse_range": self._parse_range,
             "pushfold_chart": self._pushfold_chart,
         }
+        if ctx is not None:
+            self._handlers["review_hand"] = self._review_hand
         if retriever is not None:
             self._handlers["search_docs"] = self._search_docs
 
@@ -218,6 +223,7 @@ class Toolbox:
             return {"error": "the tool failed on these inputs"}, True
 
     def _review_hand(self, args: dict[str, Any]) -> dict[str, Any]:
+        assert self._ctx is not None
         if self._review is None:
             self._review = review_hand(self._ctx.final_view, self._ctx.decision_views)
         return self._review

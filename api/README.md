@@ -108,6 +108,41 @@ Migrations run when the server starts. To add one: edit `db.py`, then add a file
 changing a request or response shape, run `python api/scripts/export_openapi.py` from the
 repository root, then `npm run gen:api` in `web/`.
 
+## MCP server
+
+`pokerapi-mcp` serves the coach's engine tools over the Model Context Protocol:
+
+| Tool | What it returns |
+|---|---|
+| `equity` | Equity of 2 to 4 hands or ranges on an optional board, exact or simulated |
+| `parse_range` | Combos, percent of all hands and the classes in a range |
+| `pushfold_chart` | Heads-up push/fold Nash frequencies at 1 to 50 bb, for one class or a summary |
+| `search_docs` | Matching passages from the rules and strategy library, with refs and links |
+
+`review_hand` is left out: it needs a finished hand from a game. Every tool is read-only and
+returns structured JSON. A bad input comes back as a tool error the client's model can read and
+correct. Nothing calls a model or the network.
+
+```bash
+pip install -e ../engine -e '.[mcp]'
+pokerapi-mcp                       # stdio, for clients that launch the server
+pokerapi-mcp --http --port 8765    # Streamable HTTP at http://127.0.0.1:8765/mcp
+pokerapi-mcp --no-docs             # without search_docs (skips loading the embedding model)
+```
+
+Most clients take a config like this one (use the full path to `pokerapi-mcp` from your
+virtual environment):
+
+```json
+{
+  "mcpServers": {
+    "poker-engine": { "command": "/path/to/.venv/bin/pokerapi-mcp" }
+  }
+}
+```
+
+`tests/test_mcp_server.py` drives the server through a real MCP client in-process.
+
 ## Behaviour notes
 
 - Errors are always `{"detail": "<message>"}`: 422 for schema violations and engine

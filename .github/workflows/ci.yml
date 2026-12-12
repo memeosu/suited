@@ -36,7 +36,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -e "./engine" -e "./api[dev,graph]"
+      - run: pip install -e "./engine" -e "./api[dev,graph,mcp]"
       - run: ruff check api
       - name: The retrieval corpus bundle is up to date with docs/knowledge
         run: python -m pokerapi.rag.build --check

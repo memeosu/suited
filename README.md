@@ -55,6 +55,7 @@ flowchart LR
 | Hand review | After a hand: your equity on each street, and what each call needed to break even |
 | Hand coach | Ask about a finished hand in plain language; a language model answers using the engine as tools |
 | Document search | The coach searches a small knowledge base (rules, concepts, strategy, solvers, the glossary) and cites it with links |
+| MCP server | The coach's engine tools (equity, ranges, push/fold, document search) for any MCP client |
 | Private tables | 2 to 4 friends by invite link, side pots, turn timer, host controls; in a browser or Telegram |
 
 ## How one move works
@@ -130,6 +131,13 @@ For rules, terms and strategy ("Why does a short all-in not reopen betting?"), t
   sentence is scored against its passage; a weak citation is moved to a better passage from the
   same answer or removed, and the sentence stays. The check uses no model call and was tuned
   on 260 citations graded by the judge.
+
+### The engine as an MCP server
+
+The tools the coach calls are also an [MCP](https://modelcontextprotocol.io) server, so any MCP
+client's agent can use the engine directly: `equity`, `parse_range`, `pushfold_chart` and
+`search_docs`. They run the same code with the same limits as the coach, compute every answer
+locally and call no model. Setup is in [api/README.md](api/README.md#mcp-server).
 
 ## Private tables and Telegram
 
