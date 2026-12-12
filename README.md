@@ -50,7 +50,7 @@ flowchart LR
 | Equity | Hand vs hand and range vs range, exact or Monte Carlo, with card removal |
 | Ranges | Parser for `TT+`, `A5s-A2s`, `AKo`, specific combos; 13x13 grid |
 | Solvers | CFR, CFR+ and chance-sampled MCCFR on Kuhn and Leduc poker (engine library only; not in the API or web app) |
-| Push/fold | Heads-up preflop Nash push/call charts for stacks of 1 to 100 bb |
+| Push/fold | Heads-up preflop Nash push/call charts for stacks of 1 to 100 bb, by CFR+ and exactly as a linear program (OR-Tools) |
 | Play | Heads-up No-Limit Hold'em against a rule-based opponent, saved in a database |
 | Hand review | After a hand: your equity on each street, and what each call needed to break even |
 | Hand coach | Ask about a finished hand in plain language; a language model answers using the engine as tools |
@@ -177,10 +177,14 @@ CPython 3.13, single-threaded.
 - Leduc hold'em, CFR+: exploitability 1.5e-5 after 5,000 iterations; game value −0.0856.
 - Vanilla CFR is far less accurate at the same iteration count: 2.3e-3 on Kuhn at 10,000.
 
-**Push/fold** (`docs/BENCHMARKS_PUSHFOLD.md`)
-- Solve time: under 20 ms per stack.
-- Exploitability: about 5e-6 bb at every tested stack.
-- 10 bb chart: pushes 58.3% of hands and calls 37.3%.
+**Push/fold** (`docs/BENCHMARKS_PUSHFOLD.md`, 2 to 100 bb)
+- CFR+: 12 to 100 ms per stack, exploitability 4e-6 to 8e-6 bb. It needs more iterations as
+  stacks deepen (375 at 2 bb, 3,200 at 100 bb).
+- Linear program (OR-Tools GLOP): exact, with exploitability 0 to machine precision. The simplex
+  solve takes 4 to 7 ms at every depth, about 19 to 28 ms with building the model in Python. The
+  BB's strategy is read from the dual values of the same solve.
+- 10 bb chart: pushes 58.3% of hands and calls 37.4%. The small blind loses 0.045 bb a hand at
+  equilibrium.
 
 **API** (`docs/BENCHMARKS_API.md`, measured over real HTTP)
 

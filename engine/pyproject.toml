@@ -11,6 +11,8 @@ dependencies = ["numpy>=1.26"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.5"]
+# The linear-program push/fold solver (solver/pushfold_lp.py).
+lp = ["ortools>=9.10"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
