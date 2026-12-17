@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Any
 from .citations import Citation, cited_sources, resolve_citations
 from .context import HandContext, hand_summary
 from .grounding import check_numbers
-from .llm import ChatClient, ToolCallRequest
+from .llm import ChatClient, ChatResponse, ToolCallRequest
 from .tools import DEFAULT_TOP_K, Toolbox, tool_specs
 from .verify import verify_citations
 
@@ -30,6 +30,8 @@ SYSTEM_PROMPT = (
     "the computer and asks about it. Explain the hand plainly and briefly, in at most about 180 "
     "words. Write plain text: no Markdown such as ** or #. Short paragraphs, or lines "
     "starting with '- ', are fine.\n\n"
+    "Ask for all the tools you need at once, in a single turn where you can: you have only a "
+    "few turns, and two rounds of tools are almost always enough. Then answer.\n\n"
     "Use the tools for every number you state, such as equity, range sizes, push and call "
     "frequencies and the hand review. Do not estimate or recall numbers. Numbers in the hand "
     "summary and in the user's question are fine to use.\n\n"
@@ -58,6 +60,18 @@ REFUSAL_MESSAGE = (
     "I can't help with that request. I can only explain a finished hand from the information "
     "in its record."
 )
+WRAP_UP_PROMPT = (
+    "You have no more tool calls. Answer the question now, in plain text, using only the hand "
+    "summary above and these results from the tools you already called. Keep the same rules: "
+    "state only numbers that appear here, and cite a search_docs passage by its ref, like [S1], "
+    "only where it says what the sentence says.\n\nTool results:\n{results}"
+)
+# Tool rounds stop starting once less than this many seconds are left, so the wrap-up has time.
+WRAP_UP_RESERVE_SECONDS = 12.0
+# The wrap-up is skipped when less than this is left: it would time out anyway.
+WRAP_UP_MIN_SECONDS = 3.0
+WRAP_UP_MAX_TOKENS = 1500
+WRAP_UP_RESULTS_CHARS = 14000
 CANNOT_FINISH_MESSAGE = (
     "I could not finish an answer to that. Please try a shorter or more specific question."
 )
@@ -138,8 +152,8 @@ def run_coach(
         timeout: float | None = None
         if deadline is not None:
             remaining = deadline - clock()
-            if remaining <= 1:
-                # Out of time: answer with the text so far, if there is any.
+            if remaining <= 1 or (calls and remaining < WRAP_UP_RESERVE_SECONDS):
+                # Out of time: answer with the text so far, or let the wrap-up write one.
                 finish = "deadline"
                 break
             timeout = min(60.0, remaining)
@@ -183,7 +197,30 @@ def run_coach(
     else:
         # The cap was reached while the model still wanted tools: answer with what exists.
         finish = "max_rounds"
-        text = text or CANNOT_FINISH_MESSAGE
+
+    if not refused and not text.strip() and rounds:
+        # The model used its rounds or its time on tools, or its thinking on a reply that was
+        # cut off: one last call, without tools or thinking, turns what it found into an answer.
+        wrapped = wrap_up(
+            client,
+            ctx=ctx,
+            question=question,
+            history=history,
+            calls=calls,
+            with_docs=retriever is not None,
+            model=model,
+            deadline=deadline,
+            clock=clock,
+        )
+        if wrapped is not None:
+            rounds += 1
+            tokens_in += wrapped.input_tokens
+            tokens_out += wrapped.output_tokens
+            cache_hits += wrapped.cache_hit_tokens
+            if wrapped.finish_reason == "content_filter":
+                refused, text, finish = True, REFUSAL_MESSAGE, "content_filter"
+            elif wrapped.text.strip():
+                text, finish = wrapped.text, "wrap_up"
 
     return finish_result(
         text,
@@ -199,6 +236,53 @@ def run_coach(
         cache_hit_tokens=cache_hits,
         rounds=rounds,
         reasoning=reasoning,
+    )
+
+
+def wrap_up(
+    client: ChatClient,
+    *,
+    ctx: HandContext,
+    question: str,
+    history: Sequence[dict[str, Any]],
+    calls: Sequence[ToolCall],
+    with_docs: bool,
+    model: str,
+    deadline: float | None,
+    clock: Callable[[], float],
+) -> ChatResponse | None:
+    """One model call with no tools and no thinking, asked to answer from the tool results so far.
+
+    The tool exchange is folded into the question as plain text, so the request carries no tool
+    messages: every provider takes it, with or without tools offered. None when there is no time.
+    """
+    timeout: float | None = None
+    if deadline is not None:
+        remaining = deadline - clock()
+        if remaining < WRAP_UP_MIN_SECONDS:
+            return None
+        timeout = min(60.0, remaining)
+    _, messages = build_messages(ctx, question, history, with_docs=with_docs)
+    results = "\n".join(
+        f"- {c.name}({json.dumps(c.input)}): {json.dumps(c.output)}"
+        for c in calls
+        if not c.is_error
+    )
+    if len(results) > WRAP_UP_RESULTS_CHARS:
+        results = results[:WRAP_UP_RESULTS_CHARS] + " ..."
+    last = messages[-1]
+    messages[-1] = {
+        **last,
+        "content": last["content"] + "\n\n" + WRAP_UP_PROMPT.format(results=results or "(none)"),
+    }
+    return client.complete(
+        model=model,
+        messages=messages,
+        tools=[],
+        max_tokens=WRAP_UP_MAX_TOKENS,
+        thinking=False,
+        effort=None,
+        timeout=timeout,
     )
 
 

@@ -51,17 +51,20 @@ def test_an_empty_reply_is_asked_once_more_and_the_tokens_are_summed():
 
 
 def test_two_empty_replies_fall_back_to_the_cannot_finish_message():
-    fake = FakeChat(reply(text=""), reply(text="   "))
+    # Two empty replies, then an empty wrap-up: nothing left to show.
+    fake = FakeChat(reply(text=""), reply(text="   "), reply(text=""))
     result = run_coach(fake, ctx=ctx_for_showdown(), question="q")
     assert result.answer == CANNOT_FINISH_MESSAGE
-    assert result.rounds == 2 and len(fake.requests) == 2
+    assert result.rounds == 3 and len(fake.requests) == 3
 
 
 def test_the_retry_counts_toward_max_rounds():
-    fake = FakeChat(reply(text=""))
+    # The empty reply is not retried within the cap; only the wrap-up follows it.
+    fake = FakeChat(reply(text=""), reply(text=""))
     result = run_coach(fake, ctx=ctx_for_showdown(), question="q", max_rounds=1)
     assert result.answer == CANNOT_FINISH_MESSAGE
-    assert result.rounds == 1 and len(fake.requests) == 1
+    assert result.rounds == 2 and len(fake.requests) == 2
+    assert fake.requests[1]["tools"] == []
 
 
 def test_the_retry_counts_toward_the_deadline():
@@ -90,9 +93,11 @@ def test_a_retried_reply_can_still_call_tools():
 
 
 def test_a_reply_cut_off_at_the_length_limit_is_not_asked_again():
-    fake = FakeChat(reply(text="", finish="length"))
+    # Not asked again the same way: the one follow-up is the wrap-up, with thinking off.
+    fake = FakeChat(reply(text="", finish="length"), reply(text=""))
     result = run_coach(fake, ctx=ctx_for_showdown(), question="q")
-    assert result.answer == CANNOT_FINISH_MESSAGE and len(fake.requests) == 1
+    assert result.answer == CANNOT_FINISH_MESSAGE and len(fake.requests) == 2
+    assert fake.requests[1]["thinking"] is False
 
 
 # ---------------------------------------------------------------- E2: who acts first

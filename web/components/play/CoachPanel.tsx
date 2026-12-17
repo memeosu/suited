@@ -1,7 +1,6 @@
 "use client";
-import Link from "next/link";
 import { useMutation } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   answerParts,
   coachErrorMessage,
@@ -10,6 +9,7 @@ import {
   sourceTarget,
   type CoachCitation,
   type CoachResponse,
+  type Session,
 } from "@/lib/game";
 import { useSession } from "@/lib/session";
 import CoachMark from "@/components/coach/CoachMark";
@@ -29,22 +29,71 @@ interface Exchange {
 
 const pretty = (value: unknown) => JSON.stringify(value, null, 2);
 
+// The chat is kept for the browser tab, so opening a source or reloading does not lose it.
+const chatKey = (session: Session | null | undefined, hand: number) =>
+  session ? `coach-chat:${session.id}:${hand}` : null;
+
+function loadChat(key: string | null): Exchange[] {
+  if (!key || typeof window === "undefined") return [];
+  try {
+    const saved = JSON.parse(window.sessionStorage.getItem(key) ?? "[]");
+    return Array.isArray(saved) ? (saved as Exchange[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveChat(key: string | null, exchanges: Exchange[]) {
+  if (!key) return;
+  try {
+    window.sessionStorage.setItem(key, JSON.stringify(exchanges));
+  } catch {
+    /* storage blocked or full: the chat lasts until the page is closed */
+  }
+}
+
 /** Ask the hand coach about a finished hand, as a chat. Keyed by hand so it resets. */
 export default function CoachPanel({ handNumber }: { handNumber: number }) {
   const session = useSession();
+  const key = chatKey(session, handNumber);
   const [draft, setDraft] = useState("");
-  const [exchanges, setExchanges] = useState<Exchange[]>([]);
+  const [exchanges, setExchanges] = useState<Exchange[]>(() => loadChat(key));
+  const [loadedKey, setLoadedKey] = useState(key);
+  // The source the reader opened, as "<exchange id>:<ref>", shown expanded under that answer.
+  const [openSource, setOpenSource] = useState<string | null>(null);
+  const latest = useRef<HTMLLIElement | null>(null);
+  const pending = useRef<HTMLParagraphElement | null>(null);
+
+  // The session is read from storage after the first render: load its chat once it is known.
+  if (key !== loadedKey) {
+    setLoadedKey(key);
+    setExchanges(loadChat(key));
+  }
 
   const ask = useMutation({
     // Questions are never retried automatically: each one may be a paid model call.
     mutationFn: ({ question }: { question: string }) => gameApi.coach(session!, handNumber, question),
     onSuccess: (reply, { question }) => {
-      setExchanges((prev) => [...prev, { id: prev.length, question, reply }]);
+      setExchanges((prev) => {
+        const next = [...prev, { id: prev.length, question, reply }];
+        saveChat(key, next);
+        return next;
+      });
       setDraft("");
     },
   });
 
   const busy = ask.isPending;
+  const asked = new Set(exchanges.map((e) => e.question));
+  const suggestions = SUGGESTIONS.filter((q) => !asked.has(q));
+
+  // Bring the newest answer (or the "working" bubble) into view, starting at its top.
+  useEffect(() => {
+    latest.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [exchanges.length]);
+  useEffect(() => {
+    if (busy) pending.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [busy]);
 
   const send = (question: string) => {
     const text = question.trim();
@@ -52,6 +101,18 @@ export default function CoachPanel({ handNumber }: { handNumber: number }) {
     // Shown in the box, so a failed question can be sent again without retyping it.
     setDraft(text);
     ask.mutate({ question: text });
+  };
+
+  const toggleSource = (exchangeId: number, ref: string) => {
+    const id = `${exchangeId}:${ref}`;
+    const opening = openSource !== id;
+    setOpenSource(opening ? id : null);
+    if (opening) {
+      // After the list item expands, make sure it is on screen.
+      requestAnimationFrame(() =>
+        document.getElementById(`src-${id}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" }),
+      );
+    }
   };
 
   return (
@@ -66,8 +127,13 @@ export default function CoachPanel({ handNumber }: { handNumber: number }) {
 
       {exchanges.length > 0 && (
         <ol aria-live="polite" aria-label="Conversation" className="chat">
-          {exchanges.map((e) => (
-            <li key={e.id} className="chat-turn">
+          {exchanges.map((e, index) => (
+            <li
+              key={e.id}
+              className="chat-turn"
+              ref={index === exchanges.length - 1 ? latest : undefined}
+              style={{ scrollMarginTop: "5rem" }}
+            >
               <p className="bubble me">
                 <span className="sr-only">You asked: </span>
                 {e.question}
@@ -80,13 +146,16 @@ export default function CoachPanel({ handNumber }: { handNumber: number }) {
                       part.text
                     ) : (
                       <sup key={i} className="cite">
-                        <SourceLink
-                          source={part.source}
+                        <button
+                          type="button"
                           className="cite-link"
-                          label={`Source ${part.number}: ${part.source.title}, ${part.source.section}`}
+                          aria-expanded={openSource === `${e.id}:${part.source.ref}`}
+                          aria-controls={`src-${e.id}:${part.source.ref}`}
+                          aria-label={`Show source ${part.number}: ${part.source.title}, ${part.source.section}`}
+                          onClick={() => toggleSource(e.id, part.source.ref)}
                         >
                           {part.number}
-                        </SourceLink>
+                        </button>
                       </sup>
                     ),
                   )}
@@ -98,13 +167,29 @@ export default function CoachPanel({ handNumber }: { handNumber: number }) {
                 )}
                 {e.reply.citations.length > 0 && (
                   <ol className="sources" aria-label="Sources">
-                    {e.reply.citations.map((source) => (
-                      <li key={source.ref}>
-                        <SourceLink source={source}>{source.title}</SourceLink>
-                        <span className="caption">{source.section}</span>
-                        <span className="caption snippet">{source.snippet}</span>
-                      </li>
-                    ))}
+                    {e.reply.citations.map((source) => {
+                      const id = `${e.id}:${source.ref}`;
+                      const open = openSource === id;
+                      return (
+                        <li key={source.ref} id={`src-${id}`} className={open ? "is-open" : undefined}>
+                          <button
+                            type="button"
+                            className="source-toggle"
+                            aria-expanded={open}
+                            onClick={() => toggleSource(e.id, source.ref)}
+                          >
+                            {source.title}
+                          </button>
+                          <span className="caption">{source.section}</span>
+                          <span className="caption snippet">{source.snippet}</span>
+                          {open && (
+                            <SourceLink source={source} className="source-open">
+                              Read the full article
+                            </SourceLink>
+                          )}
+                        </li>
+                      );
+                    })}
                   </ol>
                 )}
                 {e.reply.tool_calls.length > 0 && (
@@ -133,21 +218,38 @@ export default function CoachPanel({ handNumber }: { handNumber: number }) {
         </ol>
       )}
 
-      {busy && (
-        <p className="bubble coach thinking" role="status">
-          <span className="spinner" aria-hidden="true" />
-          Working out the numbers
-        </p>
+      {busy && ask.variables && (
+        <div className="chat-turn">
+          <p className="bubble me">
+            <span className="sr-only">You asked: </span>
+            {ask.variables.question}
+          </p>
+          <p className="bubble coach thinking" role="status" ref={pending}>
+            <span className="spinner" aria-hidden="true" />
+            Working out the numbers. This can take up to a minute.
+          </p>
+        </div>
       )}
-      {ask.error && <p className="error" role="alert">{coachErrorMessage(ask.error)}</p>}
+      {ask.error && !busy && (
+        <div className="error flex flex-wrap items-center gap-2" role="alert">
+          <span>{coachErrorMessage(ask.error)}</span>
+          {ask.variables && (
+            <button type="button" className="chip" onClick={() => send(ask.variables!.question)}>
+              Try again
+            </button>
+          )}
+        </div>
+      )}
 
+      {suggestions.length > 0 && (
       <div className="presets" role="group" aria-label="Suggested questions">
-        {SUGGESTIONS.map((q) => (
+        {suggestions.map((q) => (
           <button key={q} type="button" className="chip" disabled={busy} onClick={() => send(q)}>
             {q}
           </button>
         ))}
       </div>
+      )}
 
       <form
         className="search-field"
@@ -177,13 +279,19 @@ export default function CoachPanel({ handNumber }: { handNumber: number }) {
 
       <p className="caption mb-0">
         The coach is a language model and can be wrong. Its numbers come from the app&rsquo;s equity engine, and it
-        never sees the computer&rsquo;s cards. <Link href="/coach">How it works</Link>
+        never sees the computer&rsquo;s cards.{" "}
+        <a href="/coach" target="_blank" rel="noopener">
+          How it works
+        </a>
       </p>
     </section>
   );
 }
 
-/** A link to a cited passage. Pages of this site stay in the tab; other sites open in a new one. */
+/**
+ * A link to a cited passage. It always opens in a new tab, so the chat stays where it is; a page
+ * of this site keeps the current origin.
+ */
 function SourceLink({
   source,
   className,
@@ -197,16 +305,18 @@ function SourceLink({
 }) {
   const target = sourceTarget(source.url);
   if (!target) return <span className={className}>{children}</span>;
-  if (target.kind === "internal") {
-    return (
-      <Link href={target.path} className={className} aria-label={label}>
-        {children}
-      </Link>
-    );
-  }
+  const href = target.kind === "internal" ? target.path : target.href;
   return (
-    <a href={target.href} target="_blank" rel="noopener noreferrer" className={className} aria-label={label}>
+    <a
+      href={href}
+      target="_blank"
+      rel={target.kind === "internal" ? "noopener" : "noopener noreferrer"}
+      className={className}
+      aria-label={label ? `${label} (opens in a new tab)` : undefined}
+    >
       {children}
+      <span aria-hidden="true"> ↗</span>
+      <span className="sr-only"> (opens in a new tab)</span>
     </a>
   );
 }

@@ -318,16 +318,33 @@ def test_unknown_tool_and_bad_arguments_come_back_as_errors_without_raising():
     assert "unexpected argument" in errors[5]
 
 
-def test_max_rounds_caps_the_loop():
+def test_max_rounds_caps_the_loop_and_a_wrap_up_answers_from_the_tool_results():
     fake = FakeChat(
-        *[reply(tool_calls=[call(f"c{i}", "parse_range", '{"range": "TT+"}')]) for i in range(3)]
+        *[reply(tool_calls=[call(f"c{i}", "parse_range", '{"range": "TT+"}')]) for i in range(3)],
+        reply(text="TT+ is a strong range."),
     )
     result = run_coach(fake, ctx=ctx_for_showdown(), question="q", max_rounds=3)
-    assert len(fake.requests) == 3
-    assert result.rounds == 3
+    assert len(fake.requests) == 4
+    assert result.rounds == 4
+    assert result.stop_reason == "wrap_up"
+    assert result.answer == "TT+ is a strong range."
+    assert len(result.tool_calls) == 3
+    # The wrap-up offers no tools, turns thinking off, and carries the results as plain text.
+    last = fake.requests[-1]
+    assert last["tools"] == [] and last["thinking"] is False
+    assert all(m["role"] in ("system", "user", "assistant") for m in last["messages"])
+    assert "parse_range" in last["messages"][-1]["content"]
+    assert "no more tool calls" in last["messages"][-1]["content"]
+
+
+def test_an_empty_wrap_up_still_falls_back_to_the_cannot_finish_message():
+    fake = FakeChat(
+        *[reply(tool_calls=[call(f"c{i}", "parse_range", '{"range": "TT+"}')]) for i in range(2)],
+        reply(text=""),
+    )
+    result = run_coach(fake, ctx=ctx_for_showdown(), question="q", max_rounds=2)
     assert result.stop_reason == "max_rounds"
     assert result.answer == CANNOT_FINISH_MESSAGE
-    assert len(result.tool_calls) == 3
 
 
 def test_content_filter_is_a_refusal():
@@ -817,8 +834,17 @@ def test_default_client_factory_is_unused_without_a_key(client):
     assert make_client().app.state.coach_client is None
 
 
-def test_length_with_no_text_falls_back_to_the_cannot_finish_message():
-    fake = FakeChat(reply(text="", finish="length"))
+def test_length_with_no_text_is_wrapped_up_without_thinking():
+    # Thinking used up the token budget: the wrap-up asks again with thinking off.
+    fake = FakeChat(reply(text="", finish="length"), reply(text="Aces held up."))
+    result = run_coach(fake, ctx=ctx_for_showdown(), question="q")
+    assert result.answer == "Aces held up."
+    assert result.stop_reason == "wrap_up"
+    assert fake.requests[1]["thinking"] is False
+
+
+def test_length_with_no_text_and_an_empty_wrap_up_gives_the_cannot_finish_message():
+    fake = FakeChat(reply(text="", finish="length"), reply(text=""))
     result = run_coach(fake, ctx=ctx_for_showdown(), question="q")
     assert result.answer == CANNOT_FINISH_MESSAGE
     assert result.stop_reason == "length"

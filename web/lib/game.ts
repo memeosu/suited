@@ -361,8 +361,9 @@ export function answerParts(answer: string, citations: CoachCitation[]): AnswerP
 const SITE_ORIGIN = "https://poker-equity-engine.vercel.app";
 
 /**
- * Where a source link goes. Pages of this site open in the same tab; any other http(s) address
- * opens in a new tab. Anything else (such as a javascript: address) is not a link at all.
+ * Where a source link goes: a path on this site (served from the current origin), or any other
+ * http(s) address. The coach panel opens both in a new tab, so the chat is not lost. Anything
+ * else (such as a javascript: address) is not a link at all.
  */
 export type SourceTarget = { kind: "internal"; path: string } | { kind: "external"; href: string };
 

@@ -257,13 +257,13 @@ describe("answerParts", () => {
 });
 
 describe("sourceTarget", () => {
-  it("keeps links to this site inside the same tab", () => {
+  it("turns links to this site into paths on the current origin", () => {
     expect(sourceTarget("https://poker-equity-engine.vercel.app/about#term-equity")).toEqual({
       kind: "internal",
       path: "/about#term-equity",
     });
   });
-  it("opens any other web address in a new tab", () => {
+  it("keeps any other web address as it is", () => {
     expect(sourceTarget("https://github.com/memeosu/poker-equity-engine/blob/main/docs/RULES.md#x")).toEqual({
       kind: "external",
       href: "https://github.com/memeosu/poker-equity-engine/blob/main/docs/RULES.md#x",

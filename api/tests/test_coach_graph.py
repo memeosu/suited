@@ -37,11 +37,12 @@ SCRIPTS = {
     "tool then answer": [reply(tool_calls=[RANGE]), reply("TT+ is 30 combos.")],
     "answer at once": [reply("Aces held up.")],
     "empty then answer": [reply(""), reply("Aces held up.")],
-    "empty twice": [reply(""), reply("")],
+    "empty twice": [reply(""), reply(""), reply("Aces held up.")],
     "refused": [reply("", finish="content_filter")],
     "cut off": [reply("Aces held", finish="length")],
-    "cut off asking for tools": [reply(tool_calls=[RANGE], finish="length")],
-    "round cap": [reply(tool_calls=[RANGE])] * 3,
+    "cut off asking for tools": [reply(tool_calls=[RANGE], finish="length"), reply("Wrapped.")],
+    "round cap": [*[reply(tool_calls=[RANGE])] * 3, reply("TT+ is strong.")],
+    "round cap, empty wrap-up": [*[reply(tool_calls=[RANGE])] * 3, reply("")],
     "reasoning kept": [
         reply(tool_calls=[RANGE], reasoning="think", cache_hit=7),
         reply("TT+ is 30 combos.", reasoning="more"),
@@ -65,8 +66,11 @@ def test_without_revisions_the_graph_matches_the_plain_loop(name):
 
 
 def test_the_round_cap_and_refusal_messages_come_through():
-    capped, _ = _run(run_coach_graph, SCRIPTS["round cap"], max_rounds=3)
-    assert capped.stop_reason == "max_rounds" and capped.rounds == 3
+    wrapped, _ = _run(run_coach_graph, SCRIPTS["round cap"], max_rounds=3)
+    assert wrapped.stop_reason == "wrap_up" and wrapped.rounds == 4
+    assert wrapped.answer == "TT+ is strong."
+    capped, _ = _run(run_coach_graph, SCRIPTS["round cap, empty wrap-up"], max_rounds=3)
+    assert capped.stop_reason == "max_rounds" and capped.rounds == 4
     assert capped.answer == CANNOT_FINISH_MESSAGE
     refused, _ = _run(run_coach_graph, SCRIPTS["refused"])
     assert refused.refused and refused.answer == REFUSAL_MESSAGE
@@ -88,7 +92,9 @@ def test_an_ungrounded_percentage_is_sent_back_once_and_the_rewrite_is_kept():
 
 
 def test_the_rewrite_may_call_tools_and_then_state_their_number():
-    graph_ctx_result, _ = _run(run_coach_graph, [reply(tool_calls=[EQUITY])], max_rounds=1)
+    graph_ctx_result, _ = _run(
+        run_coach_graph, [reply(tool_calls=[EQUITY]), reply("")], max_rounds=1
+    )
     pct = None
     for value in graph_ctx_result.tool_calls[0].output.values():
         if isinstance(value, list) and value and isinstance(value[0], float):

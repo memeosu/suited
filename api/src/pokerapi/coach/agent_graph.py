@@ -31,14 +31,15 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.runtime import Runtime
 
 from .agent import (
-    CANNOT_FINISH_MESSAGE,
     DEFAULT_MODEL,
     REFUSAL_MESSAGE,
+    WRAP_UP_RESERVE_SECONDS,
     CoachResult,
     ToolCall,
     build_messages,
     finish_result,
     run_tool_calls,
+    wrap_up,
 )
 from .citations import resolve_citations
 from .context import HandContext
@@ -101,13 +102,13 @@ def agent_node(state: State, runtime: Runtime[Deps]) -> dict[str, Any]:
     """One model call, and where to go next, written to ``next`` for ``route_after_agent``."""
     d = runtime.context
     if state["rounds"] >= d.max_rounds:
-        # Out of model calls while the model still wanted one: answer with what exists.
-        return {"finish": "max_rounds", "text": state["text"] or CANNOT_FINISH_MESSAGE, "next": END}
+        # Out of model calls while the model still wanted one: the wrap-up answers from what exists.
+        return {"finish": "max_rounds", "next": END}
     timeout: float | None = None
     if d.deadline is not None:
         remaining = d.deadline - d.clock()
-        if remaining <= 1:
-            return {"finish": "deadline", "next": END}  # answer with the text so far, if any
+        if remaining <= 1 or (state["calls"] and remaining < WRAP_UP_RESERVE_SECONDS):
+            return {"finish": "deadline", "next": END}  # the text so far, or the wrap-up
         timeout = min(60.0, remaining)
     response = d.client.complete(
         model=d.model,
@@ -277,21 +278,44 @@ def run_coach_graph(
     end: State = COACH_GRAPH.invoke(
         start, context=deps, config={"recursion_limit": 3 * max_rounds + 10}
     )
-    text = end["text"]
+    text, finish, refused = end["text"], end["finish"], end["refused"]
     if end["revisions"] and not text.strip() and end["draft"].strip():
         text = end["draft"]  # the rewrite came back empty: keep the draft rather than nothing
+    rounds = end["rounds"]
+    tokens = [end["input_tokens"], end["output_tokens"], end["cache_hit_tokens"]]
+    if not refused and not text.strip() and rounds:
+        wrapped = wrap_up(
+            client,
+            ctx=ctx,
+            question=question,
+            history=history,
+            calls=end["calls"],
+            with_docs=retriever is not None,
+            model=model,
+            deadline=deadline,
+            clock=clock,
+        )
+        if wrapped is not None:
+            rounds += 1
+            tokens[0] += wrapped.input_tokens
+            tokens[1] += wrapped.output_tokens
+            tokens[2] += wrapped.cache_hit_tokens
+            if wrapped.finish_reason == "content_filter":
+                refused, text, finish = True, REFUSAL_MESSAGE, "content_filter"
+            elif wrapped.text.strip():
+                text, finish = wrapped.text, "wrap_up"
     return finish_result(
         text,
-        finish=end["finish"],
-        refused=end["refused"],
+        finish=finish,
+        refused=refused,
         calls=end["calls"],
         toolbox=toolbox,
         checks_citations=retriever is not None,
         grounding_sources=deps.grounding,
         model=model,
-        input_tokens=end["input_tokens"],
-        output_tokens=end["output_tokens"],
-        cache_hit_tokens=end["cache_hit_tokens"],
-        rounds=end["rounds"],
+        input_tokens=tokens[0],
+        output_tokens=tokens[1],
+        cache_hit_tokens=tokens[2],
+        rounds=rounds,
         reasoning=end["reasoning"],
     )
