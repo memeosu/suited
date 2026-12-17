@@ -29,7 +29,8 @@ class StaticEmbedder:
         config = json.loads((model_dir / "config.json").read_text(encoding="utf-8"))
         self._max_length = int(config["max_length"])
         self._tokenizer = Tokenizer.from_file(str(model_dir / "tokenizer.json"))
-        self._tokenizer.enable_truncation(self._max_length)
+        # Truncation is done on the ids in ``encode``: tokenizers 1.0 removed enable_truncation,
+        # and with no special tokens added, keeping the first max_length ids is the same thing.
         tokenizer_json = json.loads((model_dir / "tokenizer.json").read_text(encoding="utf-8"))
         unk_token = (tokenizer_json.get("model") or {}).get("unk_token")
         self._unk_id = self._tokenizer.token_to_id(unk_token) if unk_token else None
@@ -50,7 +51,7 @@ class StaticEmbedder:
             return out
         encodings = self._tokenizer.encode_batch(list(texts), add_special_tokens=False)
         for row, encoding in enumerate(encodings):
-            ids = [i for i in encoding.ids if i != self._unk_id]
+            ids = [i for i in encoding.ids[: self._max_length] if i != self._unk_id]
             if not ids:
                 continue
             out[row] = self._embeddings[ids].mean(axis=0)
