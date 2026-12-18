@@ -124,7 +124,7 @@ function TableScreen({ player, id }: { player: Player; id: string }) {
   return (
     <p className="muted" role="status">
       <span className="spinner" aria-hidden="true" />
-      Opening the table. If the server was asleep, this can take up to a minute.
+      Opening the table…
     </p>
   );
 }

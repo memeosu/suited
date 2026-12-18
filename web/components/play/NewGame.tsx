@@ -32,7 +32,6 @@ export default function NewGame({ pending, error, onStart }: Props) {
         {pending && <span className="spinner" aria-hidden="true" />}
         {pending ? "Dealing" : "Start playing"}
       </button>
-      {pending && <p className="caption mt-2" role="status">If the server was asleep, this can take up to a minute.</p>}
       {error && <p className="error" role="alert">{error}</p>}
 
       <details className="mt-8">

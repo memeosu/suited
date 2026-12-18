@@ -4,6 +4,7 @@ import "./globals.css";
 import Link from "next/link";
 import Nav from "@/components/Nav";
 import ApiBanner from "@/components/ApiBanner";
+import WakeApi from "@/components/WakeApi";
 
 // Apple devices use their system face (SF Pro); everywhere else gets Inter.
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
@@ -28,6 +29,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <a href="#main" className="skip-link">Skip to content</a>
         <ApiBanner />
+        <WakeApi />
         <Nav />
         <main id="main" className="container">{children}</main>
         <footer className="site">

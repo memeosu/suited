@@ -230,7 +230,7 @@ export default function EquityPage() {
             {loading ? <><span className="spinner" aria-hidden="true" />Calculating</> : "Calculate odds"}
           </button>
         </div>
-        {slow && <p className="caption" style={{ marginTop: "0.9rem", marginBottom: 0 }} role="status">Still working. The free server can take up to a minute to wake up the first time.</p>}
+        {slow && <p className="caption" style={{ marginTop: "0.9rem", marginBottom: 0 }} role="status">Still working…</p>}
         {error && <div className="error" role="alert">{error}</div>}
         <details style={{ marginTop: "1.25rem" }}>
           <summary>Accuracy and speed</summary>

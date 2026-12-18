@@ -114,7 +114,7 @@ export default function PlayPage() {
       ) : (
         <p className="muted" role="status">
           <span className="spinner" aria-hidden="true" />
-          Opening your game. If the server was asleep, this can take up to a minute.
+          Opening your game…
         </p>
       )}
     </>

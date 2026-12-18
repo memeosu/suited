@@ -74,7 +74,6 @@ export default function PlayerGate({ children }: { children: (player: Player) =>
             Continue
           </button>
         </div>
-        {guest.isPending && <p className="caption" role="status">If the server was asleep, this can take up to a minute.</p>}
         {guest.error && <p className="error" role="alert">{friendlyError(guest.error)}</p>}
       </form>
     </section>
