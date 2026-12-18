@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import argparse
 import json
-from pathlib import Path
 
 import pytest
 
@@ -196,7 +195,7 @@ def test_live_guard_rates():
     assert g["rate_409"] == 0.0 and g["model_called"] == 1
 
 
-# ---------------------------------------------------------------- judge and calibration
+# ---------------------------------------------------------------- judge
 
 
 def test_judge_scores_ignores_missing_scores():
@@ -207,42 +206,6 @@ def test_judge_scores_ignores_missing_scores():
     j = metrics.judge_scores(recs)
     assert j["scored"] == 1 and j["mean"] == 5
     assert j["judge_errors"] == 1 and j["distribution"]["5"] == 1
-
-
-def test_calibration_without_labels_says_not_yet_labelled():
-    assert metrics.calibration([], [])["status"] == "not yet labelled"
-
-
-def test_calibration_mae_and_agreement():
-    labels = [
-        {"id": "a", "label": "m", "human_score": 4},
-        {"id": "b", "label": "m", "human_score": 2},
-        {"id": "c", "label": "m", "human_score": 5},
-    ]
-    scores = [
-        {"id": "a", "label": "m", "score": 4},  # exact
-        {"id": "b", "label": "m", "score": 3},  # within 1
-        {"id": "c", "label": "m", "score": 2},  # off by 3
-    ]
-    cal = metrics.calibration(labels, scores)
-    assert cal["status"] == "ok" and cal["paired"] == 3
-    assert cal["mae"] == pytest.approx((0 + 1 + 3) / 3)
-    assert cal["exact_agreement"] == pytest.approx(1 / 3)
-    assert cal["within_1"] == pytest.approx(2 / 3)
-
-
-def test_calibration_with_no_overlap():
-    cal = metrics.calibration([{"id": "a", "label": "m", "human_score": 3}], [])
-    assert cal["status"] == "no labelled answers in this run" and cal["paired"] == 0
-
-
-def test_load_labels_missing_file_is_empty(tmp_path: Path):
-    assert metrics.load_labels(tmp_path / "none.jsonl") == []
-
-
-def test_repo_labels_file_is_empty():
-    labels_path = Path(metrics.__file__).parent / "data" / "human_labels.jsonl"
-    assert metrics.load_labels(labels_path) == []
 
 
 def test_parse_judge_reply_validates():

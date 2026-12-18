@@ -16,12 +16,8 @@ import json
 from pathlib import Path
 from typing import Any
 
-from evals import metrics
-from evals.build_dataset import DATA_DIR
-
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DOC = REPO_ROOT / "docs" / "BENCHMARKS_LLM.md"
-LABELS = DATA_DIR / "human_labels.jsonl"
 
 
 def _pct(value: float | None) -> str:
@@ -63,7 +59,6 @@ def _per_100(cfg: dict[str, Any], part: str) -> float | None:
 
 def build_document(
     summaries: list[tuple[str, dict[str, Any]]],
-    labels: list[dict[str, Any]],
     notes: str | None = None,
 ) -> str:
     first = summaries[0][1]["header"]
@@ -244,11 +239,6 @@ def build_document(
     ]
     rows = []
     for name, summary in summaries:
-        cal = metrics.calibration(labels, summary["judge_scores"])
-        cal_text = cal["status"] if cal["status"] != "ok" else (
-            f"MAE {_num(cal['mae'])}, exact {_pct(cal['exact_agreement'])}, "
-            f"within 1 {_pct(cal['within_1'])} ({cal['paired']} labelled)"
-        )  # fmt: skip
         for cfg in summary["configs"].values():
             rows.append(
                 [
@@ -259,7 +249,6 @@ def build_document(
                     _num(cfg["judge"]["mean"]),
                     _pct(cfg["judge"]["share_4_or_5"]),
                     str(cfg["judge"]["judge_errors"]),
-                    cal_text,
                 ]
             )
     lines += _table(
@@ -271,20 +260,15 @@ def build_document(
             "mean (1-5)",
             "share 4 or 5",
             "judge errors",
-            "calibration vs human labels",
         ],
         rows,
     )
     lines += [
         "",
         "The judge is from the same provider as the models it grades, so it may favour their "
-        "style (self-preference). The hand-labelled set in `api/evals/data/human_labels.jsonl` "
-        "exists to measure that gap.",
+        "style (self-preference).",
         "",
     ]
-    if not labels:
-        lines.append("Calibration status: not yet labelled.")
-        lines.append("")
     lines += ["## Cost and latency", ""]
     rows = [
         [
@@ -340,14 +324,12 @@ def build_document(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Write docs/BENCHMARKS_LLM.md from summaries.")
     parser.add_argument("summaries", nargs="+", type=Path)
-    parser.add_argument("--labels", type=Path, default=LABELS)
     parser.add_argument("--out", type=Path, default=DOC)
     parser.add_argument("--notes", type=Path, help="Markdown file with hand-written findings")
     args = parser.parse_args(argv)
     summaries = [(p.name, json.loads(p.read_text(encoding="utf-8"))) for p in args.summaries]
-    labels = metrics.load_labels(args.labels)
     notes = args.notes.read_text(encoding="utf-8") if args.notes else None
-    text = build_document(summaries, labels, notes)
+    text = build_document(summaries, notes)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(text, encoding="utf-8")
     print(f"wrote {args.out}")

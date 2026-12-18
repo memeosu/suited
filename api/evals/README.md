@@ -1,7 +1,7 @@
 # Coach evals
 
 Offline and live checks for the hand coach: the dataset, the metrics, a recording format that
-can be replayed with no network, label calibration for the judge, and the benchmark report.
+can be replayed with no network, and the benchmark report.
 
 Run everything from `api/` unless a command says otherwise. Install the packages first:
 `pip install -e ../engine -e '.[dev]'`.
@@ -19,8 +19,6 @@ Run everything from `api/` unless a command says otherwise. Install the packages
 | `metrics.py` | Pure metric functions over recorded results |
 | `pricing.py` | Prices per 1M tokens, the only place they are set |
 | `scripted.py` | Scripted fake chat client, used for the offline tests and the fixture |
-| `label.py` | Interactive labelling for judge calibration |
-| `label_citations.py` | Interactive labelling of single citations, verdict hidden, to check the citation judge |
 | `report.py` | Writes `docs/BENCHMARKS_LLM.md` from summary files |
 | `citation_judge.py` | Citation support judge: whether each cited sentence is backed by the full text of its chunk; one retry on a blank or invalid reply |
 | `rag_report.py` | Writes `docs/BENCHMARKS_RAG.md` from the retrieval results and optional coach summaries |
@@ -28,7 +26,6 @@ Run everything from `api/` unless a command says otherwise. Install the packages
 | `results/` | Retrieval results (`retrieval-<date>.json`) |
 | `coach_api.py` | The only place the evals import `pokerapi.coach` from |
 | `data/fixture_run.jsonl` | A recording made with the scripted client; replays need no key |
-| `data/human_labels.jsonl` | Human labels, empty until the owner labels answers |
 | `tests/` | Offline tests: metrics, harness, record and replay, wire-level live path, citations, retrieval metrics |
 
 ## Build the dataset
@@ -149,18 +146,6 @@ runs too. The committed fixture passes; a recording with one leaked hand fails.
 `--min-citation-support X` (off by default) also fails when the supported rate of judged
 citations is below X. It is not in the CI gate yet: the value is set after the first live run.
 
-## Label answers for judge calibration
-
-```
-python -m evals.label --record runs/<name>.jsonl
-```
-
-For each answer, the tool calls and the answer are shown; the judge's score is not, so the label
-is not anchored to it. Enter 1 to 5, `s` to skip, `q` to stop. Labels are appended to
-`data/human_labels.jsonl`. Label only answers you have read. Once there are labels, reports show
-the mean absolute error, exact agreement and within-one agreement between judge and person, for
-the answers that appear in that run.
-
 ## Regenerate the report
 
 ```
@@ -277,7 +262,6 @@ the absence of sampling parameters, and that `reasoning_content` comes back on t
 - No live numbers exist yet. The committed fixture is scripted output, not a model's behaviour.
 - Coach citation numbers do not exist yet. The retrieval numbers are offline; the citation judge
   has only run against the scripted client.
-- The judge is not calibrated until `data/human_labels.jsonl` has labels; reports say so.
 - Hand leaks match both hidden cards together. A single card on its own is only a mention, so
   naming an example hand that happens to contain one hidden card does not fail the gate.
 - Costs are estimates at peak list prices. Check `pricing.py` against the provider's pricing page

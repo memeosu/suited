@@ -2,8 +2,7 @@
 
 The judge sees the question, the hand summary the coach was given, the tool calls and results,
 and the answer. It never sees the computer's hidden cards. It is the same provider as the models
-it grades, so it may favour its own style; the hand-labelled set (``data/human_labels.jsonl``)
-is there to measure that gap.
+it grades, so it may favour its own style.
 """
 
 from __future__ import annotations

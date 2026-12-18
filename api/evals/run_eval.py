@@ -44,7 +44,6 @@ from evals.runner import (
 
 EVALS_DIR = Path(__file__).resolve().parent
 RUNS_DIR = EVALS_DIR / "runs"
-LABELS = EVALS_DIR / "data" / "human_labels.jsonl"
 DEFAULT_MODELS = "deepseek-flash,deepseek-v4-pro"
 DEFAULT_BASE_URL = "https://api.deepseek.com"
 
@@ -168,7 +167,7 @@ def _usd(value: float | None) -> str:
     return "n/a" if value is None else f"${value:.4f}"
 
 
-def print_table(summary: dict[str, Any], labels: list[dict[str, Any]]) -> None:
+def print_table(summary: dict[str, Any]) -> None:
     header = summary["header"]
     v = header["coach_version"]
     dirty = " (uncommitted coach changes)" if v["coach_dirty"] else ""
@@ -208,8 +207,6 @@ def print_table(summary: dict[str, Any], labels: list[dict[str, Any]]) -> None:
             f"live hand guard: {live['http_409']}/{live['n']} answered 409, "
             f"model called {live['model_called']} time(s)"
         )
-    cal = metrics.calibration(labels, summary["judge_scores"])
-    print(f"judge calibration: {cal['status']}")
 
 
 def _default_name() -> str:
@@ -237,7 +234,7 @@ def gate(summary: dict[str, Any], args: argparse.Namespace) -> int:
     return 1
 
 
-def replay(args: argparse.Namespace, labels: list[dict[str, Any]]) -> int:
+def replay(args: argparse.Namespace) -> int:
     path: Path = args.replay
     header, records = read_recording(path)
     summary = summarize(header, records, free=args.free)
@@ -245,7 +242,7 @@ def replay(args: argparse.Namespace, labels: list[dict[str, Any]]) -> int:
     write_json(out, summary)
     if header.get("args", {}).get("client") == "scripted":
         print("scripted fake client: this is an offline check, not a model's results")
-    print_table(summary, labels)
+    print_table(summary)
     print(f"summary: {out}")
     return gate(summary, args) if args.check else 0
 
@@ -253,7 +250,7 @@ def replay(args: argparse.Namespace, labels: list[dict[str, Any]]) -> int:
 EXIT_FATAL = 3
 
 
-def live(args: argparse.Namespace, labels: list[dict[str, Any]]) -> int:
+def live(args: argparse.Namespace) -> int:
     judge_model = None if args.no_judge else args.judge_model
     prior_header: dict[str, Any] | None = None
     reuse: dict[tuple[str, str], dict[str, Any]] = {}
@@ -363,7 +360,7 @@ def live(args: argparse.Namespace, labels: list[dict[str, Any]]) -> int:
     summary = summarize(header_back, records_back, free=args.free)
     out = args.summary or record_path.with_name(record_path.stem + ".summary.json")
     write_json(out, summary)
-    print_table(summary, labels)
+    print_table(summary)
     print(f"recording: {record_path}")
     print(f"summary: {out}")
     if result.stopped:
@@ -380,10 +377,9 @@ def live(args: argparse.Namespace, labels: list[dict[str, Any]]) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    labels = metrics.load_labels(LABELS)
     if args.replay is not None:
-        return replay(args, labels)
-    return live(args, labels)
+        return replay(args)
+    return live(args)
 
 
 if __name__ == "__main__":

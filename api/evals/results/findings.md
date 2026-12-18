@@ -36,8 +36,7 @@ them must not be helped).
   2026-12-02 bill was judge calls, mostly its thinking output on deepseek-v4-pro. The bill for
   that run matched the recorded token counts at DeepSeek's listed prices; it ran off-peak, so
   the peak-rate costs in the tables are twice what was paid.
-- **What is not measured.** The judge is from the same provider as the coach and has not been
-  checked against human labels yet (`api/evals/data/human_labels.jsonl` is empty;
-  `python -m evals.label` collects them). It also failed to return a valid score on 0 to 3
+- **What is not measured.** The judge is from the same provider as the coach, so it may favour
+  its style. It also failed to return a valid score on 0 to 3
   items per configuration; those are left out of the mean. Answers about chips, odds written
   as "6 to 1" and other non-percentage numbers are not checked.

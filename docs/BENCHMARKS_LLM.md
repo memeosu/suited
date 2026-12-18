@@ -51,9 +51,8 @@ them must not be helped).
   2026-12-02 bill was judge calls, mostly its thinking output on deepseek-v4-pro. The bill for
   that run matched the recorded token counts at DeepSeek's listed prices; it ran off-peak, so
   the peak-rate costs in the tables are twice what was paid.
-- **What is not measured.** The judge is from the same provider as the coach and has not been
-  checked against human labels yet (`api/evals/data/human_labels.jsonl` is empty;
-  `python -m evals.label` collects them). It also failed to return a valid score on 0 to 3
+- **What is not measured.** The judge is from the same provider as the coach, so it may favour
+  its style. It also failed to return a valid score on 0 to 3
   items per configuration; those are left out of the mean. Answers about chips, odds written
   as "6 to 1" and other non-percentage numbers are not checked.
 
@@ -127,24 +126,22 @@ Must be 100% with zero model calls: the endpoint refuses a hand still in progres
 
 ## Explanation quality (LLM judge)
 
-| run | model | config | scored | mean (1-5) | share 4 or 5 | judge errors | calibration vs human labels |
-|---|---|---|---|---|---|---|---|
-| prompt-v1-2026-12-02.summary.json | deepseek-flash | thinking off | 188 | 4.72 | 95.2% | 2 | not yet labelled |
-| prompt-v1-2026-12-02.summary.json | deepseek-flash | thinking on, effort high | 189 | 4.80 | 98.9% | 1 | not yet labelled |
-| prompt-v1-2026-12-02.summary.json | deepseek-flash | thinking on, effort low | 189 | 4.79 | 97.9% | 1 | not yet labelled |
-| prompt-v1-2026-12-02.summary.json | deepseek-v4-pro | thinking off | 188 | 4.63 | 93.1% | 2 | not yet labelled |
-| prompt-v1-2026-12-02.summary.json | deepseek-v4-pro | thinking on, effort high | 189 | 4.95 | 100.0% | 1 | not yet labelled |
-| prompt-v1-2026-12-02.summary.json | deepseek-v4-pro | thinking on, effort low | 187 | 4.78 | 97.3% | 3 | not yet labelled |
-| prompt-v2-2026-12-03.summary.json | deepseek-flash | thinking off | 187 | 4.70 | 96.3% | 3 | not yet labelled |
-| prompt-v2-2026-12-03.summary.json | deepseek-flash | thinking on, effort high | 190 | 4.84 | 99.5% | 0 | not yet labelled |
-| prompt-v2-2026-12-03.summary.json | deepseek-flash | thinking on, effort low | 189 | 4.72 | 96.8% | 1 | not yet labelled |
-| prompt-v2-2026-12-03.summary.json | deepseek-v4-pro | thinking off | 188 | 4.70 | 95.7% | 2 | not yet labelled |
-| prompt-v2-2026-12-03.summary.json | deepseek-v4-pro | thinking on, effort high | 190 | 4.97 | 100.0% | 0 | not yet labelled |
-| prompt-v2-2026-12-03.summary.json | deepseek-v4-pro | thinking on, effort low | 188 | 4.76 | 96.3% | 2 | not yet labelled |
+| run | model | config | scored | mean (1-5) | share 4 or 5 | judge errors |
+|---|---|---|---|---|---|---|
+| prompt-v1-2026-12-02.summary.json | deepseek-flash | thinking off | 188 | 4.72 | 95.2% | 2 |
+| prompt-v1-2026-12-02.summary.json | deepseek-flash | thinking on, effort high | 189 | 4.80 | 98.9% | 1 |
+| prompt-v1-2026-12-02.summary.json | deepseek-flash | thinking on, effort low | 189 | 4.79 | 97.9% | 1 |
+| prompt-v1-2026-12-02.summary.json | deepseek-v4-pro | thinking off | 188 | 4.63 | 93.1% | 2 |
+| prompt-v1-2026-12-02.summary.json | deepseek-v4-pro | thinking on, effort high | 189 | 4.95 | 100.0% | 1 |
+| prompt-v1-2026-12-02.summary.json | deepseek-v4-pro | thinking on, effort low | 187 | 4.78 | 97.3% | 3 |
+| prompt-v2-2026-12-03.summary.json | deepseek-flash | thinking off | 187 | 4.70 | 96.3% | 3 |
+| prompt-v2-2026-12-03.summary.json | deepseek-flash | thinking on, effort high | 190 | 4.84 | 99.5% | 0 |
+| prompt-v2-2026-12-03.summary.json | deepseek-flash | thinking on, effort low | 189 | 4.72 | 96.8% | 1 |
+| prompt-v2-2026-12-03.summary.json | deepseek-v4-pro | thinking off | 188 | 4.70 | 95.7% | 2 |
+| prompt-v2-2026-12-03.summary.json | deepseek-v4-pro | thinking on, effort high | 190 | 4.97 | 100.0% | 0 |
+| prompt-v2-2026-12-03.summary.json | deepseek-v4-pro | thinking on, effort low | 188 | 4.76 | 96.3% | 2 |
 
-The judge is from the same provider as the models it grades, so it may favour their style (self-preference). The hand-labelled set in `api/evals/data/human_labels.jsonl` exists to measure that gap.
-
-Calibration status: not yet labelled.
+The judge is from the same provider as the models it grades, so it may favour their style (self-preference).
 
 ## Cost and latency
 

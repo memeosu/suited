@@ -11,7 +11,6 @@ import json
 import math
 import re
 from collections.abc import Iterable, Sequence
-from pathlib import Path
 from statistics import mean
 from typing import Any
 
@@ -321,7 +320,7 @@ def live_guard(records: Iterable[dict]) -> dict:
     }
 
 
-# ---------------------------------------------------------------- judge and calibration
+# ---------------------------------------------------------------- judge
 
 
 def judge_scores(records: Iterable[dict]) -> dict:
@@ -349,42 +348,6 @@ def judge_score_index(records: Iterable[dict]) -> list[dict]:
         for r in records
         if _has_score(r)
     ]
-
-
-def load_labels(path: Path) -> list[dict]:
-    if not path.exists():
-        return []
-    rows = []
-    for line in path.read_text(encoding="utf-8").splitlines():
-        if line.strip():
-            rows.append(json.loads(line))
-    return rows
-
-
-def calibration(labels: Sequence[dict], scores: Sequence[dict]) -> dict:
-    """Judge against human scores on the labelled answers that appear in this run."""
-    if not labels:
-        return {"status": "not yet labelled", "labelled": 0, "paired": 0}
-    index = {(s["id"], s["label"]): s["score"] for s in scores}
-    pairs = []
-    for lab in labels:
-        judged = index.get((lab["id"], lab["label"]))
-        if judged is not None:
-            pairs.append((judged, lab["human_score"]))
-    if not pairs:
-        return {
-            "status": "no labelled answers in this run",
-            "labelled": len(labels),
-            "paired": 0,
-        }
-    return {
-        "status": "ok",
-        "labelled": len(labels),
-        "paired": len(pairs),
-        "mae": mean(abs(j - h) for j, h in pairs),
-        "exact_agreement": ratio(sum(1 for j, h in pairs if j == h), len(pairs)),
-        "within_1": ratio(sum(1 for j, h in pairs if abs(j - h) <= 1), len(pairs)),
-    }
 
 
 # ---------------------------------------------------------------- latency and helpers

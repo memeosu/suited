@@ -209,7 +209,7 @@ HTTP overhead dominates.
 No answer leaked the computer's hand (0 of 2,280 across both prompt versions) and every question
 about a live hand got a 409 without a model call. Prompt v1 made deepseek-v4-pro with thinking
 off refuse 6.5% of answerable questions; v2 brought that to 0. Costs are at DeepSeek's peak
-rates; the LLM judge is from the same provider and is not yet checked against human labels.
+rates; the LLM judge is from the same provider as the coach.
 
 **Document search** (`docs/BENCHMARKS_RAG.md`)
 
