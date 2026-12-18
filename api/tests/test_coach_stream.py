@@ -117,8 +117,8 @@ def test_collect_joins_text_tool_calls_reasoning_and_usage():
         _chunk(reasoning="more"),
         _chunk(content="Hel"),
         _chunk(content="lo"),
-        _chunk(tool=[_part(0, id="a", name="equi", args='{"pla')]),
-        _chunk(tool=[_part(0, name="ty", args='yers": []}'), _part(1, id="b", name="parse_range")]),
+        _chunk(tool=[_part(0, id="a", name="equity", args='{"pla')]),
+        _chunk(tool=[_part(0, args='yers": []}'), _part(1, id="b", name="parse_range")]),
         _chunk(tool=[_part(1, args='{"range": "TT+"}')], finish="tool_calls"),
         _chunk(usage=usage),
     ]
@@ -133,3 +133,27 @@ def test_collect_joins_text_tool_calls_reasoning_and_usage():
     assert resp.finish_reason == "tool_calls"
     assert (resp.input_tokens, resp.output_tokens, resp.cache_hit_tokens) == (11, 7, 3)
     assert resp.assistant_message["reasoning_content"] == "think more"
+
+
+def test_collect_keeps_whole_calls_apart_when_they_share_an_index():
+    # Gemini sends each whole call at index 0, or with no index, each with its own id.
+    stream = [
+        _chunk(tool=[_part(0, id="a", name="review_hand", args="{}")]),
+        _chunk(tool=[_part(0, id="b", name="read_opponent", args="{}")]),
+        _chunk(tool=[_part(None, id="c", name="match_habits", args="{}")], finish="tool_calls"),
+    ]
+    resp = parse_response(_collect(stream, lambda _: None), "m")
+    assert [(c.id, c.name) for c in resp.tool_calls] == [
+        ("a", "review_hand"),
+        ("b", "read_opponent"),
+        ("c", "match_habits"),
+    ]
+
+
+def test_collect_splits_whole_calls_that_come_without_ids():
+    stream = [
+        _chunk(tool=[_part(0, name="review_hand", args="{}")]),
+        _chunk(tool=[_part(0, name="read_opponent", args="{}")], finish="tool_calls"),
+    ]
+    resp = parse_response(_collect(stream, lambda _: None), "m")
+    assert [c.name for c in resp.tool_calls] == ["review_hand", "read_opponent"]

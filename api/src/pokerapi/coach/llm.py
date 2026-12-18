@@ -232,11 +232,13 @@ def _collect(stream: Any, on_text: Callable[[str], None]) -> Any:
     """Join a streamed reply into the shape of a whole one, for ``parse_response``.
 
     Answer text is passed to ``on_text`` piece by piece. Reasoning is kept but never passed on.
-    Tool calls arrive in pieces keyed by index, and are joined in index order.
+    Tool calls arrive in pieces keyed by index and are joined in the order they start;
+    a piece with a new id starts a new call.
     """
     text: list[str] = []
     reasoning: list[str] = []
-    calls: dict[int, dict[str, Any]] = {}
+    calls: list[dict[str, Any]] = []
+    open_calls: dict[int | None, dict[str, Any]] = {}
     finish = None
     usage = None
     model = None
@@ -258,9 +260,19 @@ def _collect(stream: Any, on_text: Callable[[str], None]) -> Any:
                 reasoning.append(piece)
             message_extra = _extra(delta, "extra_content") or message_extra
             for part in delta.tool_calls or []:
-                slot = calls.setdefault(
-                    part.index, {"id": "", "name": "", "arguments": "", "extra": None}
-                )
+                index = getattr(part, "index", None)
+                slot = open_calls.get(index)
+                # A new id, or a new name after a call's arguments, starts a new call even at
+                # an index already in use: some providers send each whole call at index 0.
+                name = part.function.name if part.function is not None else None
+                if (
+                    slot is None
+                    or (part.id and slot["id"] and part.id != slot["id"])
+                    or (name and slot["name"] and slot["arguments"])
+                ):
+                    slot = {"id": "", "name": "", "arguments": "", "extra": None}
+                    calls.append(slot)
+                    open_calls[index] = slot
                 if part.id:
                     slot["id"] = part.id
                 if part.function is not None:
@@ -275,7 +287,7 @@ def _collect(stream: Any, on_text: Callable[[str], None]) -> Any:
             function=SimpleNamespace(name=c["name"], arguments=c["arguments"]),
             extra_content=c["extra"],
         )
-        for _, c in sorted(calls.items())
+        for c in calls
     ]
     message = SimpleNamespace(
         content="".join(text),
