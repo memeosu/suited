@@ -16,7 +16,7 @@ const STEPS = [
   },
   {
     title: "It cites what it read",
-    body: "It searches 24 articles on rules and strategy plus the glossary, and links the passage beside the claim. A citation that does not hold up is moved or removed.",
+    body: "It searches 31 articles on rules and strategy plus the glossary, and links the passage beside the claim. A citation that does not hold up is moved or removed.",
   },
 ];
 

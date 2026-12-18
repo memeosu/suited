@@ -1,6 +1,6 @@
 {
-  "hash": "c29c1fa016303b45041f8e9b0f3bb2cce4cc3a1681e0df975e7862655703e25f",
-  "chunks": 168,
+  "hash": "1bfde6803ad1b6ac370cc2f2a6374aee3e218d4e6febbc444ed9a4693844a4d5",
+  "chunks": 217,
   "sources": [
     {
       "path": "docs/knowledge/rules/betting-basics.md",
@@ -43,6 +43,22 @@
       "kind": "markdown"
     },
     {
+      "path": "docs/knowledge/concepts/draws-and-outs.md",
+      "kind": "markdown"
+    },
+    {
+      "path": "docs/knowledge/concepts/implied-odds.md",
+      "kind": "markdown"
+    },
+    {
+      "path": "docs/knowledge/concepts/board-texture.md",
+      "kind": "markdown"
+    },
+    {
+      "path": "docs/knowledge/concepts/blockers.md",
+      "kind": "markdown"
+    },
+    {
       "path": "docs/knowledge/strategy/push-fold.md",
       "kind": "markdown"
     },
@@ -56,6 +72,18 @@
     },
     {
       "path": "docs/knowledge/strategy/bet-sizing.md",
+      "kind": "markdown"
+    },
+    {
+      "path": "docs/knowledge/strategy/check-raise.md",
+      "kind": "markdown"
+    },
+    {
+      "path": "docs/knowledge/strategy/semi-bluff.md",
+      "kind": "markdown"
+    },
+    {
+      "path": "docs/knowledge/strategy/continuation-bet.md",
       "kind": "markdown"
     },
     {
