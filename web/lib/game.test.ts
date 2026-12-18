@@ -12,6 +12,7 @@ import {
   percent,
   gameViewSchema,
   parseResponse,
+  readCoachStream,
   sourceTarget,
   type CoachCitation,
   type CoachResponse,
@@ -272,5 +273,52 @@ describe("sourceTarget", () => {
   it("makes no link of anything that is not a web address", () => {
     expect(sourceTarget("javascript:alert(1)")).toBeNull();
     expect(sourceTarget("not a url")).toBeNull();
+  });
+});
+
+describe("readCoachStream", () => {
+  const answer = {
+    hand_number: 1,
+    answer: "Fold the river.",
+    refused: false,
+    model: "m",
+    tool_calls: [],
+    unverified_numbers: [],
+    citations: [],
+  };
+  const streamOf = (...pieces: string[]) =>
+    new ReadableStream<Uint8Array>({
+      start(controller) {
+        const enc = new TextEncoder();
+        for (const p of pieces) controller.enqueue(enc.encode(p));
+        controller.close();
+      },
+    });
+
+  it("passes progress on and returns the checked answer, even when events are split", async () => {
+    const seen: string[] = [];
+    const text =
+      'event: tool\ndata: {"type":"tool","name":"read_opponent"}\n\n' +
+      ": still working\n\n" +
+      'event: text\ndata: {"type":"text","delta":"Fold "}\n\n' +
+      'event: reset\ndata: {"type":"reset"}\n\n' +
+      `event: done\ndata: ${JSON.stringify({ type: "done", answer })}\n\n`;
+    const cut = text.length / 3;
+    const reply = await readCoachStream(streamOf(text.slice(0, cut), text.slice(cut)), (e) =>
+      seen.push(e.type === "tool" ? `tool:${e.name}` : e.type === "text" ? `text:${e.delta}` : e.type),
+    );
+    expect(seen).toEqual(["tool:read_opponent", "text:Fold ", "reset"]);
+    expect(reply.answer).toBe("Fold the river.");
+  });
+
+  it("turns an error event into an ApiError with its status", async () => {
+    const body = 'data: {"type":"error","status":502,"detail":"the coach is unavailable, try again later"}\n\n';
+    await expect(readCoachStream(streamOf(body), () => {})).rejects.toMatchObject({ status: 502 });
+  });
+
+  it("fails when the stream ends without an answer", async () => {
+    await expect(readCoachStream(streamOf('data: {"type":"text","delta":"x"}\n\n'), () => {})).rejects.toThrow(
+      /stopped before it finished/,
+    );
   });
 });

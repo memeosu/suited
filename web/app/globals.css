@@ -531,6 +531,10 @@ svg text { fill: var(--text-2); font-size: 11px; }
 .bubble.me { align-self: flex-end; background: oklch(0.52 0.13 293); color: oklch(0.99 0.01 295); border-end-end-radius: 6px; }
 .bubble.coach { align-self: flex-start; background: var(--surface-2); border-end-start-radius: 6px; display: flex; flex-direction: column; gap: 0.7rem; }
 .bubble.thinking { flex-direction: row; align-items: center; color: var(--text-2); }
+.thinking-line { display: flex; align-items: center; gap: 0.5rem; color: var(--text-2); margin: 0; }
+.caret { display: inline-block; width: 0.5em; height: 1em; margin-inline-start: 0.1em; vertical-align: text-bottom; background: var(--tint); border-radius: 1px; animation: caret-blink 1s steps(2, start) infinite; }
+@keyframes caret-blink { to { visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { .caret { animation: none; } }
 .sources { margin: 0; padding: 0.6rem 0 0; list-style: none; counter-reset: src; display: flex; flex-direction: column; gap: 0.45rem; box-shadow: 0 -0.5px 0 var(--hairline); }
 .sources li { counter-increment: src; display: grid; grid-template-columns: 1.5rem minmax(0, 1fr); column-gap: 0.25rem; font-size: var(--text-caption); }
 .sources li::before { content: counter(src); grid-row: span 4; color: var(--tint); font-weight: 600; font-variant-numeric: tabular-nums; }

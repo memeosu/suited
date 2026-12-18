@@ -123,6 +123,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/games/{game_id}/hands/{number}/coach/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask the hand coach, with the answer streamed as it is written */
+        post: operations["post_coach_stream_api_v1_games__game_id__hands__number__coach_stream_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/games/{game_id}/hands/{number}/review": {
         parameters: {
             query?: never;
@@ -1323,6 +1340,72 @@ export interface operations {
                 content?: never;
             };
             /** @description the coach is turned off, has no model key, is busy (Retry-After 5), or has reached today's budget for all users (Retry-After to midnight UTC) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    post_coach_stream_api_v1_games__game_id__hands__number__coach_stream_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Player-Token": string;
+            };
+            path: {
+                game_id: string;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoachRequest"];
+            };
+        };
+        responses: {
+            /** @description Server-sent events. `tool` names an engine tool as it runs; `text` carries a piece of the answer as the model writes it; `reset` means the text so far is not the answer after all; `done` carries the checked answer in the same shape as the coach endpoint; `error` carries a status and detail. Comments keep the connection open while the model thinks. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": unknown;
+                };
+            };
+            /** @description game or hand not found, or the token is wrong */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description the hand is still being played */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description too many coach questions (see the coach endpoint) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description the coach is off, not configured, busy or over today's budget */
             503: {
                 headers: {
                     [name: string]: unknown;

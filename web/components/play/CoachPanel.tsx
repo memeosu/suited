@@ -5,6 +5,7 @@ import {
   answerParts,
   coachErrorMessage,
   coachToolLabel,
+  coachToolProgress,
   gameApi,
   sourceTarget,
   type CoachCitation,
@@ -18,6 +19,7 @@ const SUGGESTIONS = [
   "Was my last decision good?",
   "How did my equity change on each street?",
   "What would you do differently?",
+  "What are my habits this match?",
 ];
 const MAX_QUESTION = 500;
 
@@ -62,7 +64,9 @@ export default function CoachPanel({ handNumber }: { handNumber: number }) {
   // The source the reader opened, as "<exchange id>:<ref>", shown expanded under that answer.
   const [openSource, setOpenSource] = useState<string | null>(null);
   const latest = useRef<HTMLLIElement | null>(null);
-  const pending = useRef<HTMLParagraphElement | null>(null);
+  const pending = useRef<HTMLDivElement | null>(null);
+  // What the coach is doing and the answer text so far, while a question is being answered.
+  const [live, setLive] = useState({ status: "", text: "" });
 
   // The session is read from storage after the first render: load its chat once it is known.
   if (key !== loadedKey) {
@@ -72,7 +76,17 @@ export default function CoachPanel({ handNumber }: { handNumber: number }) {
 
   const ask = useMutation({
     // Questions are never retried automatically: each one may be a paid model call.
-    mutationFn: ({ question }: { question: string }) => gameApi.coach(session!, handNumber, question),
+    mutationFn: ({ question }: { question: string }) => {
+      setLive({ status: "Thinking about your question", text: "" });
+      return gameApi.coachStream(session!, handNumber, question, (event) =>
+        setLive((prev) => {
+          if (event.type === "tool") return { ...prev, status: coachToolProgress(event.name) };
+          if (event.type === "reset") return { ...prev, text: "" };
+          return { status: "Writing the answer", text: prev.text + event.delta };
+        }),
+      );
+    },
+    onSettled: () => setLive({ status: "", text: "" }),
     onSuccess: (reply, { question }) => {
       setExchanges((prev) => {
         const next = [...prev, { id: prev.length, question, reply }];
@@ -224,10 +238,21 @@ export default function CoachPanel({ handNumber }: { handNumber: number }) {
             <span className="sr-only">You asked: </span>
             {ask.variables.question}
           </p>
-          <p className="bubble coach thinking" role="status" ref={pending}>
-            <span className="spinner" aria-hidden="true" />
-            Working out the numbers. This can take up to a minute.
-          </p>
+          <div className="bubble coach" ref={pending}>
+            <p className="thinking-line" role="status">
+              <span className="spinner" aria-hidden="true" />
+              {live.status || "Thinking about your question"}
+            </p>
+            {live.text ? (
+              <p className="whitespace-pre-line" aria-live="off">
+                {/* Source markers become links once the answer is checked. */}
+                {live.text.replace(/\s*\[S\d+\]/g, "")}
+                <span className="caret" aria-hidden="true" />
+              </p>
+            ) : (
+              <p className="caption m-0">Hard questions can take up to a minute.</p>
+            )}
+          </div>
         </div>
       )}
       {ask.error && !busy && (

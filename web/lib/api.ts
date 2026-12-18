@@ -77,7 +77,11 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
   if (res.status === 204) return undefined as T;
   if (res.ok) return (await res.json()) as T;
+  throw await errorFrom(res);
+}
 
+/** The ApiError for a failed response, with the server's `detail` when it sent one. */
+export async function errorFrom(res: Response): Promise<ApiError> {
   let detail = "";
   try {
     const body: unknown = await res.json();
@@ -88,7 +92,7 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   } catch {
     /* non-JSON body */
   }
-  throw new ApiError(messageForStatus(res.status, detail), res.status, detail);
+  return new ApiError(messageForStatus(res.status, detail), res.status, detail);
 }
 
 export function messageForStatus(status: number, detail: string): string {

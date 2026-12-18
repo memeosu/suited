@@ -136,13 +136,35 @@ def run_coach(
     retriever: Retriever | None = None,
     top_k: int = DEFAULT_TOP_K,
     reranker: Reranker | None = None,
+    on_event: Callable[[dict[str, Any]], None] | None = None,
 ) -> CoachResult:
     """Answer one question about a finished hand, using tools for every number.
 
     ``deadline`` is a ``clock()`` value. Before each model call the loop stops if less than a
     second is left, and each call gets at most 60 seconds or what is left, whichever is less.
     With a ``retriever`` the model also gets ``search_docs``; without one it is not offered.
+
+    ``on_event``, when given, hears about progress as it happens: ``{"type": "tool", "name"}``
+    before each tool runs, ``{"type": "text", "delta"}`` for each piece of answer text as the
+    model writes it (the reply is then streamed), and ``{"type": "reset"}`` when text already
+    sent is not the answer after all (the model went on to call tools, or the call is redone).
+    The checked answer, with its citations, is still the returned result.
     """
+    streamed = False
+
+    def emit_text(delta: str) -> None:
+        nonlocal streamed
+        streamed = True
+        assert on_event is not None
+        on_event({"type": "text", "delta": delta})
+
+    def reset() -> None:
+        nonlocal streamed
+        if streamed and on_event is not None:
+            on_event({"type": "reset"})
+        streamed = False
+
+    stream = {"on_text": emit_text} if on_event is not None else {}
     if max_rounds < 1:
         raise ValueError("max_rounds must be at least 1")
     toolbox = Toolbox(ctx, retriever=retriever, top_k=top_k, reranker=reranker)
@@ -175,6 +197,7 @@ def run_coach(
             thinking=thinking,
             effort=effort if thinking else None,
             timeout=timeout,
+            **stream,
         )
         rounds += 1
         tokens_in += response.input_tokens
@@ -187,6 +210,8 @@ def run_coach(
         if finish == "content_filter":
             refused, text = True, REFUSAL_MESSAGE
             break
+        if response.tool_calls or not text.strip():
+            reset()  # whatever text came with tool calls, or blank text, is not the answer
         if not response.tool_calls and not text.strip() and finish != "length":
             # An empty reply is asked again once. A reply cut off at the length limit is not: the
             # same request would be cut off the same way.
@@ -201,6 +226,9 @@ def run_coach(
         # Send the assistant turn back exactly as the model produced it, reasoning included:
         # with tools in the request the API rejects a conversation without it.
         messages.append(response.assistant_message)
+        if on_event is not None:
+            for request in response.tool_calls:
+                on_event({"type": "tool", "name": request.name})
         new_calls, tool_messages = run_tool_calls(toolbox, response.tool_calls)
         calls += new_calls
         messages += tool_messages
@@ -221,6 +249,7 @@ def run_coach(
             model=model,
             deadline=deadline,
             clock=clock,
+            stream=stream,
         )
         if wrapped is not None:
             rounds += 1
@@ -260,6 +289,7 @@ def wrap_up(
     model: str,
     deadline: float | None,
     clock: Callable[[], float],
+    stream: dict[str, Any] | None = None,
 ) -> ChatResponse | None:
     """One model call with no tools and no thinking, asked to answer from the tool results so far.
 
@@ -293,6 +323,7 @@ def wrap_up(
         thinking=False,
         effort=None,
         timeout=timeout,
+        **(stream or {}),
     )
 
 

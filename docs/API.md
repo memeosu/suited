@@ -83,8 +83,23 @@ The player is seat 0 and the computer seat 1. Exact shapes are in `web/openapi.j
   caller's address is stored only as a salted hash.
 
 - The model answers by calling the engine as tools: `review_hand` (this hand's review),
-  `equity`, `parse_range` and `pushfold_chart`. Each call's input and output is in
-  `tool_calls`, so every number can be traced.
+  `equity`, `parse_range`, `pushfold_chart`, `read_opponent` and `match_habits`. Each call's
+  input and output is in `tool_calls`, so every number can be traced.
+- `read_opponent` works out the computer's likely range from its published rules and the
+  moves it made (never its cards), and prices each of your decisions against it: equity, the
+  call price, and the average chips of each option, including bets and raises at three sizes
+  with the computer's reply from its rules. `match_habits` counts your moves in common spots
+  across the match's finished hands.
+- Judgement questions (was a decision right, what to do differently, habits) go to
+  `COACH_HARD_MODEL` (default `deepseek-v4-pro`, thinking on, `COACH_HARD_EFFORT`); lookups stay
+  on `COACH_MODEL`. An empty `COACH_HARD_MODEL` keeps every question on `COACH_MODEL`.
+- `POST /games/{id}/hands/{number}/coach/stream` takes the same request and runs the same
+  checks, which answer with the same HTTP errors. Once they pass, it replies 200 with
+  server-sent events: `tool` (`{"type", "name"}`) as each engine tool runs, `text`
+  (`{"type", "delta"}`) for each piece of the answer as the model writes it, `reset` when the
+  text so far is not the answer after all, then `done` (`{"type", "answer"}`, the same object
+  the coach endpoint returns, with citations resolved) or `error` (`{"type", "status",
+  "detail"}`). A comment line is sent every 10 seconds while nothing else is.
 - For rules, poker terms and strategy ideas the model also calls `search_docs` (the
   knowledge corpus in `docs/knowledge/` and the glossary; see `api/README.md`). Each passage
   it gets has a ref such as `S1`, numbered per answer. The answer cites a passage as `[S1]`.

@@ -11,16 +11,19 @@ The checks run in the order the route documents below; nothing is spent before t
 
 from __future__ import annotations
 
+import json
 import logging
+import queue
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import replace
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Literal
 
 import openai
 from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -46,6 +49,8 @@ HISTORY_ANSWER_CHARS = 2000
 # Answers the model gave; only these count as history.
 _ANSWERED = ("answered", "refused")
 BUSY_RETRY_SECONDS = 5
+# A comment line is sent this often while the coach works, so proxies keep the stream open.
+STREAM_KEEPALIVE_SECONDS = 10.0
 
 
 class _Request(BaseModel):
@@ -127,6 +132,83 @@ _TOO_MANY = "you have asked the most coach questions allowed today"
 def post_coach(
     game_id: str, number: int, req: CoachRequest, request: Request, token: Token, session: Db
 ):
+    job = _prepare(game_id, number, req, request, token, session)
+    try:
+        return _answer(session, **job)
+    finally:
+        request.app.state.coach_slots.release()
+
+
+@router.post(
+    "/games/{game_id}/hands/{number}/coach/stream",
+    summary="Ask the hand coach, with the answer streamed as it is written",
+    response_class=StreamingResponse,
+    responses={
+        200: {
+            "description": (
+                "Server-sent events. `tool` names an engine tool as it runs; `text` carries a "
+                "piece of the answer as the model writes it; `reset` means the text so far is "
+                "not the answer after all; `done` carries the checked answer in the same shape "
+                "as the coach endpoint; `error` carries a status and detail. Comments keep the "
+                "connection open while the model thinks."
+            ),
+            "content": {"text/event-stream": {}},
+        },
+        404: {"description": "game or hand not found, or the token is wrong"},
+        409: {"description": "the hand is still being played"},
+        429: {"description": "too many coach questions (see the coach endpoint)"},
+        503: {"description": "the coach is off, not configured, busy or over today's budget"},
+    },
+)
+def post_coach_stream(
+    game_id: str, number: int, req: CoachRequest, request: Request, token: Token, session: Db
+):
+    # Every refusal that can be known before the model is called is a plain HTTP error.
+    job = _prepare(game_id, number, req, request, token, session)
+    events: queue.Queue[dict | None] = queue.Queue()
+    db = request.app.state.db
+    slots = request.app.state.coach_slots
+
+    def work() -> None:
+        try:
+            # A session of its own: the request's session ends when the route returns.
+            with Session(db) as own:
+                reply = _answer(own, **job, on_event=events.put)
+            events.put({"type": "done", "answer": reply.model_dump(mode="json")})
+        except HTTPException as exc:
+            events.put({"type": "error", "status": exc.status_code, "detail": exc.detail})
+        except Exception:
+            log.exception("coach stream failed")
+            events.put({"type": "error", "status": 500, "detail": "the coach failed"})
+        finally:
+            slots.release()
+            events.put(None)
+
+    threading.Thread(target=work, name="coach-stream", daemon=True).start()
+
+    def body() -> Iterator[str]:
+        while True:
+            try:
+                item = events.get(timeout=STREAM_KEEPALIVE_SECONDS)
+            except queue.Empty:
+                yield ": still working\n\n"
+                continue
+            if item is None:
+                return
+            yield f"event: {item['type']}\ndata: {json.dumps(item)}\n\n"
+
+    return StreamingResponse(
+        body(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
+def _prepare(
+    game_id: str, number: int, req: CoachRequest, request: Request, token: str, session: Session
+) -> dict:
+    """Every check before a model call, in order. On success a coach slot is held, and the
+    caller must release it; the result is the keyword arguments for ``_answer``."""
     settings = request.app.state.settings
     row = _load(session, game_id, token)
     played = _replay_for_coach(row, number)
@@ -172,21 +254,17 @@ def post_coach(
             "the coach is busy, try again shortly",
             headers={"Retry-After": str(BUSY_RETRY_SECONDS)},
         )
-    try:
-        return _answer(
-            session,
-            settings,
-            chain,
-            ctx=ctx,
-            game_id=game_id,
-            number=number,
-            question=req.question,
-            address=address,
-            retriever=request.app.state.retriever,
-            reranker=request.app.state.reranker,
-        )
-    finally:
-        slots.release()
+    return {
+        "settings": settings,
+        "chain": chain,
+        "ctx": ctx,
+        "game_id": game_id,
+        "number": number,
+        "question": req.question,
+        "address": address,
+        "retriever": request.app.state.retriever,
+        "reranker": request.app.state.reranker,
+    }
 
 
 def _chain(state, settings) -> ProviderChain:
@@ -311,6 +389,7 @@ def _answer(
     address: str,
     retriever: Retriever | None,
     reranker: Reranker | None,
+    on_event: Callable[[dict], None] | None = None,
 ) -> CoachResponse:
     started = time.perf_counter()
     history = _history(session, game_id, number, settings.coach_history_turns)
@@ -328,8 +407,13 @@ def _answer(
 
     candidates = chain.order()
     hard = bool(settings.coach_hard_model) and is_hard_question(question)
+    runner = _coach_runner(settings.coach_engine)
+    # Only the plain loop streams; the graph prototype answers in one piece.
+    streaming = {"on_event": on_event} if on_event is not None and runner is run_coach else {}
     for position, base in enumerate(candidates):
         provider = base
+        if position and on_event is not None:
+            on_event({"type": "reset"})  # a fallback starts the answer again
         if hard and base is chain.primary:
             # A judgement question goes to the stronger model on the primary's own API.
             provider = replace(
@@ -340,7 +424,7 @@ def _answer(
             )
         last = position == len(candidates) - 1
         try:
-            result = _coach_runner(settings.coach_engine)(
+            result = runner(
                 provider.client,
                 ctx=ctx,
                 question=question,
@@ -354,6 +438,7 @@ def _answer(
                 retriever=retriever,
                 top_k=settings.rag_top_k,
                 reranker=reranker,
+                **streaming,
             )
         except openai.APIError as exc:
             if not last and chain.should_fall_back(exc):

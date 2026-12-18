@@ -2291,6 +2291,86 @@
         ]
       }
     },
+    "/api/v1/games/{game_id}/hands/{number}/coach/stream": {
+      "post": {
+        "operationId": "post_coach_stream_api_v1_games__game_id__hands__number__coach_stream_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "title": "Game Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "number",
+            "required": true,
+            "schema": {
+              "title": "Number",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Player-Token",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "X-Player-Token",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoachRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {}
+            },
+            "description": "Server-sent events. `tool` names an engine tool as it runs; `text` carries a piece of the answer as the model writes it; `reset` means the text so far is not the answer after all; `done` carries the checked answer in the same shape as the coach endpoint; `error` carries a status and detail. Comments keep the connection open while the model thinks."
+          },
+          "404": {
+            "description": "game or hand not found, or the token is wrong"
+          },
+          "409": {
+            "description": "the hand is still being played"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "too many coach questions (see the coach endpoint)"
+          },
+          "503": {
+            "description": "the coach is off, not configured, busy or over today's budget"
+          }
+        },
+        "summary": "Ask the hand coach, with the answer streamed as it is written",
+        "tags": [
+          "coach"
+        ]
+      }
+    },
     "/api/v1/games/{game_id}/hands/{number}/review": {
       "get": {
         "operationId": "get_review_api_v1_games__game_id__hands__number__review_get",

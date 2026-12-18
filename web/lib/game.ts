@@ -1,6 +1,6 @@
 /** Client for the play-money game endpoints. */
 import { z } from "zod";
-import { ApiError, friendlyError, request } from "./api";
+import { API_URL, ApiError, errorFrom, friendlyError, messageForStatus, request } from "./api";
 import type { components } from "./api-schema.gen";
 
 type Schemas = components["schemas"];
@@ -166,6 +166,34 @@ export const gameApi = {
     const data = await request<unknown>(path, { method: "POST", headers: auth(s), body: JSON.stringify(body) });
     return parseResponse(coachResponseSchema, data);
   },
+  /**
+   * Ask the coach and follow the answer as it is written. `onEvent` hears each engine tool as it
+   * runs and each piece of text; the checked answer is returned at the end. Falls back to the
+   * plain endpoint when the server has no streaming endpoint.
+   */
+  async coachStream(s: Session, handNumber: number, question: string, onEvent: (e: CoachEvent) => void) {
+    if (!API_URL) throw new ApiError("NEXT_PUBLIC_API_URL is not set; the API is not configured.", 0);
+    const path = `/games/${encodeURIComponent(s.id)}/hands/${handNumber}/coach/stream`;
+    const body = { question } satisfies Schemas["CoachRequest"];
+    let res: Response;
+    try {
+      res = await fetch(`${API_URL.replace(/\/$/, "")}${path}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "text/event-stream", ...auth(s) },
+        body: JSON.stringify(body),
+      });
+    } catch {
+      throw new ApiError("Unable to reach the server. Check your connection and try again.", 0);
+    }
+    if (!res.ok) {
+      const error = await errorFrom(res);
+      // An older server without the route answers FastAPI's own "Not Found".
+      if (res.status === 404 && error.detail === "Not Found") return gameApi.coach(s, handNumber, question);
+      throw error;
+    }
+    if (!res.body) return gameApi.coach(s, handNumber, question);
+    return readCoachStream(res.body, onEvent);
+  },
   async nextHand(s: Session, handNumber: number) {
     const data = await request<unknown>(`/games/${encodeURIComponent(s.id)}/hands`, {
       method: "POST",
@@ -284,6 +312,73 @@ export function describeDecision(d: ReviewDecision): { did: string; price: strin
 
 // ---- hand coach ----
 
+/** Progress from the streamed coach endpoint. */
+export type CoachEvent = { type: "tool"; name: string } | { type: "text"; delta: string } | { type: "reset" };
+
+/** Reads server-sent events until the checked answer arrives, passing progress to `onEvent`. */
+export async function readCoachStream(
+  stream: ReadableStream<Uint8Array>,
+  onEvent: (e: CoachEvent) => void,
+): Promise<CoachResponse> {
+  const reader = stream.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (value) buffer += decoder.decode(value, { stream: true });
+    let end: number;
+    while ((end = buffer.indexOf("\n\n")) >= 0) {
+      const block = buffer.slice(0, end);
+      buffer = buffer.slice(end + 2);
+      const data = block
+        .split("\n")
+        .filter((line) => line.startsWith("data: "))
+        .map((line) => line.slice(6))
+        .join("\n");
+      if (!data) continue; // a keep-alive comment
+      let event: { type?: string; [key: string]: unknown };
+      try {
+        event = JSON.parse(data);
+      } catch {
+        continue;
+      }
+      if (event.type === "done") return parseResponse(coachResponseSchema, event.answer);
+      if (event.type === "error") {
+        const status = typeof event.status === "number" ? event.status : 0;
+        const detail = typeof event.detail === "string" ? event.detail : "";
+        throw new ApiError(messageForStatus(status, detail), status, detail);
+      }
+      if (event.type === "tool" && typeof event.name === "string") onEvent({ type: "tool", name: event.name });
+      else if (event.type === "text" && typeof event.delta === "string") onEvent({ type: "text", delta: event.delta });
+      else if (event.type === "reset") onEvent({ type: "reset" });
+    }
+    if (done) break;
+  }
+  throw new ApiError("The coach stopped before it finished. Try again.", 0);
+}
+
+/** What the coach is doing while a tool runs, for the waiting message. */
+export function coachToolProgress(name: string): string {
+  switch (name) {
+    case "review_hand":
+      return "Reviewing your hand street by street";
+    case "read_opponent":
+      return "Reading the computer's likely hand from its moves";
+    case "match_habits":
+      return "Looking at your habits across the match";
+    case "search_docs":
+      return "Looking it up in the library";
+    case "equity":
+      return "Working out the equity";
+    case "parse_range":
+      return "Counting the range";
+    case "pushfold_chart":
+      return "Checking the push/fold chart";
+    default:
+      return "Working out the numbers";
+  }
+}
+
 /** Plain name for an engine tool the coach called. Unknown names are shown as they are. */
 export function coachToolLabel(name: string): string {
   switch (name) {
@@ -295,6 +390,12 @@ export function coachToolLabel(name: string): string {
       return "Range size";
     case "pushfold_chart":
       return "Push/fold chart";
+    case "read_opponent":
+      return "Computer's likely hand and your options";
+    case "match_habits":
+      return "Your habits this match";
+    case "search_docs":
+      return "Library search";
     default:
       return name;
   }

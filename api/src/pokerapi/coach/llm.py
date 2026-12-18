@@ -13,7 +13,9 @@ never shown to the user and never checked for numbers.
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from dataclasses import dataclass
+from types import SimpleNamespace
 from typing import Any, Literal, Protocol
 
 import openai
@@ -57,6 +59,7 @@ class ChatClient(Protocol):
         thinking: bool = True,
         effort: str | None = None,
         timeout: float | None = None,
+        on_text: Callable[[str], None] | None = None,
     ) -> ChatResponse: ...
 
 
@@ -190,7 +193,10 @@ class OpenAICompatClient:
         thinking: bool = True,
         effort: str | None = None,
         timeout: float | None = None,
+        on_text: Callable[[str], None] | None = None,
     ) -> ChatResponse:
+        """One model call. With ``on_text`` the reply is streamed, and each piece of answer text
+        is passed to it as it arrives; the returned response is the same either way."""
         gemini = self._dialect == "gemini"
         kwargs: dict[str, Any] = {"model": model, "messages": messages, "max_tokens": max_tokens}
         if gemini:
@@ -212,5 +218,73 @@ class OpenAICompatClient:
         # Only a per-call timeout overrides the client's own; None keeps the client default.
         if timeout is not None:
             kwargs["timeout"] = timeout
+        if on_text is not None:
+            kwargs["stream"] = True
+            kwargs["stream_options"] = {"include_usage": True}
+            return parse_response(
+                _collect(self._client.chat.completions.create(**kwargs), on_text), model
+            )
         resp = self._client.chat.completions.create(**kwargs)
         return parse_response(resp, model)
+
+
+def _collect(stream: Any, on_text: Callable[[str], None]) -> Any:
+    """Join a streamed reply into the shape of a whole one, for ``parse_response``.
+
+    Answer text is passed to ``on_text`` piece by piece. Reasoning is kept but never passed on.
+    Tool calls arrive in pieces keyed by index, and are joined in index order.
+    """
+    text: list[str] = []
+    reasoning: list[str] = []
+    calls: dict[int, dict[str, Any]] = {}
+    finish = None
+    usage = None
+    model = None
+    message_extra = None
+    for chunk in stream:
+        model = getattr(chunk, "model", None) or model
+        if getattr(chunk, "usage", None) is not None:
+            usage = chunk.usage
+        if not chunk.choices:
+            continue
+        choice = chunk.choices[0]
+        delta = choice.delta
+        if delta is not None:
+            if delta.content:
+                text.append(delta.content)
+                on_text(delta.content)
+            piece = _extra(delta, "reasoning_content")
+            if piece:
+                reasoning.append(piece)
+            message_extra = _extra(delta, "extra_content") or message_extra
+            for part in delta.tool_calls or []:
+                slot = calls.setdefault(
+                    part.index, {"id": "", "name": "", "arguments": "", "extra": None}
+                )
+                if part.id:
+                    slot["id"] = part.id
+                if part.function is not None:
+                    slot["name"] += part.function.name or ""
+                    slot["arguments"] += part.function.arguments or ""
+                slot["extra"] = _extra(part, "extra_content") or slot["extra"]
+        if choice.finish_reason:
+            finish = choice.finish_reason
+    tool_calls = [
+        SimpleNamespace(
+            id=c["id"],
+            function=SimpleNamespace(name=c["name"], arguments=c["arguments"]),
+            extra_content=c["extra"],
+        )
+        for _, c in sorted(calls.items())
+    ]
+    message = SimpleNamespace(
+        content="".join(text),
+        tool_calls=tool_calls or None,
+        reasoning_content="".join(reasoning) or None,
+        extra_content=message_extra,
+    )
+    return SimpleNamespace(
+        choices=[SimpleNamespace(message=message, finish_reason=finish or "stop")],
+        usage=usage,
+        model=model,
+    )
