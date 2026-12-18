@@ -130,6 +130,10 @@ class Settings:
     COACH_RATE_BURST     coach questions allowed at once before that rate applies (default 3)
     COACH_THINKING       "1" or "0": the model's thinking mode (default 1)
     COACH_EFFORT         thinking effort: low, high or max (default high)
+    COACH_HARD_MODEL     model for judgement questions (was a decision right, what to do
+                         differently, habits), with thinking on; "" keeps every question on
+                         COACH_MODEL (default deepseek-v4-pro)
+    COACH_HARD_EFFORT    thinking effort for COACH_HARD_MODEL: low, high or max (default high)
     COACH_ENABLED        "1" or "0": the coach's kill switch; 0 answers 503 (default 1)
     COACH_ENGINE         "loop" or "graph": the plain tool loop, or the LangGraph prototype that
                          rewrites an answer with ungrounded percentages once (default loop).
@@ -186,6 +190,8 @@ class Settings:
     coach_max_rounds: int = 6
     coach_thinking: bool = True
     coach_effort: str = "high"
+    coach_hard_model: str = "deepseek-v4-pro"
+    coach_hard_effort: str = "high"
     coach_rate_per_min: float = 6.0
     coach_rate_burst: int = 3
     coach_enabled: bool = True
@@ -237,6 +243,8 @@ class Settings:
             coach_max_rounds=_max_rounds(e.get("COACH_MAX_ROUNDS", "6")),
             coach_thinking=_flag(e.get("COACH_THINKING", "1"), "COACH_THINKING"),
             coach_effort=_effort(e.get("COACH_EFFORT", "high")),
+            coach_hard_model=e.get("COACH_HARD_MODEL", "deepseek-v4-pro").strip(),
+            coach_hard_effort=_effort(e.get("COACH_HARD_EFFORT", "high")),
             coach_rate_per_min=float(e.get("COACH_RATE_PER_MIN", 6)),
             coach_rate_burst=int(e.get("COACH_RATE_BURST", 3)),
             coach_enabled=_flag(e.get("COACH_ENABLED", "1"), "COACH_ENABLED"),

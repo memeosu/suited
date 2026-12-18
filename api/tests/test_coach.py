@@ -755,14 +755,15 @@ def test_coach_happy_path_returns_the_documented_shape(client):
     assert data["hand_number"] == 1
     assert data["answer"] == "You played the hand sensibly."
     assert data["refused"] is False
-    assert data["model"] == "deepseek-flash"
+    # A judgement question goes to the stronger model (COACH_HARD_MODEL).
+    assert data["model"] == "deepseek-v4-pro"
     assert data["unverified_numbers"] == []
     assert data["citations"] == []  # no search_docs without a retriever
     assert [tc["name"] for tc in data["tool_calls"]] == ["review_hand"]
     assert set(data["tool_calls"][0]) == {"name", "input", "output", "is_error"}
     assert data["tool_calls"][0]["is_error"] is False
     assert "private reasoning" not in res.text  # reasoning is never returned
-    assert fake.requests[0]["model"] == "deepseek-flash"
+    assert fake.requests[0]["model"] == "deepseek-v4-pro"
     # The deprecated request history is ignored: the first question has no earlier turns.
     assert len(fake.requests[0]["messages"]) == 2
 
@@ -916,3 +917,38 @@ def test_read_opponent_and_match_habits_run_on_a_real_game_without_the_computers
     sent = json.dumps(fake.requests)
     for card in hidden:
         assert not re.search(rf'(?:^|[\s"\[,cdhs])({card})(?=[\s"\],.;:]|[2-9TJQKA]|$)', sent)
+
+
+@pytest.mark.parametrize(
+    ("question", "hard"),
+    [
+        ("Was my last decision good?", True),
+        ("What would you do differently?", True),
+        ("Should I have folded the turn?", True),
+        ("Do I have any leaks?", True),
+        ("What is a check-raise?", False),
+        ("How many combos are in TT+?", False),
+        ("What was my equity on the flop?", False),
+    ],
+)
+def test_judgement_questions_are_told_apart_from_lookups(question, hard):
+    from pokerapi.coach.routing import is_hard_question
+
+    assert is_hard_question(question) is hard
+
+
+def test_a_lookup_stays_on_the_default_model_and_a_judgement_moves_up(client):
+    game, headers = finished_game(client)
+    fake = FakeChat(reply(text="TT+ is 30 combos."), reply(text="It was fine."))
+    client.app.state.coach_client = fake
+    q = {"question": "How many combos are in TT+?"}
+    assert client.post(coach_url(game), json=q, headers=headers).status_code == 200
+    q = {"question": "Was my call a mistake?"}
+    assert client.post(coach_url(game), json=q, headers=headers).status_code == 200
+    assert [r["model"] for r in fake.requests] == ["deepseek-flash", "deepseek-v4-pro"]
+    assert fake.requests[1]["thinking"] is True and fake.requests[1]["effort"] == "high"
+
+
+def test_an_empty_hard_model_keeps_every_question_on_the_default():
+    s = Settings.from_env({"COACH_HARD_MODEL": ""})
+    assert s.coach_hard_model == ""

@@ -15,6 +15,7 @@ import logging
 import threading
 import time
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Literal
 
@@ -28,6 +29,7 @@ from .coach.agent import CoachResult, run_coach
 from .coach.context import LiveHandError, build_context
 from .coach.pricing import cost_usd_or_ceiling
 from .coach.providers import Provider, ProviderChain
+from .coach.routing import is_hard_question
 from .db import CoachQuestionRow
 from .games import Db, Token, _load, _replay_for_coach
 from .ratelimit import client_ip, ip_hash, seconds_to_utc_midnight, utc_midnight
@@ -325,7 +327,17 @@ def _answer(
     session.commit()
 
     candidates = chain.order()
-    for position, provider in enumerate(candidates):
+    hard = bool(settings.coach_hard_model) and is_hard_question(question)
+    for position, base in enumerate(candidates):
+        provider = base
+        if hard and base is chain.primary:
+            # A judgement question goes to the stronger model on the primary's own API.
+            provider = replace(
+                base,
+                model=settings.coach_hard_model,
+                thinking=True,
+                effort=settings.coach_hard_effort,
+            )
         last = position == len(candidates) - 1
         try:
             result = _coach_runner(settings.coach_engine)(
@@ -345,7 +357,7 @@ def _answer(
             )
         except openai.APIError as exc:
             if not last and chain.should_fall_back(exc):
-                chain.record_failure(provider, exc)
+                chain.record_failure(base, exc)
                 log.warning("coach provider=%s failed: %s", provider.name, _failure(exc))
                 continue
             # Log the error class only: the message can echo request details.
