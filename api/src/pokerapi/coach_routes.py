@@ -29,7 +29,7 @@ from .coach.context import LiveHandError, build_context
 from .coach.pricing import cost_usd_or_ceiling
 from .coach.providers import Provider, ProviderChain
 from .db import CoachQuestionRow
-from .games import Db, Token, _load, _replay_for_review
+from .games import Db, Token, _load, _replay_for_coach
 from .ratelimit import client_ip, ip_hash, seconds_to_utc_midnight, utc_midnight
 
 if TYPE_CHECKING:
@@ -127,9 +127,16 @@ def post_coach(
 ):
     settings = request.app.state.settings
     row = _load(session, game_id, token)
-    final, decisions = _replay_for_review(row, number)
+    played = _replay_for_coach(row, number)
     try:
-        ctx = build_context(number, final, decisions)
+        ctx = build_context(
+            number,
+            played["final"],
+            played["decisions"],
+            computer_moves=played["computer_moves"],
+            computer_style=played["style"],
+            match_hands=played["match_hands"],
+        )
     except LiveHandError:
         raise HTTPException(409, "the hand is not over") from None
     # Nothing below may hold a database transaction open across the model call.

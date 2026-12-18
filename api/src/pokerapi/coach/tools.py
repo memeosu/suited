@@ -11,6 +11,8 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 from pokerengine.equity import equity
+from pokerengine.habits import match_habits
+from pokerengine.opponent import read_hand
 from pokerengine.ranges import HAND_CLASSES, class_index, hand_class, parse_range, range_percent
 from pokerengine.review import review_hand
 from pokerengine.solver.pushfold import solve_pushfold
@@ -119,17 +121,44 @@ SEARCH_DOCS_SPEC = _function(
     ["query"],
 )
 
+READ_OPPONENT_SPEC = _function(
+    "read_opponent",
+    "The computer's likely hand, worked out from its published rules and what it did in this "
+    "hand, never from its cards: on each street, how wide its range was, its most likely hand "
+    "classes and the made hands it likely held. Then each of your decisions priced against "
+    "that range: your equity, the call price, and the average chips each option would have "
+    "won (fold, check, call, and bets or raises at about a third, two thirds and the full pot, "
+    "with the computer's reply from its rules). Use it for any question about whether a "
+    "decision was right or what to do differently. Takes no arguments.",
+    {},
+    [],
+)
+
+MATCH_HABITS_SPEC = _function(
+    "match_habits",
+    "Patterns in the person's play across every finished hand of this match so far: how often "
+    "they fold, call or raise in common spots, how hands ended, net chips, the biggest losses, "
+    "and how many calls were below the price. Use it for questions about their game in "
+    "general, habits or leaks. Takes no arguments.",
+    {},
+    [],
+)
+
 # The four engine tools, and the same list with search_docs for a coach that has a library.
 DOC_TOOL_SPECS: list[dict[str, Any]] = [*TOOL_SPECS, SEARCH_DOCS_SPEC]
+HAND_TOOL_SPECS: list[dict[str, Any]] = [READ_OPPONENT_SPEC, MATCH_HABITS_SPEC]
 
 
-def tool_specs(with_docs: bool) -> list[dict[str, Any]]:
-    """The tools to offer the model: search_docs only when a retriever is there to answer it."""
-    return DOC_TOOL_SPECS if with_docs else TOOL_SPECS
+def tool_specs(with_docs: bool, with_opponent: bool = False) -> list[dict[str, Any]]:
+    """The tools to offer the model: search_docs only when a retriever is there to answer it,
+    and read_opponent and match_habits only for a hand against the computer."""
+    specs = DOC_TOOL_SPECS if with_docs else TOOL_SPECS
+    return [*specs, *HAND_TOOL_SPECS] if with_opponent else specs
 
 
 _SCHEMAS: dict[str, dict[str, Any]] = {
-    spec["function"]["name"]: spec["function"]["parameters"] for spec in DOC_TOOL_SPECS
+    spec["function"]["name"]: spec["function"]["parameters"]
+    for spec in [*DOC_TOOL_SPECS, *HAND_TOOL_SPECS]
 }
 
 
@@ -197,8 +226,13 @@ class Toolbox:
             "parse_range": self._parse_range,
             "pushfold_chart": self._pushfold_chart,
         }
+        self._read: dict[str, Any] | None = None
+        self._habits: dict[str, Any] | None = None
         if ctx is not None:
             self._handlers["review_hand"] = self._review_hand
+            if ctx.computer_style is not None:
+                self._handlers["read_opponent"] = self._read_opponent
+                self._handlers["match_habits"] = self._match_habits
         if retriever is not None:
             self._handlers["search_docs"] = self._search_docs
 
@@ -227,6 +261,21 @@ class Toolbox:
         if self._review is None:
             self._review = review_hand(self._ctx.final_view, self._ctx.decision_views)
         return self._review
+
+    def _read_opponent(self, args: dict[str, Any]) -> dict[str, Any]:
+        ctx = self._ctx
+        assert ctx is not None and ctx.computer_style is not None
+        if self._read is None:
+            self._read = read_hand(
+                ctx.final_view, ctx.decision_views, ctx.computer_moves, ctx.computer_style
+            )
+        return self._read
+
+    def _match_habits(self, args: dict[str, Any]) -> dict[str, Any]:
+        assert self._ctx is not None
+        if self._habits is None:
+            self._habits = match_habits(self._ctx.match_hands)
+        return self._habits
 
     def _equity(self, args: dict[str, Any]) -> dict[str, Any]:
         players = args["players"]

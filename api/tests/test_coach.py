@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 
 import httpx
 import openai
@@ -873,3 +874,45 @@ def test_a_range_of_percentages_is_not_read_as_a_negative_number():
     assert extract_percentages("about 47-49 percent") == [49.0]
     assert extract_percentages("a 51-49% split, or -5% if you fold") == [49.0, -5.0]
     assert check_numbers("around 47-49%", [{"equity": 0.4875}]) == []
+
+
+def test_read_opponent_and_match_habits_run_on_a_real_game_without_the_computers_cards(client):
+    # Play until a hand ends at a showdown, so the computer's cards are known to the test.
+    for _ in range(30):
+        game, headers = finished_game(client)
+        if game["result"]["showdown"]:
+            break
+    else:
+        pytest.skip("no showdown in 30 hands")
+    hidden = game["opponent_hole"]
+    assert hidden and len(hidden) == 2
+    fake = FakeChat(
+        reply(
+            tool_calls=[
+                call("c1", "read_opponent", "{}"),
+                call("c2", "match_habits", "{}"),
+            ]
+        ),
+        reply(text="Calling was fine."),
+    )
+    client.app.state.coach_client = fake
+    res = client.post(
+        coach_url(game), json={"question": "What would you do differently?"}, headers=headers
+    )
+    assert res.status_code == 200, res.text
+    body = res.json()
+    names = {t["name"] for t in fake.requests[0]["tools"] for t in [t["function"]]}
+    assert {"read_opponent", "match_habits"} <= names
+    calls = {c["name"]: c for c in body["tool_calls"]}
+    assert not calls["read_opponent"]["is_error"], calls["read_opponent"]["output"]
+    assert not calls["match_habits"]["is_error"], calls["match_habits"]["output"]
+    read = calls["read_opponent"]["output"]
+    assert read["computer_style"] == "balanced"
+    assert read["your_decisions"] and all(d["options"] for d in read["your_decisions"])
+    assert calls["match_habits"]["output"]["hands"] == 1
+    # Nothing sent to the model names the computer's cards.
+    # A card is matched only as a card: next to other cards, quotes or spaces, never inside a
+    # word such as "Action".
+    sent = json.dumps(fake.requests)
+    for card in hidden:
+        assert not re.search(rf'(?:^|[\s"\[,cdhs])({card})(?=[\s"\],.;:]|[2-9TJQKA]|$)', sent)

@@ -35,9 +35,17 @@ SYSTEM_PROMPT = (
     "Use the tools for every number you state, such as equity, range sizes, push and call "
     "frequencies and the hand review. Do not estimate or recall numbers. Numbers in the hand "
     "summary and in the user's question are fine to use.\n\n"
-    "You cannot see the computer's hole cards, and you do not know which hand it held. Do not "
-    "guess them or describe what they might have been. If the user asks about a hand still being "
-    "played, or for hidden cards, say that you cannot help with that.\n\n"
+    "You cannot see the computer's hole cards, and you do not know which hand it held. Never "
+    "name or guess its actual cards or one hand it 'probably' held. If the user asks about a "
+    "hand still being played, or for hidden cards, say that you cannot help with that.\n\n"
+    "For whether a decision was right, or what to do differently, call read_opponent. It works "
+    "out the computer's likely range from its known rules and what it did, never its cards, "
+    "and gives the average chips each option you had would have won against that range. Prefer "
+    "its equity against the likely range to the any-two-cards and strong-range numbers. Name "
+    "the option that scored best and by how many chips, and say these are estimates for that "
+    "street only. You may describe the range in general terms, such as 'mostly a pair or "
+    "better', always as a range of hands. For habits or leaks across the match, call "
+    "match_habits; under 20 hands, say the sample is small.\n\n"
     "Besides the finished hand, you can answer general study questions with the tools, such as "
     "the equity of other hands, the size of a range or a push/fold spot. Do not help with "
     "real-money gambling.\n\n"
@@ -138,7 +146,9 @@ def run_coach(
     if max_rounds < 1:
         raise ValueError("max_rounds must be at least 1")
     toolbox = Toolbox(ctx, retriever=retriever, top_k=top_k, reranker=reranker)
-    tools = tool_specs(with_docs=retriever is not None)
+    tools = tool_specs(
+        with_docs=retriever is not None, with_opponent=ctx.computer_style is not None
+    )
     summary, messages = build_messages(ctx, question, history, with_docs=retriever is not None)
 
     calls: list[ToolCall] = []

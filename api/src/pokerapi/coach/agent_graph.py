@@ -246,7 +246,9 @@ def run_coach_graph(
     deps = Deps(
         client=client,
         toolbox=toolbox,
-        tools=tool_specs(with_docs=retriever is not None),
+        tools=tool_specs(
+            with_docs=retriever is not None, with_opponent=ctx.computer_style is not None
+        ),
         grounding=[summary, question],
         model=model,
         max_rounds=max_rounds,

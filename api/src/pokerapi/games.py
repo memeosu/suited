@@ -200,6 +200,42 @@ def _replay_for_review(row: GameRow, number: int) -> tuple[dict, list[dict]]:
     raise HTTPException(404, "hand not found")
 
 
+def _replay_for_coach(row: GameRow, number: int) -> dict:
+    """Everything the coach may use about hand ``number``, from the person's side.
+
+    The person's final view and their view before each of their actions; the computer's view
+    before each of its actions in that hand with its cards taken out, and what it did; and the
+    person's views of every hand played up to this one, for patterns across the match. The
+    computer's cards are removed again by the coach's own redaction before any of it is used.
+    """
+    match = _empty_match(row)
+    played: list[dict] = []
+    for hand_row in row.hands:
+        hand = match.start_hand(deck=hand_row.deck)
+        decisions: list[dict] = []
+        moves: list[dict] = []
+        for a in hand_row.actions:
+            if a.seat == HUMAN:
+                decisions.append(match.view(HUMAN))
+            else:
+                hidden = match.view(BOT)
+                hidden["hole"] = None
+                moves.append({"view": hidden, "action": str(a.action)})
+            hand.act(a.seat, a.action, a.amount_to, sequence=a.sequence)
+        final = match.view(HUMAN)
+        if final["result"] is not None:
+            played.append({"number": hand_row.number, "final": final, "decisions": decisions})
+        if hand_row.number == number:
+            return {
+                "final": final,
+                "decisions": decisions,
+                "computer_moves": moves,
+                "style": row.style,
+                "match_hands": played,
+            }
+    raise HTTPException(404, "hand not found")
+
+
 def _record(hand_row: HandRow, sequence: int, seat: int, action: str, to: int | None) -> None:
     hand_row.actions.append(
         ActionRow(sequence=sequence, seat=seat, action=str(action), amount_to=to)

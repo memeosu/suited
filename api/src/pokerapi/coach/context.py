@@ -8,7 +8,7 @@ the answer, even after a showdown.
 from __future__ import annotations
 
 import copy
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 
@@ -21,6 +21,13 @@ class HandContext:
     hand_number: int
     final_view: dict  # the person's view after the hand, already redacted
     decision_views: list[dict]  # the person's views before each of their actions, redacted
+    # The computer's views before each of its moves in this hand, with its cards removed, and
+    # the move it made: {"view": ..., "action": ...}. Its rules are public; its cards are not.
+    computer_moves: list[dict] = field(default_factory=list)
+    computer_style: str | None = None  # None when the opponent is not the computer
+    # The person's finished hands in this match so far, this one included, redacted:
+    # {"number": ..., "final": ..., "decisions": [...]}.
+    match_hands: list[dict] = field(default_factory=list)
 
 
 def redact_view(view: dict[str, Any]) -> dict[str, Any]:
@@ -41,8 +48,23 @@ def redact_view(view: dict[str, Any]) -> dict[str, Any]:
     return red
 
 
+def _hide_computer(view: dict[str, Any]) -> dict[str, Any]:
+    """A computer's view with its own cards removed (and anything shown at the end)."""
+    hidden = copy.deepcopy(view)
+    hidden["hole"] = None
+    hidden["opponent_hole"] = None
+    hidden["result"] = None
+    return hidden
+
+
 def build_context(
-    hand_number: int, final_view: dict[str, Any], decision_views: list[dict[str, Any]]
+    hand_number: int,
+    final_view: dict[str, Any],
+    decision_views: list[dict[str, Any]],
+    *,
+    computer_moves: list[dict[str, Any]] = (),  # type: ignore[assignment]
+    computer_style: str | None = None,
+    match_hands: list[dict[str, Any]] = (),  # type: ignore[assignment]
 ) -> HandContext:
     """Context for a finished hand. Raises ``LiveHandError`` for a hand still in progress."""
     if final_view.get("result") is None:
@@ -51,6 +73,18 @@ def build_context(
         hand_number=hand_number,
         final_view=redact_view(final_view),
         decision_views=[redact_view(v) for v in decision_views],
+        computer_moves=[
+            {"view": _hide_computer(m["view"]), "action": m["action"]} for m in computer_moves
+        ],
+        computer_style=computer_style,
+        match_hands=[
+            {
+                "number": h["number"],
+                "final": redact_view(h["final"]),
+                "decisions": [redact_view(v) for v in h["decisions"]],
+            }
+            for h in match_hands
+        ],
     )
 
 
