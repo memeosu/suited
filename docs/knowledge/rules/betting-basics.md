@@ -24,7 +24,7 @@ Check passes without adding chips. You may check only when nobody has bet more t
 
 Bet puts chips in when nobody has bet yet on the current street.
 
-Call matches the highest bet. If you have fewer chips than the bet, the call is all-in for the rest of your stack.
+Call matches the highest bet. You pay only the difference between the highest bet and what you have already put in on this street: if the other player bets 50 and you have put in nothing yet, calling costs 50 chips; if you had already put in 20, it costs 30. If you have fewer chips than that, the call is all-in for the rest of your stack.
 
 Raise increases a bet that someone has already made.
 

@@ -166,8 +166,7 @@ deals by itself a few seconds after the last arrival.
 
 ## Results
 
-All numbers come from the benchmark reports in `docs/`, except the retrieval table, which is the
-result CI prints for the current articles. The machine is a 2-vCPU VM running
+All numbers come from the benchmark reports in `docs/`. The machine is a 2-vCPU VM running
 CPython 3.13, single-threaded.
 
 **Evaluator and equity** (`docs/BENCHMARKS.md`)
@@ -218,14 +217,13 @@ about a live hand got a 409 without a model call. Prompt v1 made deepseek-v4-pro
 off refuse 6.5% of answerable questions; v2 brought that to 0. Costs are at DeepSeek's peak
 rates; the LLM judge is from the same provider as the coach.
 
-**Document search** (`docs/BENCHMARKS_RAG.md` has the 4 December run: 84 questions, hybrid recall@5 94.0%,
-before seven articles were added)
+**Document search** (`docs/BENCHMARKS_RAG.md`)
 
 | Retrieval, 91 questions | recall@1 | recall@5 | MRR@10 |
 |---|---:|---:|---:|
-| BM25 | 52.7% | 86.8% | 0.677 |
-| Vectors | 47.3% | 75.8% | 0.599 |
-| Hybrid (BM25 counted double) | 54.9% | 90.1% | 0.704 |
+| BM25 | 56.0% | 89.0% | 0.711 |
+| Vectors | 47.3% | 75.8% | 0.602 |
+| Hybrid (BM25 counted double) | 58.2% | 95.6% | 0.740 |
 
 | Coach, 40 concept questions (deepseek-flash, thinking high) | First version | After fixes (4 December) |
 |---|---:|---:|

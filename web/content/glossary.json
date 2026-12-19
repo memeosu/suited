@@ -40,7 +40,7 @@
   {
     "term": "Pocket pair",
     "slug": "pocket-pair",
-    "definition": "Two hole cards of the same rank, such as 7♠ 7♦, written 77.",
+    "definition": "Two hole cards of the same rank (the same number or letter), such as 7♠ 7♦, written 77.",
     "aliases": [
       "pocket pairs",
       "paired hand"
@@ -123,7 +123,7 @@
   {
     "term": "Button",
     "slug": "button",
-    "definition": "The dealer marker. It moves one seat after each hand. In a two-player game, the player with the button posts the small blind, acts first before the flop and acts last after it.",
+    "definition": "The dealer marker, a small disc that shows who is the dealer for the hand. It moves one seat after each hand. In a two-player game, the player with the button posts the small blind, acts first before the flop and acts last after it.",
     "aliases": [
       "dealer button",
       "the dealer",

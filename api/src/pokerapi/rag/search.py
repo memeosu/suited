@@ -1,6 +1,6 @@
 """Hybrid search over the chunks: BM25 on the words, cosine on the static embeddings, fused.
 
-``Retriever.search`` ranks with one of three methods. ``hybrid`` takes the top 20 from BM25 and
+``Retriever.search`` ranks with one of three methods. ``hybrid`` takes the top 30 from BM25 and
 from the vectors and fuses them by reciprocal rank: the score is
 ``w/(60 + bm25_rank) + 1/(60 + vector_rank)``, where w is ``bm25_weight`` (ties by chunk_id). An
 optional reranker then reorders the top 10. A reranker that fails keeps the fused order. The
@@ -33,7 +33,7 @@ RRF_K = 60
 # The weight of the BM25 ranking in the hybrid fusion (the vector ranking has weight 1). 1 is
 # plain reciprocal rank fusion. Compare other weights with ``evals.retrieval.run --bm25-weight``.
 BM25_WEIGHT = 2.0
-FUSION_DEPTH = 20
+FUSION_DEPTH = 30
 RERANK_POOL = 10
 K1 = 1.2
 B = 0.75
