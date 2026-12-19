@@ -304,6 +304,12 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="weight of BM25 in the hybrid fusion (default: the search module's BM25_WEIGHT)",
     )
+    p.add_argument(
+        "--mlflow",
+        action="store_true",
+        help="also log the report to MLflow (needs the [mlflow] extra; see evals/tracking.py)",
+    )
+    p.add_argument("--mlflow-run-name", default=None, help="MLflow run name")
     return p
 
 
@@ -346,6 +352,17 @@ def main(argv: list[str] | None = None) -> int:
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         print(f"wrote {args.out}")
+    logged = 0
+    if args.mlflow:
+        from .. import tracking
+
+        try:
+            files = [args.out] if args.out is not None else []
+            run_id = tracking.log_retrieval_eval(report, files, run_name=args.mlflow_run_name)
+            print(f"mlflow: logged run {run_id}")
+        except Exception as exc:  # a tracking problem must not hide the results printed above
+            print(f"mlflow: not logged: {exc}", file=sys.stderr)
+            logged = 2
     if args.check:
         failures = gate(report, args.min_recall5)
         if failures:
@@ -354,7 +371,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"  - {failure}", file=sys.stderr)
             return 1
         print(f"gates: {GATE_METHOD} recall@5 meets the minimum {args.min_recall5 * 100:.1f}%")
-    return 0
+    return logged
 
 
 if __name__ == "__main__":

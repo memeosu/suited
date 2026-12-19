@@ -147,6 +147,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--max-hallucination", type=float, default=0.05, help="maximum hallucination rate"
     )
     p.add_argument(
+        "--mlflow",
+        action="store_true",
+        help="also log the summary to MLflow (needs the [mlflow] extra; see evals/tracking.py)",
+    )
+    p.add_argument("--mlflow-run-name", default=None, help="MLflow run name (default: file name)")
+    p.add_argument(
         "--min-citation-support",
         type=float,
         default=None,
@@ -234,6 +240,24 @@ def gate(summary: dict[str, Any], args: argparse.Namespace) -> int:
     return 1
 
 
+def log_to_mlflow(summary: dict[str, Any], files: list[Path], args: argparse.Namespace) -> int:
+    """Log the summary to MLflow when ``--mlflow`` asks for it. Returns 0, or 2 when MLflow is
+    missing or fails; the summary file is written either way."""
+    if not args.mlflow:
+        return 0
+    from . import tracking
+
+    try:
+        run_id = tracking.log_coach_eval(
+            summary, files, run_name=args.mlflow_run_name or files[0].stem
+        )
+    except Exception as exc:  # a tracking problem must not hide the results printed above
+        print(f"mlflow: not logged: {exc}", file=sys.stderr)
+        return 2
+    print(f"mlflow: logged run {run_id}")
+    return 0
+
+
 def replay(args: argparse.Namespace) -> int:
     path: Path = args.replay
     header, records = read_recording(path)
@@ -244,7 +268,8 @@ def replay(args: argparse.Namespace) -> int:
         print("scripted fake client: this is an offline check, not a model's results")
     print_table(summary)
     print(f"summary: {out}")
-    return gate(summary, args) if args.check else 0
+    logged = log_to_mlflow(summary, [path, out], args)
+    return (gate(summary, args) if args.check else 0) or logged
 
 
 EXIT_FATAL = 3
@@ -363,6 +388,7 @@ def live(args: argparse.Namespace) -> int:
     print_table(summary)
     print(f"recording: {record_path}")
     print(f"summary: {out}")
+    logged = log_to_mlflow(summary, [record_path, out], args)
     if result.stopped:
         print(f"stopped: {result.stopped}")
         print(
@@ -372,7 +398,7 @@ def live(args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
         return EXIT_FATAL
-    return gate(summary, args) if args.check else 0
+    return (gate(summary, args) if args.check else 0) or logged
 
 
 def main(argv: list[str] | None = None) -> int:
