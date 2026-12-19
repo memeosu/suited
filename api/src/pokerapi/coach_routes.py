@@ -35,7 +35,7 @@ from .coach.providers import Provider, ProviderChain
 from .coach.routing import is_hard_question
 from .db import CoachQuestionRow
 from .games import Db, Token, _load, _replay_for_coach
-from .ratelimit import client_ip, ip_hash, seconds_to_utc_midnight, utc_midnight
+from .ratelimit import InFlight, client_ip, ip_hash, seconds_to_utc_midnight, utc_midnight
 
 if TYPE_CHECKING:
     from .rag.search import Reranker, Retriever
@@ -106,6 +106,13 @@ class CoachResponse(BaseModel):
 router = APIRouter(tags=["coach"])
 
 _TOO_MANY = "you have asked the most coach questions allowed today"
+_IN_FLIGHT = "wait for your other coach questions to finish first"
+
+
+def _release(state, address: str) -> None:
+    """Free what ``_prepare`` took: the coach slot and the address's in-flight place."""
+    state.coach_slots.release()
+    state.coach_in_flight.release(address)
 
 
 @router.post(
@@ -118,8 +125,9 @@ _TOO_MANY = "you have asked the most coach questions allowed today"
         429: {
             "description": (
                 "too many coach questions. The reply says which limit: this hand (no "
-                "Retry-After, it never resets), this game for the day, or this address for the "
-                "day (Retry-After says when to ask again)"
+                "Retry-After, it never resets), this game for the day, this address for the "
+                "day (Retry-After says when to ask again), or too many questions from this "
+                "address still being answered (Retry-After 5)"
             )
         },
         502: {"description": "the model service failed"},
@@ -138,7 +146,7 @@ def post_coach(
     try:
         return _answer(session, **job)
     finally:
-        request.app.state.coach_slots.release()
+        _release(request.app.state, job["address"])
 
 
 @router.post(
@@ -169,7 +177,7 @@ def post_coach_stream(
     job = _prepare(game_id, number, req, request, token, session)
     events: queue.Queue[dict | None] = queue.Queue()
     db = request.app.state.db
-    slots = request.app.state.coach_slots
+    state = request.app.state
 
     def work() -> None:
         try:
@@ -183,7 +191,7 @@ def post_coach_stream(
             log.exception("coach stream failed")
             events.put({"type": "error", "status": 500, "detail": "the coach failed"})
         finally:
-            slots.release()
+            _release(state, job["address"])
             events.put(None)
 
     threading.Thread(target=work, name="coach-stream", daemon=True).start()
@@ -209,8 +217,9 @@ def post_coach_stream(
 def _prepare(
     game_id: str, number: int, req: CoachRequest, request: Request, token: str, session: Session
 ) -> dict:
-    """Every check before a model call, in order. On success a coach slot is held, and the
-    caller must release it; the result is the keyword arguments for ``_answer``."""
+    """Every check before a model call, in order. On success a coach slot and one of the
+    address's in-flight places are held, and the caller must free both with ``_release``; the
+    result is the keyword arguments for ``_answer``."""
     settings = request.app.state.settings
     row = _load(session, game_id, token)
     played = _replay_for_coach(row, number)
@@ -249,8 +258,18 @@ def _prepare(
     now = datetime.now(UTC)
     _check_quotas(session, settings, game_id, number, address, now)
 
+    # One address may have only a few questions running at once, so a single caller cannot
+    # hold every slot and leave the coach busy for everyone else.
+    in_flight: InFlight = request.app.state.coach_in_flight
+    if not in_flight.acquire(address):
+        raise HTTPException(
+            429,
+            _IN_FLIGHT,
+            headers={"Retry-After": str(BUSY_RETRY_SECONDS)},
+        )
     slots: threading.BoundedSemaphore = request.app.state.coach_slots
     if not slots.acquire(blocking=False):
+        in_flight.release(address)
         raise HTTPException(
             503,
             "the coach is busy, try again shortly",

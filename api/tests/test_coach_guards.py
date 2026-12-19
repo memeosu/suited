@@ -25,6 +25,7 @@ from pokerapi.coach.pricing import PRICES, cost_usd, cost_usd_or_ceiling
 from pokerapi.coach_routes import HISTORY_ANSWER_CHARS
 from pokerapi.db import MIGRATIONS, CoachQuestionRow, GameRow, make_engine, upgrade
 from pokerapi.ratelimit import (
+    InFlight,
     client_ip,
     ip_hash,
     seconds_to_utc_midnight,
@@ -44,6 +45,7 @@ from .test_coach import (
     new_game,
     reply,
 )
+from .test_coach_stream import StreamingChat
 
 GAMES = "/api/v1/games"
 TOO_MANY = "you have asked the most coach questions allowed today"
@@ -195,6 +197,7 @@ def test_guard_settings_have_their_documented_defaults():
     s = Settings.from_env({})
     assert s.coach_enabled is True
     assert s.coach_max_concurrent == 6
+    assert s.coach_max_concurrent_per_ip == 2
     assert s.coach_deadline_seconds == 45
     assert s.coach_max_per_hand == 8
     assert s.coach_max_per_game_day == 30
@@ -213,6 +216,7 @@ def test_guard_settings_are_validated_and_name_the_variable():
         "COACH_MAX_PER_GAME_DAY",
         "COACH_MAX_PER_IP_DAY",
         "COACH_HISTORY_TURNS",
+        "COACH_MAX_CONCURRENT_PER_IP",
         "GAMES_PER_IP_DAY",
     ):
         with pytest.raises(ValueError, match=name):
@@ -437,6 +441,72 @@ def test_the_slot_is_released_when_the_model_raises_something_unexpected(tmp_pat
         assert slots.acquire(blocking=False)
         slots.release()
         assert [r.status for r in coach_rows(client)] == ["error"]
+
+
+def test_in_flight_counts_each_key_up_to_its_limit():
+    flight = InFlight(2)
+    assert flight.acquire("a") and flight.acquire("a")
+    assert not flight.acquire("a")  # a third at once is refused
+    assert flight.acquire("b")  # other keys are not affected
+    flight.release("a")
+    assert flight.running("a") == 1
+    assert flight.acquire("a")
+    flight.release("a")
+    flight.release("a")
+    flight.release("b")
+    assert flight.running("a") == 0 and flight.running("b") == 0
+    off = InFlight(0)
+    assert all(off.acquire("a") for _ in range(50))
+
+
+def test_one_address_cannot_hold_more_than_its_share_of_slots(tmp_path):
+    with fresh(tmp_path, coach_max_concurrent=6, coach_max_concurrent_per_ip=1) as client:
+        fake = FakeChat(reply(text="a"))
+        client.app.state.coach_client = fake
+        game, headers = finished_game(client)
+        flight = client.app.state.coach_in_flight
+        # Another question from the same address is still being answered.
+        assert flight.acquire(ip_hash(TEST_IP))
+        res = ask(client, game, headers)
+        assert res.status_code == 429
+        assert res.json() == {"detail": "wait for your other coach questions to finish first"}
+        assert res.headers["Retry-After"] == "5"
+        assert fake.requests == []
+        assert coach_rows(client) == []  # a refused question is not recorded
+        # The shared slots were not taken by the refused question.
+        slots = client.app.state.coach_slots
+        assert all(slots.acquire(blocking=False) for _ in range(6))
+        for _ in range(6):
+            slots.release()
+        flight.release(ip_hash(TEST_IP))
+        assert ask(client, game, headers).status_code == 200
+        assert flight.running(ip_hash(TEST_IP)) == 0
+
+
+def test_the_address_place_is_given_back_when_the_coach_is_busy(tmp_path):
+    with fresh(tmp_path, coach_max_concurrent=1, coach_max_concurrent_per_ip=1) as client:
+        client.app.state.coach_client = FakeChat(reply(text="a"))
+        game, headers = finished_game(client)
+        slots = client.app.state.coach_slots
+        assert slots.acquire(blocking=False)  # someone else holds the only slot
+        assert ask(client, game, headers).status_code == 503
+        assert client.app.state.coach_in_flight.running(ip_hash(TEST_IP)) == 0
+        slots.release()
+        assert ask(client, game, headers).status_code == 200
+
+
+def test_the_address_place_is_given_back_after_an_error_and_a_stream(tmp_path):
+    with fresh(tmp_path, coach_max_concurrent_per_ip=1) as client:
+        client.app.state.coach_client = Broken()
+        game, headers = finished_game(client)
+        assert ask(client, game, headers).status_code == 502
+        flight = client.app.state.coach_in_flight
+        assert flight.running(ip_hash(TEST_IP)) == 0
+        client.app.state.coach_client = StreamingChat(reply(text="a"))
+        res = client.post(coach_url(game) + "/stream", json={"question": "q"}, headers=headers)
+        assert res.status_code == 200
+        assert '"type": "done"' in res.text
+        assert flight.running(ip_hash(TEST_IP)) == 0
 
 
 # ---------------------------------------------------------------- the usage record

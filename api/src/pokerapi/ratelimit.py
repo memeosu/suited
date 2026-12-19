@@ -51,6 +51,40 @@ class TokenBucketLimiter:
             return ok, wait
 
 
+class InFlight:
+    """How many requests each key has running right now, capped at ``limit`` per key.
+    ``limit <= 0`` disables the cap."""
+
+    def __init__(self, limit: int) -> None:
+        self.limit = limit
+        self._counts: dict[str, int] = {}
+        self._lock = threading.Lock()
+
+    def acquire(self, key: str) -> bool:
+        if self.limit <= 0:
+            return True
+        with self._lock:
+            count = self._counts.get(key, 0)
+            if count >= self.limit:
+                return False
+            self._counts[key] = count + 1
+            return True
+
+    def release(self, key: str) -> None:
+        if self.limit <= 0:
+            return
+        with self._lock:
+            count = self._counts.get(key, 0) - 1
+            if count > 0:
+                self._counts[key] = count
+            else:
+                self._counts.pop(key, None)
+
+    def running(self, key: str) -> int:
+        with self._lock:
+            return self._counts.get(key, 0)
+
+
 def client_ip(request: Request, trust_proxy: bool, hops: int = 1, header: str = "") -> str:
     """The caller's IP, for rate limits and quotas.
 

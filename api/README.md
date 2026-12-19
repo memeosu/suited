@@ -51,6 +51,7 @@ The server honours `$PORT` (default 8000), so it also works on Render/Fly.
 | `TABLE_AWAY_SECONDS` | `90` | a player not seen at a table for this long sits out |
 | `COACH_ENABLED` | `1` | kill switch for the hand coach: `0` answers 503 without calling the model |
 | `COACH_MAX_CONCURRENT` | `6` | questions the coach answers at once; more get 503 and a short `Retry-After` |
+| `COACH_MAX_CONCURRENT_PER_IP` | `2` | questions one client address may have running at once; more get 429 and a short `Retry-After`, so one caller cannot hold every slot; `0` disables |
 | `COACH_DEADLINE_SECONDS` | `45` | wall-clock time a question may use in model calls before the coach stops with what it has |
 | `COACH_MAX_PER_HAND` | `8` | questions allowed per hand, ever; `0` disables |
 | `COACH_MAX_PER_GAME_DAY` | `30` | questions per game per UTC day; `0` disables |
@@ -69,6 +70,22 @@ The server honours `$PORT` (default 8000), so it also works on Render/Fly.
 | `RAG_ENABLED` | `1` | document search over the bundled knowledge corpus; `0` answers `/docs/search` with 503 and removes `search_docs` from the coach |
 | `RAG_TOP_K` | `4` | passages the coach's `search_docs` tool returns, 1 to 10 |
 | `RAG_RERANK` | `none` | `llm` asks the coach's model to reorder the top 10 passages before the coach sees them. Those tokens are not counted in the coach's cost ledger |
+
+### Client addresses behind a proxy
+
+Every per-address limit (the rate limits, `COACH_MAX_PER_IP_DAY`,
+`COACH_MAX_CONCURRENT_PER_IP` and `GAMES_PER_IP_DAY`) needs the real client address. Behind a
+proxy, with none of `TRUST_PROXY` or `CLIENT_IP_HEADER` set, every caller looks like the proxy,
+so all users share one set of limits and one busy caller can lock everyone out.
+
+- On Render, which sits behind Cloudflare, set `CLIENT_IP_HEADER=cf-connecting-ip`. Cloudflare
+  replaces any value a caller sends, so it cannot be forged as long as every request reaches the
+  app through Cloudflare. Leave `TRUST_PROXY` unset, so a caller's own `X-Forwarded-For` is
+  never read.
+- Use `TRUST_PROXY=1` with `PROXY_HOPS` only when you know how many proxies append to
+  `X-Forwarded-For` in front of the app.
+- Do not set uvicorn's `FORWARDED_ALLOW_IPS=*`: uvicorn would then take the client address from
+  `X-Forwarded-For`, which a caller can write.
 
 ### Fallback model
 

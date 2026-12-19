@@ -26,7 +26,7 @@ from .db import make_engine, upgrade
 from .rag.rerank import LLMReranker
 from .rag.search import PgVectorBackend, Retriever
 from .rag.sync import sync_bundle
-from .ratelimit import TokenBucketLimiter, client_ip
+from .ratelimit import InFlight, TokenBucketLimiter, client_ip
 from .schemas import (
     EquityRequest,
     EquityResponse,
@@ -219,6 +219,8 @@ def create_app(settings: Settings | None = None, cache: Cache | None = None) -> 
     )
     # Questions answered at the same time. A question over the cap gets 503, not a queue.
     app.state.coach_slots = threading.BoundedSemaphore(settings.coach_max_concurrent)
+    # Questions one address has running at once, so a single caller cannot hold every slot.
+    app.state.coach_in_flight = InFlight(settings.coach_max_concurrent_per_ip)
     app.state.retriever = build_retriever(settings, app.state.db)
     app.state.reranker = (
         LLMReranker(app.state.coach_client)
