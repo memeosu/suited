@@ -122,9 +122,9 @@ the answer.
 For rules, terms and strategy ("Why does a short all-in not reopen betting?"), the coach calls a
 `search_docs` tool and cites what it finds as `[S1]`, shown as numbered links under the answer.
 
-- **Corpus:** 24 original articles in `docs/knowledge/` (CC BY 4.0), the 30-term glossary in
+- **Corpus:** 30 original articles in `docs/knowledge/` (CC BY 4.0), the 30-term glossary in
   `web/content/glossary.json` (also shown on `/about`), and the repo's rules and solver docs:
-  170 chunks from 28 sources, split by heading with overlap. `python -m pokerapi.rag.build`
+  217 chunks from 34 sources, split by heading with overlap. `python -m pokerapi.rag.build`
   rebuilds the bundle; CI fails if it is out of date.
 - **Search:** BM25 and vector search fused by reciprocal rank fusion, with BM25 counted double.
   Embeddings come from `potion-base-8M`, a small static model (MIT) vendored in the repo and
@@ -166,7 +166,8 @@ deals by itself a few seconds after the last arrival.
 
 ## Results
 
-All numbers come from the benchmark reports in `docs/`. The machine is a 2-vCPU VM running
+All numbers come from the benchmark reports in `docs/`, except the retrieval table, which is the
+result CI prints for the current articles. The machine is a 2-vCPU VM running
 CPython 3.13, single-threaded.
 
 **Evaluator and equity** (`docs/BENCHMARKS.md`)
@@ -217,23 +218,24 @@ about a live hand got a 409 without a model call. Prompt v1 made deepseek-v4-pro
 off refuse 6.5% of answerable questions; v2 brought that to 0. Costs are at DeepSeek's peak
 rates; the LLM judge is from the same provider as the coach.
 
-**Document search** (`docs/BENCHMARKS_RAG.md`)
+**Document search** (`docs/BENCHMARKS_RAG.md` has the 4 December run: 84 questions, hybrid recall@5 94.0%,
+before seven articles were added)
 
-| Retrieval, 84 questions | recall@1 | recall@5 | MRR@10 |
+| Retrieval, 91 questions | recall@1 | recall@5 | MRR@10 |
 |---|---:|---:|---:|
-| BM25 | 58.3% | 88.1% | 0.706 |
-| Vectors | 45.2% | 71.4% | 0.583 |
-| Hybrid (BM25 counted double) | 56.0% | 94.0% | 0.709 |
+| BM25 | 52.7% | 86.8% | 0.677 |
+| Vectors | 47.3% | 75.8% | 0.599 |
+| Hybrid (BM25 counted double) | 54.9% | 90.1% | 0.704 |
 
-| Coach, 40 concept questions (deepseek-flash, thinking high) | First version | Current |
+| Coach, 40 concept questions (deepseek-flash, thinking high) | First version | After fixes (4 December) |
 |---|---:|---:|
 | Answers with a citation | 97.5% | 97.5% |
 | Citations the judge found supported | 64% | 77% |
 | Citations the judge found unsupported | 7.4% | 0.8% |
 | Judge (1-5) | 4.85 | 4.85 |
 
-Hybrid search finds the right passage in the top 5 most often, which is what the coach reads;
-BM25 alone is slightly better at putting it first. The glossary's other names were written after
+Hybrid search finds the right passage in the top 5 most often, which is what the coach reads,
+and is slightly ahead of BM25 at putting it first. The glossary's other names were written after
 some search misses had been seen, so their recall gain is optimistic. The coach rows come from 40 questions each, so a difference of one or two
 items is noise.
 
@@ -305,7 +307,7 @@ docker run --rm -p 8000:8000 -e ALLOWED_ORIGINS=http://localhost:3000 poker-api
 - **The coach costs money per question.** Quotas and a daily budget cap the spend, and the free
   Gemini fallback covers peak hours and an empty balance, but answers are not cached. The free
   tier's limits are low and can change, so heavy use still needs a paid key.
-- **Document search is small and simple.** The corpus is 170 chunks and the embedding model is
+- **Document search is small and simple.** The corpus is 217 chunks and the embedding model is
   a small static one, so questions that describe a term without naming it are found less
   often. The citation check compares words and embeddings, not meaning, so it removes only about
   half of the citations the judge calls unsupported (while touching about 8% of good ones).
