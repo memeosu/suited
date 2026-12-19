@@ -28,6 +28,9 @@ dev = ["pytest>=8", "httpx>=0.27", "ruff>=0.5"]
 redis = ["redis>=5"]
 # The LangGraph coach prototype (COACH_ENGINE=graph). Without it the plain loop answers.
 graph = ["langgraph>=1.0,<2"]
+# MLflow tracking for the evals (--mlflow; see evals/tracking.py). The light client only: for the
+# UI, also pip install mlflow.
+mlflow = ["mlflow-skinny>=3,<4"]
 # The MCP server for the engine's tools (pokerapi-mcp).
 mcp = ["mcp>=2.3,<3"]
 
