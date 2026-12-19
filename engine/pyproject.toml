@@ -10,7 +10,8 @@ requires-python = ">=3.11"
 dependencies = ["numpy>=1.26"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.5"]
+# eval7 is an independent evaluator that tests/test_crosscheck.py checks the engine against.
+dev = ["pytest>=8", "ruff>=0.5", "eval7>=0.1.11"]
 # The linear-program push/fold solver (solver/pushfold_lp.py).
 lp = ["ortools>=9.10"]
 

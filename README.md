@@ -172,6 +172,9 @@ CPython 3.13, single-threaded.
 **Evaluator and equity** (`docs/BENCHMARKS.md`)
 - Evaluator: 9.7M 7-card hands per second in batch, 1.16M per second one at a time.
 - Every 7-card hand (133,784,560) is checked against the standard category counts.
+- Cross-checked against eval7, an independent evaluator: every 5-card hand ranks the same,
+  and exact equity matches to rounding on random flop, turn and river spots, against
+  ranges and preflop (`engine/tests/test_crosscheck.py`).
 - AA vs KK over all suit combinations: 81.9 to 82.0% (Monte Carlo).
 - AsAh vs KsKh exact: 82.64%.
 
