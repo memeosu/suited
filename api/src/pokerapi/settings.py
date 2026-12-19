@@ -139,6 +139,8 @@ class Settings:
                          rewrites an answer with ungrounded percentages once (default loop).
                          "graph" needs the [graph] extra; without it the plain loop answers
     COACH_MAX_CONCURRENT questions answered at the same time; more get 503 (default 6)
+    COACH_MAX_CONCURRENT_PER_IP  questions one client address may have running at once; more
+                         get 429, so one caller cannot take every slot; 0 disables (default 2)
     COACH_DEADLINE_SECONDS  wall-clock budget per question before the coach stops (default 45)
     COACH_MAX_PER_HAND   questions per hand, all time; 0 disables (default 8)
     COACH_MAX_PER_GAME_DAY  questions per game per UTC day; 0 disables (default 30)
@@ -197,6 +199,7 @@ class Settings:
     coach_enabled: bool = True
     coach_engine: str = "loop"
     coach_max_concurrent: int = 6
+    coach_max_concurrent_per_ip: int = 2
     coach_deadline_seconds: float = 45.0
     coach_max_per_hand: int = 8
     coach_max_per_game_day: int = 30
@@ -251,6 +254,9 @@ class Settings:
             coach_engine=_engine(e.get("COACH_ENGINE") or "loop"),
             coach_max_concurrent=_at_least_one(
                 e.get("COACH_MAX_CONCURRENT", "6"), "COACH_MAX_CONCURRENT"
+            ),
+            coach_max_concurrent_per_ip=_non_negative_int(
+                e.get("COACH_MAX_CONCURRENT_PER_IP", "2"), "COACH_MAX_CONCURRENT_PER_IP"
             ),
             coach_deadline_seconds=_positive_float(
                 e.get("COACH_DEADLINE_SECONDS", "45"), "COACH_DEADLINE_SECONDS"

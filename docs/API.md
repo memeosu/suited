@@ -122,9 +122,14 @@ The player is seat 0 and the computer seat 1. Exact shapes are in `web/openapi.j
   same question (by default Gemini, with `GEMINI_API_KEY`); `model` in the response says which
   one answered. During DeepSeek's peak hours (01:00-04:00 and 06:00-10:00 UTC, weekdays) the
   fallback is asked first and the primary only if it fails, unless `COACH_PEAK_PREFER_FALLBACK=0`.
-- The caller's address comes from the connection, or from `X-Forwarded-For` only when
+- The caller's address comes from the connection, from the header named by
+  `CLIENT_IP_HEADER` (on Render, `cf-connecting-ip`), or from `X-Forwarded-For` only when
   `TRUST_PROXY=1`, and then only the entry `PROXY_HOPS` places from the right. Client-set
-  forwarding headers cannot change the address used for the limits.
+  forwarding headers cannot change the address used for the limits. See "Client addresses
+  behind a proxy" in `api/README.md`.
+- One address may have `COACH_MAX_CONCURRENT_PER_IP` questions (default 2) being answered at
+  once; another gets 429 with `Retry-After: 5`. The coach declines work that is not poker
+  study, such as writing code, essays or translations.
 - Quality is measured by `api/evals/` (see `docs/BENCHMARKS_LLM.md`).
 
 ### Document search

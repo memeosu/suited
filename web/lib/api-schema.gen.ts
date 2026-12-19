@@ -1325,7 +1325,7 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description too many coach questions. The reply says which limit: this hand (no Retry-After, it never resets), this game for the day, or this address for the day (Retry-After says when to ask again) */
+            /** @description too many coach questions. The reply says which limit: this hand (no Retry-After, it never resets), this game for the day, this address for the day (Retry-After says when to ask again), or too many questions from this address still being answered (Retry-After 5) */
             429: {
                 headers: {
                     [name: string]: unknown;
