@@ -24,7 +24,7 @@ Each player has a limited time to act. The default is 30 seconds. If the time ru
 
 ## Between hands
 
-When a hand ends, the next hand is dealt after a short pause. You can deal the next hand early, rebuy when your stack is empty and you are not in a hand, or leave the table. If you leave during a hand, your seat is freed when that hand ends.
+When a hand ends, the next hand is dealt after a short pause. You can deal the next hand early, rebuy when you run out of chips and are not in a hand (a rebuy gives you the table's starting stack again), or leave the table. If you leave during a hand, your seat is freed when that hand ends.
 
 ## Updates
 

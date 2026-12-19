@@ -219,11 +219,11 @@ rates; the LLM judge is from the same provider as the coach.
 
 **Document search** (`docs/BENCHMARKS_RAG.md`)
 
-| Retrieval, 84 questions | recall@1 | recall@5 | MRR@10 |
+| Retrieval, 91 questions | recall@1 | recall@5 | MRR@10 |
 |---|---:|---:|---:|
-| BM25 | 58.3% | 88.1% | 0.706 |
-| Vectors | 45.2% | 71.4% | 0.583 |
-| Hybrid (BM25 counted double) | 56.0% | 94.0% | 0.709 |
+| BM25 | 56.0% | 89.0% | 0.711 |
+| Vectors | 47.3% | 75.8% | 0.602 |
+| Hybrid (BM25 counted double) | 58.2% | 95.6% | 0.740 |
 
 | Coach, 40 concept questions (deepseek-flash, thinking high) | First version | Current |
 |---|---:|---:|

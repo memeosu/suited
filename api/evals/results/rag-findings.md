@@ -1,4 +1,4 @@
-Retrieval figures come from the offline eval (84 questions, no model calls). Coach figures come from one live run of
+Retrieval figures come from the offline eval (91 questions since 2026-12-18, 84 before; no model calls). Coach figures come from one live run of
 `deepseek-flash` with thinking on at high effort, on the 40 `concept_question` items only. The full 240-item run was
 left out to save credit. With 40 items, one item moves a rate by 2.5 points. There are two coach runs: v3
 (prompt 81ed7952) and v3b (prompt 0c05365a). v3b adds one rule to the document-search paragraph: a cited sentence
@@ -12,12 +12,25 @@ context says who acts first, and search uses the glossary's other names with key
   model is small, and exact poker terms are matched better by words than by vectors. Glossary questions that describe
   a term without naming it reached only 63.6% recall@5, and fusion could bury a hit only BM25 found (rq-080: BM25's
   first result, outside the vector top 20).
-- **Retrieval after the changes (the tables above, `retrieval-2026-12-04b.json`).** Adding common other names to the
+- **Retrieval after the changes (`retrieval-2026-12-04b.json`).** Adding common other names to the
   glossary entries and counting the BM25 rank double in the fusion raised hybrid recall@5 to 94.0% and recall@1 to
   56.0%; glossary recall@5 rose from 63.6% to 81.8%, all of it from the other names. Treat the glossary gain as
   optimistic: the other names were written after some of the misses had been seen, so it is not a held-out measure.
   The BM25 weight gains one question at k = 5 and loses one (rq-072). The labels were not changed. A larger
   retrieval-tuned static model (about 129 MB) was not tried, to keep the repository small.
+- **The slide back to 90.1%, and the fix (the tables above, `retrieval-2026-12-19.json`).** Re-running the eval at every
+  commit since 2026-12-04 showed three steps down, all from changes to the documents and none to the search code:
+  removing the Poker AI page (94.0% to 92.9%, rq-048), the app redesign's page text (91.7%, rq-040), and seven new
+  coach articles with seven new questions (90.1%, losing rq-009, rq-033 and rq-075 while the new questions all hit).
+  More chunks that share a question's words push the labelled one below fifth, and they shift BM25's word weights for
+  every query. Two changes brought hybrid recall@5 to 95.6% (recall@1 58.2%, recall@10 96.7%). Fusing the top 30 from
+  each side instead of 20 gives a chunk that only BM25 ranks high some vector credit; across 48 settings of depth,
+  RRF k and BM25 weight, depth 30 gave the best recall@5 and recall@10, so only the depth was changed. Four passages
+  were reworded where they did not actually answer in plain words: what a call costs (betting basics), what a rebuy
+  gives (private tables), and the glossary's pocket pair ("the same number or letter") and button ("a small disc").
+  Treat the gain from the rewording as optimistic: it was written after the misses had been seen. rq-033, rq-048,
+  rq-067 and rq-074 still miss; their passages already answer in plain words, so they were not reworded to fit the
+  questions.
 - **The coach almost always cites.** 39 of 40 answers cite at least one source (3.7 citations on average). None of the
   citations had to be dropped for pointing at a ref that search_docs never returned. In 85% of answers the search results
   included a chunk labelled relevant. The judge scored the answers 4.85 out of 5, with no score below 4. No percentage in
