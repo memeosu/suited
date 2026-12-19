@@ -1,6 +1,5 @@
 ---
 title: Hand review: your equity and the price of each call
-url: https://poker-equity-engine.vercel.app/play
 ---
 
 # Hand review: your equity and the price of each call

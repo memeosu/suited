@@ -13,6 +13,20 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 SNIPPET_CHARS = 200
+
+
+def make_snippet(text: str, limit: int = SNIPPET_CHARS) -> str:
+    """The start of ``text``, cut at a word boundary with an ellipsis, never mid-word."""
+    text = " ".join(text.split())
+    if len(text) <= limit:
+        return text
+    cut = text[:limit]
+    if not text[limit].isspace():
+        head, space, _ = cut.rpartition(" ")
+        if space:
+            cut = head
+    return cut.rstrip(" ,;:.-") + "…"
+
 # A marker and the space before it, so removing a marker does not leave a gap before the stop.
 # Models also write several refs in one marker, like [S1, S2] or [S1; S3].
 _MARKER = re.compile(r"(\s?)\[(S\d+(?:\s*[,;]\s*S\d+)*)\]")
@@ -87,5 +101,5 @@ def _citation(source: Source) -> Citation:
         title=source.title,
         section=source.section,
         url=source.url,
-        snippet=source.text[:SNIPPET_CHARS],
+        snippet=make_snippet(source.text),
     )
