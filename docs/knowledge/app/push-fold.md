@@ -1,6 +1,5 @@
 ---
 title: All-in or fold page: push/fold charts
-url: https://poker-equity-engine.vercel.app/pushfold
 ---
 
 # All-in or fold page: push/fold charts

@@ -92,9 +92,12 @@ the answer.
   only, with the computer's cards and showdown hand name removed, and never the deck. A prompt
   injection cannot reveal cards the model was never given; a test checks every request and tool
   output for them.
-- **Numbers are checked.** Every percentage in an answer is matched against the tool outputs,
-  the hand summary and the question. Anything unmatched is returned as `unverified_numbers` and
-  shown under the answer.
+- **Numbers are checked.** Every percentage and decimal fraction in an answer is matched against
+  the tool outputs, the hand summary, the question and the earlier turns of the conversation.
+  Anything unmatched is returned as `unverified_numbers` and shown under the answer.
+- **The engine reads the cards.** The hand summary names your made hand and draws on each street
+  ("second pair, with a flush draw"), and the equity tool does the same for any exact hand it is
+  asked about, so the model does not have to read cards by eye.
 - **The loop is bounded.** At most 6 model calls per question, a separate rate limit per IP,
   and errors from tools go back to the model as tool results instead of failing the request.
 - **Spending is capped on the server.** Every question is recorded before the model is called.
@@ -292,8 +295,8 @@ docker run --rm -p 8000:8000 -e ALLOWED_ORIGINS=http://localhost:3000 poker-api
 - **Tables poll instead of pushing.** Polling every 2 seconds is simple and works on one
   sleeping free instance. Many busy tables would need WebSockets or server-sent events and a
   shared message bus.
-- **The coach's number check covers percentages only.** Odds ("6 to 1"), chip amounts and pot
-  prices written as fractions are not checked. The judge that scores explanations is from the
+- **The coach's number check covers percentages and decimal fractions only.** Odds ("6 to 1")
+  and chip amounts are not checked. The judge that scores explanations is from the
   same provider as the coach, so it may favour its style; a hand-labelled set is there to
   measure that, and is still to be labelled.
 - **The coach costs money per question.** Quotas and a daily budget cap the spend, and the free

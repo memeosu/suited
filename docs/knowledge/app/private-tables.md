@@ -1,6 +1,5 @@
 ---
 title: Play with friends: private tables
-url: https://poker-equity-engine.vercel.app/tables
 ---
 
 # Play with friends: private tables

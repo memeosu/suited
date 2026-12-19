@@ -53,7 +53,7 @@ The player is seat 0 and the computer seat 1. Exact shapes are in `web/openapi.j
 ## Hand coach (play money, needs a model key)
 
 `POST /games/{id}/hands/{number}/coach` with the `X-Player-Token` header and
-`{"question": "..."}` (1 to 500 characters). The reply is
+`{"question": "..."}` (1 to 500 characters once spaces at either end are removed). The reply is
 `{"hand_number", "answer", "refused", "model", "tool_calls", "unverified_numbers", "citations"}`.
 
 - The server keeps the conversation: the latest `COACH_HISTORY_TURNS` answered exchanges about
@@ -106,8 +106,10 @@ The player is seat 0 and the computer seat 1. Exact shapes are in `web/openapi.j
   `citations` lists the cited passages in order of first use: `{"ref", "title", "section",
   "url", "snippet"}`. A `[S<n>]` marker for a ref that was never returned is removed from the
   answer. The server omits `search_docs` when `RAG_ENABLED=0`.
-- `unverified_numbers` lists percentages in the answer that match no tool output, the hand
-  summary or the question (within 0.6 points). Other numbers (odds, chips) are not checked.
+- `unverified_numbers` lists percentages and decimal fractions (such as `0.42`) in the answer
+  that match no tool output, the hand summary, the question or an earlier turn of the
+  conversation (within 0.6 points, or 0.006 for a fraction). Other numbers (odds, chips) are
+  not checked.
 - Enforced by the server, not by the prompt: 409 while the hand is being played, before any
   model call; the model is given only your own view with the computer's cards and showdown
   hand name removed, and never the deck; 404 for a wrong token or a hand that does not exist.

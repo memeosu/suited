@@ -64,7 +64,7 @@
 {"id": "rq-064", "question": "What does a mix of moves in a solver's strategy mean?", "category": "solvers", "relevant": ["docs-knowledge-solvers-cfr--reading-the-strategy", "docs-knowledge-strategy-value-bets-and-bluffs--why-mix-them"]}
 {"id": "rq-065", "question": "How many players can sit at a private table, and how does the table look on a phone?", "category": "app", "relevant": ["docs-tables--3-web", "docs-knowledge-app-private-tables--create-or-join-a-table", "docs-tables--overview"]}
 {"id": "rq-066", "question": "Which file in the engine runs a table hand?", "category": "app", "relevant": ["docs-tables--1-engine-enginesrcpokerenginetablepy"]}
-{"id": "rq-067", "question": "Where does the database keep each hand's actions and its deck?", "category": "app", "relevant": ["docs-tables--storage-migration-0002tablespy-models-in-dbpy"]}
+{"id": "rq-067", "question": "Where does the database keep each hand's actions and its deck?", "category": "app", "relevant": ["docs-tables--storage-migration-0002_tablespy-models-in-dbpy"]}
 {"id": "rq-068", "question": "Which range does the hand review compare my play against?", "category": "app", "relevant": ["docs-knowledge-app-hand-review--your-equity-on-each-street", "docs-knowledge-concepts-ranges-and-combos--a-range-from-the-app"]}
 {"id": "rq-069", "question": "How does the review decide whether a call was above, below or close to its price?", "category": "app", "relevant": ["docs-knowledge-app-hand-review--the-verdict"]}
 {"id": "rq-070", "question": "What is the price of a call in the hand review?", "category": "app", "relevant": ["docs-knowledge-app-hand-review--the-price-of-a-call", "docs-knowledge-concepts-equity-and-pot-odds--what-are-pot-odds"]}

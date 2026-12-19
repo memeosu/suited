@@ -12,7 +12,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
-SNIPPET_CHARS = 200
+from .coach.citations import make_snippet
 
 router = APIRouter(tags=["docs"])
 
@@ -55,7 +55,7 @@ async def search_docs(
                 title=h.chunk.doc_title,
                 section=h.chunk.section,
                 url=h.chunk.url,
-                snippet=h.chunk.text[:SNIPPET_CHARS],
+                snippet=make_snippet(h.chunk.text),
                 score=h.score,
                 bm25_rank=h.bm25_rank,
                 vector_rank=h.vector_rank,

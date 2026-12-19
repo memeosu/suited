@@ -1,6 +1,5 @@
 ---
 title: Hand charts page: all 169 starting hands
-url: https://poker-equity-engine.vercel.app/ranges
 ---
 
 # Hand charts page: all 169 starting hands

@@ -265,9 +265,9 @@ describe("sourceTarget", () => {
     });
   });
   it("keeps any other web address as it is", () => {
-    expect(sourceTarget("https://github.com/memeosu/poker-equity-engine/blob/main/docs/RULES.md#x")).toEqual({
+    expect(sourceTarget("https://github.com/memeosu/suited/blob/main/docs/RULES.md#x")).toEqual({
       kind: "external",
-      href: "https://github.com/memeosu/poker-equity-engine/blob/main/docs/RULES.md#x",
+      href: "https://github.com/memeosu/suited/blob/main/docs/RULES.md#x",
     });
   });
   it("makes no link of anything that is not a web address", () => {

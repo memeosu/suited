@@ -1,7 +1,7 @@
 import CoachMark from "@/components/coach/CoachMark";
 
 const SOURCE =
-  "https://github.com/memeosu/poker-equity-engine/blob/main/docs/knowledge/concepts/equity-and-pot-odds.md#comparing-the-two";
+  "https://github.com/memeosu/suited/blob/main/docs/knowledge/concepts/equity-and-pot-odds.md#comparing-the-two";
 
 /**
  * One coach exchange, laid out like the real panel. The hand is made up; the numbers are the

@@ -1,8 +1,9 @@
 """Check that the coach's percentages come from something it was given.
 
 This is a cheap guard, not proof. It catches numbers the model made up, such as "55%" when the
-tools said 42%. Other numbers (chip counts, card ranks) are not checked: they are easy to get
-right from the hand summary, and checking them would flag too much.
+tools said 42%. Fractions such as "0.42", the tools' own form for equities and prices, are
+checked the same way. Other numbers (chip counts, card ranks) are not checked: they are easy to
+get right from the hand summary, and checking them would flag too much.
 """
 
 from __future__ import annotations
@@ -15,6 +16,8 @@ from typing import Any
 _SIGNED = r"(?:(?<![\w.])-)?\d+(?:\.\d+)?"
 _NUMBER = re.compile(_SIGNED)
 _PERCENT = re.compile(rf"({_SIGNED})\s*(?:%|percent\b)", re.IGNORECASE)
+# A fraction written as a decimal, such as 0.42 or .42, that is not a percentage.
+_FRACTION = re.compile(r"(?<![\w.])0?\.\d+(?![\d.])(?!\s*(?:%|percent\b))", re.IGNORECASE)
 
 
 def extract_percentages(text: str) -> list[float]:
@@ -60,17 +63,20 @@ def grounded_values(*sources: Any) -> list[float]:
 
 
 def check_numbers(answer: str, sources: Iterable[Any], tol: float = 0.6) -> list[str]:
-    """Percentages in ``answer`` that no source supports, as written, without repeats.
+    """Percentages and decimal fractions in ``answer`` that no source supports, as written,
+    without repeats.
 
     A percentage is supported when it is within ``tol`` points of a grounded value. The
-    tolerance covers rounding ("42%" for 42.31) without accepting a different number.
+    tolerance covers rounding ("42%" for 42.31) without accepting a different number. A
+    fraction gets the same tolerance on its own scale ("0.42" for 0.4231).
     """
     grounded = grounded_values(*sources)
     flagged: list[str] = []
-    for m in _PERCENT.finditer(answer):
-        value = float(m.group(1))
-        if m.group(0) in flagged:
+    found = [(m.group(0), float(m.group(1)), tol) for m in _PERCENT.finditer(answer)]
+    found += [(m.group(0), float(m.group(0)), tol / 100) for m in _FRACTION.finditer(answer)]
+    for written, value, within in found:
+        if written in flagged:
             continue
-        if not any(abs(value - g) <= tol for g in grounded):
-            flagged.append(m.group(0))
+        if not any(abs(value - g) <= within for g in grounded):
+            flagged.append(written)
     return flagged

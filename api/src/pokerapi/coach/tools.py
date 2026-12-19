@@ -10,6 +10,7 @@ import functools
 import logging
 from typing import TYPE_CHECKING, Any
 
+from pokerengine.cards import CardError, parse_cards
 from pokerengine.equity import equity
 from pokerengine.habits import match_habits
 from pokerengine.opponent import read_hand
@@ -19,7 +20,7 @@ from pokerengine.solver.pushfold import solve_pushfold
 
 from ..rag.search import source_text
 from .citations import Source
-from .context import HandContext
+from .context import HandContext, describe_made_hand
 
 if TYPE_CHECKING:
     from ..rag.rerank import LLMReranker
@@ -63,7 +64,8 @@ TOOL_SPECS: list[dict[str, Any]] = [
         "equity",
         "Equity of 2 to 4 players, each a hand or a range, on an optional board. Exact when the "
         "enumeration is small, otherwise a seeded simulation. Returns equity from 0 to 1 per "
-        "player and the method used.",
+        "player and the method used. With a board, made_hands names each single hand's made "
+        "hand and draws on it, such as 'High Card, with a flush draw' (null for a range).",
         {
             "players": {
                 "type": "array",
@@ -199,6 +201,15 @@ def _solve_pushfold(stack_bb: float) -> dict[str, Any]:
     return solve_pushfold(stack_bb).as_dict()
 
 
+def _made_hand(entry: str, board: list[int]) -> str | None:
+    """The made hand of one exact two-card hand on the board, or None for a range."""
+    try:
+        hole = parse_cards(entry.replace(" ", ""))
+    except CardError:
+        return None
+    return describe_made_hand(hole, board) if len(hole) == 2 else None
+
+
 class Toolbox:
     """The tools bound to one hand. Results are cached per hand where they are expensive.
 
@@ -290,7 +301,8 @@ class Toolbox:
             iterations=EQUITY_ITERATIONS,
             seed=0,
         ).as_dict()
-        return {
+        board = parse_cards(args["board"]) if args["board"].strip() else []
+        out = {
             "players": res["players"],
             "board": "".join(res["board"]),
             "equity": res["equity"],
@@ -300,6 +312,9 @@ class Toolbox:
             "method": res["method"],
             "samples": res["samples"],
         }
+        if len(board) >= 3:
+            out["made_hands"] = [_made_hand(p, board) for p in players]
+        return out
 
     def _parse_range(self, args: dict[str, Any]) -> dict[str, Any]:
         text = args["range"]
