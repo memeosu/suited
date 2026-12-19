@@ -1008,8 +1008,10 @@ def test_read_opponent_and_match_habits_run_on_a_real_game_without_the_computers
     assert calls["match_habits"]["output"]["hands"] == 1
     # Nothing sent to the model names the computer's cards.
     # A card is matched only as a card: next to other cards, quotes or spaces, never inside a
-    # word such as "Action".
-    sent = json.dumps(fake.requests)
+    # word such as "Action". The messages are searched, not the tool descriptions: those are
+    # fixed text with example cards (such as 'Td7c2h'), and would match whenever the computer
+    # happened to hold one of them.
+    sent = json.dumps([request["messages"] for request in fake.requests])
     for card in hidden:
         assert not re.search(rf'(?:^|[\s"\[,cdhs])({card})(?=[\s"\],.;:]|[2-9TJQKA]|$)', sent)
 
