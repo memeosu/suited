@@ -30,8 +30,10 @@ export default defineConfig({
         DATABASE_URL: process.env.E2E_DATABASE_URL ?? "sqlite:///./e2e.db",
         RATE_LIMIT_PER_MIN: "0",
         GAMES_PER_IP_DAY: "0",
-        // Friends' tables deal the first hand shortly after the last player joins.
-        TABLE_NEXT_HAND_SECONDS: "1",
+        // The pause before a friends' table deals the next hand. It must be longer than the table
+        // page's 2-second refresh, or a player can be dealt the next hand without ever seeing the
+        // last one's result, which the tests check for.
+        TABLE_NEXT_HAND_SECONDS: "4",
       },
       reuseExistingServer: false,
       timeout: 60_000,
