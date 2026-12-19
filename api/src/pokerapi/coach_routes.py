@@ -19,12 +19,12 @@ import time
 from collections.abc import Callable, Iterator
 from dataclasses import replace
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Annotated, Literal
 
 import openai
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -63,7 +63,9 @@ class CoachTurn(_Request):
 
 
 class CoachRequest(_Request):
-    question: str = Field(min_length=1, max_length=500)
+    # Spaces around the question are dropped first, so a blank question is refused (422)
+    # instead of costing a model call.
+    question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
     history: list[CoachTurn] = Field(
         default_factory=list,
         max_length=MAX_HISTORY,

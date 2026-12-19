@@ -11,6 +11,9 @@ import copy
 from dataclasses import dataclass, field
 from typing import Any
 
+from pokerengine.cards import parse_cards, rank_of, suit_of
+from pokerengine.evaluator import evaluate, hand_category, hand_category_index
+
 
 class LiveHandError(Exception):
     """The hand is still being played, so the coach must not look at it yet."""
@@ -160,6 +163,134 @@ def action_order(view: dict[str, Any]) -> dict[str, int]:
     }
 
 
+_RANK_NAMES = {
+    0: "twos", 1: "threes", 2: "fours", 3: "fives", 4: "sixes", 5: "sevens", 6: "eights",
+    7: "nines", 8: "tens", 9: "jacks", 10: "queens", 11: "kings", 12: "aces",
+}  # fmt: skip
+_ORDINALS = ("top", "second", "third", "fourth", "fifth")
+
+
+def _pair_detail(hole: list[int], board: list[int]) -> str:
+    """Which pair a one-pair hand is, read from the ranks: the words players use for it."""
+    hole_ranks = [rank_of(c) for c in hole]
+    board_ranks = sorted({rank_of(c) for c in board}, reverse=True)
+    if hole_ranks[0] == hole_ranks[1]:
+        pair = hole_ranks[0]
+        if pair > board_ranks[0]:
+            return f"an overpair, {_RANK_NAMES[pair]}"
+        return f"a pocket pair of {_RANK_NAMES[pair]} below the top board card"
+    paired = [r for r in hole_ranks if r in board_ranks]
+    if not paired:
+        return "a pair on the board only; your own cards play as kickers"
+    pair = paired[0]
+    place = board_ranks.index(pair)
+    if place and place == len(board_ranks) - 1:
+        word = "bottom"
+    else:
+        word = _ORDINALS[place]
+    return f"{word} pair, {_RANK_NAMES[pair]}"
+
+
+_STRAIGHT_INDEX, _FLUSH_INDEX = 4, 5  # hand_category_index of a straight and of a flush
+
+
+def _low_aces(ranks: set[int]) -> set[int]:
+    """Ranks with an ace also counted low (as -1), for the five-high straight."""
+    return ranks | {-1} if 12 in ranks else ranks
+
+
+def _straight_completers(hole: list[int], board: list[int]) -> list[int]:
+    """The ranks that would complete a straight that uses at least one of the hole cards."""
+    have = {rank_of(c) for c in hole + board}
+    mine = _low_aces({rank_of(c) for c in hole})
+    found = []
+    for rank in range(13):
+        if rank in have:
+            continue
+        ranks = _low_aces(have | {rank})
+        for low in range(-1, 9):
+            window = set(range(low, low + 5))
+            if rank in window or (rank == 12 and low == -1):
+                if window <= ranks and window & mine:
+                    found.append(rank)
+                    break
+    return found
+
+
+def describe_draws(hole: list[int], board: list[int]) -> list[str]:
+    """The draws a hand has on the flop or turn, counting only draws that use a hole card:
+    a flush draw (four to a flush), a backdoor flush draw (three to a flush on the flop), and
+    open-ended, double gutshot or gutshot straight draws. Empty on the river or once the hand
+    has already made what the draw would make."""
+    if len(board) not in (3, 4):
+        return []
+    made = hand_category_index(evaluate(hole + board))
+    draws = []
+    if made < _FLUSH_INDEX:
+        for suit in range(4):
+            count = sum(suit_of(c) == suit for c in hole + board)
+            if not any(suit_of(c) == suit for c in hole):
+                continue
+            if count == 4:
+                draws.append("a flush draw")
+            elif count == 3 and len(board) == 3:
+                draws.append("a backdoor flush draw")
+    if made < _STRAIGHT_INDEX:
+        completers = _straight_completers(hole, board)
+        if len(completers) >= 2:
+            # Open-ended: the two cards that complete it are five ranks apart, like 5 and 9
+            # for 6-7-8-9. An ace counts low too, for A-2-3-4-5.
+            spots = set(completers) | ({-1} if 12 in completers else set())
+            ends = any(b - a == 5 for a in spots for b in spots)
+            draws.append(
+                "an open-ended straight draw" if ends else "a double gutshot straight draw"
+            )
+        elif completers:
+            draws.append("a gutshot straight draw")
+    return draws
+
+
+def describe_made_hand(hole: list[int], board: list[int]) -> str:
+    """A hand's made hand on a board of 3 to 5 cards, in the words players use, with its draws
+    on the flop and turn: 'Pair (second pair, queens), with a flush draw', 'Two Pair (one of
+    the pairs is on the board)', 'Three of a Kind'."""
+    category = hand_category(evaluate(hole + board))
+    if category == "Pair":
+        made = f"{category} ({_pair_detail(hole, board)})"
+    elif category == "Two Pair":
+        # The two pairs that play are the two highest ranks paired among all the cards.
+        every = [rank_of(c) for c in hole + board]
+        on_board = [rank_of(c) for c in board]
+        playing = sorted({r for r in every if every.count(r) >= 2}, reverse=True)[:2]
+        board_pairs = sum(on_board.count(r) >= 2 for r in playing)
+        if board_pairs >= 2:
+            made = f"{category} (both pairs are on the board)"
+        elif board_pairs == 1:
+            made = f"{category} (one of the pairs is on the board)"
+        else:
+            made = category
+    else:
+        made = category
+    draws = describe_draws(hole, board)
+    if not draws:
+        return made if len(board) == 5 else f"{made}, with no draw"
+    return f"{made}, with " + " and ".join(draws)
+
+
+def made_hands(view: dict[str, Any]) -> list[str]:
+    """The person's made hand on each street that was dealt, such as 'flop: Pair (second pair,
+    queens)'. Worked out by the engine, so the coach does not have to read the cards itself."""
+    if not view.get("hole") or not view.get("board"):
+        return []
+    hole = parse_cards("".join(view["hole"]))
+    board = parse_cards("".join(view["board"]))
+    return [
+        f"{street}: {describe_made_hand(hole, board[:count])}"
+        for street, count in (("flop", 3), ("turn", 4), ("river", 5))
+        if len(board) >= count
+    ]
+
+
 def hand_summary(ctx: HandContext) -> str:
     """A short plain-text account of the hand, for the prompt.
 
@@ -178,6 +309,11 @@ def hand_summary(ctx: HandContext) -> str:
         f"Blinds {view['small_blind']}/{view['big_blind']}. You were {position}.",
         f"Your hole cards: {' '.join(view['hole'])}.",
         f"Board: {board}.",
+    ]
+    made = made_hands(view)
+    if made:
+        lines.append("Your made hand: " + "; ".join(made) + ".")
+    lines += [
         f"Action order: before the flop, the first to act is {names[order['preflop_first']]} "
         f"and the last is {names[order['preflop_last']]}. After the flop, the first to act is "
         f"{names[order['postflop_first']]} and the last is {names[order['postflop_last']]}.",

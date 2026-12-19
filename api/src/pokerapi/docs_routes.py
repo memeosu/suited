@@ -14,7 +14,6 @@ from starlette.concurrency import run_in_threadpool
 
 from .coach.citations import make_snippet
 
-
 router = APIRouter(tags=["docs"])
 
 

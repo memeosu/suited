@@ -66,7 +66,7 @@ class Deps:
     client: ChatClient
     toolbox: Toolbox
     tools: list[dict[str, Any]]
-    grounding: list[Any]  # the hand summary and the question
+    grounding: list[Any]  # the hand summary, the question and the earlier turns
     model: str
     max_rounds: int
     max_tokens: int
@@ -249,7 +249,7 @@ def run_coach_graph(
         tools=tool_specs(
             with_docs=retriever is not None, with_opponent=ctx.computer_style is not None
         ),
-        grounding=[summary, question],
+        grounding=[summary, question, *(turn["content"] for turn in history)],
         model=model,
         max_rounds=max_rounds,
         max_tokens=max_tokens,

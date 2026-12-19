@@ -26,7 +26,14 @@ from pokerapi.coach.agent import (
     SYSTEM_PROMPT,
     run_coach,
 )
-from pokerapi.coach.context import LiveHandError, build_context, hand_summary, redact_view
+from pokerapi.coach.context import (
+    LiveHandError,
+    build_context,
+    describe_made_hand,
+    hand_summary,
+    made_hands,
+    redact_view,
+)
 from pokerapi.coach.grounding import check_numbers, extract_percentages, grounded_values
 from pokerapi.coach.llm import (
     ChatResponse,
@@ -172,9 +179,78 @@ def test_redact_view_clears_the_computer_cards_and_hand_name_without_touching_th
 def test_hand_summary_states_the_hand_without_the_computers_cards_or_hand_name():
     summary = hand_summary(ctx_for_showdown())
     assert "Your hole cards: As Ah." in summary
+    assert (
+        "Your made hand: flop: Pair (an overpair, aces), with no draw; turn: Pair (an "
+        "overpair, aces), with no draw; river: Pair (an overpair, aces)." in summary
+    )
     assert "Board: Td 7c 2h 9s 3d." in summary
     assert "showdown" in summary
     assert "Kd" not in summary and "Kc" not in summary
+
+
+@pytest.mark.parametrize(
+    ("hole", "board", "made"),
+    [
+        ("Qs9d", "7cQcKh2d", "Pair (second pair, queens), with no draw"),
+        ("Kh2c", "Jd2d9s3h6c", "Pair (bottom pair, twos)"),
+        ("AhKd", "Ac7d2s4h3c", "Pair (top pair, aces)"),
+        ("5h5d", "Kd9c6dJs2h", "Pair (a pocket pair of fives below the top board card)"),
+        ("Tc3c", "Kd9s6d6hJd", "Pair (a pair on the board only; your own cards play as kickers)"),
+        ("6c6h", "5s7c7dKh2d", "Two Pair (one of the pairs is on the board)"),
+        ("Qs9d", "QcJd6sJc6d", "Two Pair (one of the pairs is on the board)"),
+        ("3s3d", "QsJd6sJc6d", "Two Pair (both pairs are on the board)"),
+        ("Kh9h", "Kd9c2s4d3c", "Two Pair"),
+        ("AhKh", "JcAdAs2d3c", "Three of a Kind"),
+    ],
+)
+def test_made_hand_names_the_pair_or_two_pair_the_way_players_do(hole, board, made):
+    assert describe_made_hand(to_cards(hole), to_cards(board)) == made
+
+
+@pytest.mark.parametrize(
+    ("hole", "board", "made"),
+    [
+        (
+            "AhKh",
+            "4dTsTd",
+            "Pair (a pair on the board only; your own cards play as kickers), with no draw",
+        ),
+        ("As9d", "Ks9s5s2h", "Pair (second pair, nines), with a flush draw"),
+        ("AhKh", "JhAdAc", "Three of a Kind, with a backdoor flush draw"),
+        ("6h7h", "8c9dKc", "High Card, with an open-ended straight draw"),
+        ("2c3d", "4h5sKd", "High Card, with an open-ended straight draw"),
+        ("Ah2c", "3d4s9h", "High Card, with a gutshot straight draw"),
+        ("Tc8c", "6d9sQh", "High Card, with a double gutshot straight draw"),
+        ("Tc9c", "8c7c2c", "Flush, with no draw"),
+        ("6h7h", "8c5dTc6d", "Pair (third pair, sixes), with an open-ended straight draw"),
+        ("Jh2d", "9cKcTc", "High Card, with a gutshot straight draw"),
+    ],
+)
+def test_made_hand_names_the_draws_on_the_flop_and_turn(hole, board, made):
+    assert describe_made_hand(to_cards(hole), to_cards(board)) == made
+
+
+def test_made_hands_has_one_entry_per_street_dealt_and_none_before_the_flop():
+    view = {"hole": ["Qs", "9d"], "board": ["7c", "Qc", "Kh", "2d", "3s"]}
+    assert made_hands(view) == [
+        "flop: Pair (second pair, queens), with no draw",
+        "turn: Pair (second pair, queens), with no draw",
+        "river: Pair (second pair, queens)",
+    ]
+    assert made_hands({"hole": ["Qs", "9d"], "board": []}) == []
+
+
+def test_equity_names_the_made_hand_of_each_exact_hand_on_a_board():
+    box = Toolbox(None)
+    out, is_error = box.run("equity", {"players": ["AhKh", "QsQd", "TT+"], "board": "2h7h9h"})
+    assert not is_error
+    assert out["made_hands"] == [
+        "Flush, with no draw",
+        "Pair (an overpair, queens), with no draw",
+        None,
+    ]
+    preflop, _ = box.run("equity", {"players": ["AhKh", "QsQd"], "board": ""})
+    assert "made_hands" not in preflop
 
 
 def test_computer_cards_never_reach_the_model_or_the_tools():
@@ -658,6 +734,24 @@ def test_check_numbers_only_checks_percentages():
     assert check_numbers("You won 600 chips on a pair of aces.", [{"pot": 1}]) == []
 
 
+def test_check_numbers_also_checks_fractions_written_as_decimals():
+    sources = [{"equity": 0.5381, "call_price": 0.284}]
+    assert check_numbers("Equity 0.538 against a price of 0.28.", sources) == []
+    assert check_numbers("Equity 0.71 against a price of .284.", sources) == ["0.71"]
+    # Chip amounts with decimals are not fractions, and are still not checked.
+    assert check_numbers("Calling averaged 117.5 chips.", sources) == []
+
+
+def test_a_follow_up_may_repeat_a_number_from_an_earlier_answer():
+    history = [
+        {"role": "user", "content": "What was my flop equity?"},
+        {"role": "assistant", "content": "About 70.4% against any two cards."},
+    ]
+    fake = FakeChat(reply(text="With AK it would be 59.6%, below your 70.4%."))
+    result = run_coach(fake, ctx=ctx_for_showdown(), question="And with AK?", history=history)
+    assert result.unverified_numbers == ["59.6%"]
+
+
 # ---------------------------------------------------------------- HTTP endpoint
 
 
@@ -786,6 +880,7 @@ def test_coach_model_failure_is_502(client):
     "body",
     [
         {"question": ""},
+        {"question": "   \n "},
         {"question": "x" * 501},
         {"question": "q", "history": [{"role": "user", "content": "x"}] * 11},
         {"question": "q", "history": [{"role": "system", "content": "x"}]},

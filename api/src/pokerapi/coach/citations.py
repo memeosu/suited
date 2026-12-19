@@ -27,6 +27,7 @@ def make_snippet(text: str, limit: int = SNIPPET_CHARS) -> str:
             cut = head
     return cut.rstrip(" ,;:.-") + "…"
 
+
 # A marker and the space before it, so removing a marker does not leave a gap before the stop.
 # Models also write several refs in one marker, like [S1, S2] or [S1; S3].
 _MARKER = re.compile(r"(\s?)\[(S\d+(?:\s*[,;]\s*S\d+)*)\]")
