@@ -1,6 +1,5 @@
 ---
 title: Hand coach: ask questions about a finished hand
-url: https://poker-equity-engine.vercel.app/play
 ---
 
 # Hand coach: ask questions about a finished hand

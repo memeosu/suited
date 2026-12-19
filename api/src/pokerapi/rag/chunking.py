@@ -13,7 +13,7 @@ import re
 from dataclasses import dataclass
 from pathlib import PurePosixPath
 
-REPO_BLOB_URL = "https://github.com/memeosu/poker-equity-engine/blob/main/"
+REPO_BLOB_URL = "https://github.com/memeosu/suited/blob/main/"
 GLOSSARY_URL = "https://poker-equity-engine.vercel.app/about"
 GLOSSARY_TITLE = "Glossary"
 
@@ -47,9 +47,9 @@ class Chunk:
 
 
 def github_slug(heading: str) -> str:
-    """GitHub's anchor for a heading: lower case, drop everything but letters, digits, spaces
-    and hyphens, then spaces become hyphens."""
-    kept = "".join(ch for ch in heading.lower() if ch.isalnum() or ch in "- ")
+    """GitHub's anchor for a heading: lower case, drop everything but letters, digits,
+    underscores, spaces and hyphens, then spaces become hyphens."""
+    kept = "".join(ch for ch in heading.lower() if ch.isalnum() or ch in "-_ ")
     return kept.replace(" ", "-")
 
 

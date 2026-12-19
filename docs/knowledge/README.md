@@ -25,13 +25,14 @@ A Markdown article may start with front matter:
 ```
 ---
 title: Short all-ins and reopening the betting
-url: https://poker-equity-engine.vercel.app/tables   (optional)
+url: https://example.test/page   (optional)
 ---
 ```
 
 - `title` is optional. Without it, the first `# ` heading is the title.
-- `url` is optional. Set it only when the article is about a live page. The link then goes to that
-  page, without an anchor. Without it, the link goes to this file on GitHub.
+- `url` is optional, and articles should leave it out. Without it, "Read the full article" goes to
+  this file on GitHub, at the section that matched. Set it only when that page shows this
+  article's own text; a link to the tool an article describes does not show the article.
 
 Use `## ` headings for sections. Each section should answer one question. Chunks are made from
 these headings, so a clear heading helps the search find the right part.

@@ -1,6 +1,5 @@
 ---
 title: Odds page: what are your chances?
-url: https://poker-equity-engine.vercel.app/odds
 ---
 
 # Odds page: what are your chances?

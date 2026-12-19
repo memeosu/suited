@@ -4,7 +4,7 @@ import glossary from "@/content/glossary.json";
 const TERMS: { term: string; slug: string; definition: string; aliases?: string[] }[] = glossary;
 
 export default function AboutPage() {
-  const repo = "https://github.com/memeosu/poker-equity-engine";
+  const repo = "https://github.com/memeosu/suited";
   return (
     <>
       <header className="page-head">

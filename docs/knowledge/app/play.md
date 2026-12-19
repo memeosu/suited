@@ -1,6 +1,5 @@
 ---
 title: Play page: a hand against the computer
-url: https://poker-equity-engine.vercel.app/play
 ---
 
 # Play page: a hand against the computer

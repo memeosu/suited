@@ -3,7 +3,7 @@ import CoachExample from "@/components/coach/CoachExample";
 import SourceSearch from "@/components/coach/SourceSearch";
 import Icon from "@/components/Icon";
 
-const REPO = "https://github.com/memeosu/poker-equity-engine/blob/main";
+const REPO = "https://github.com/memeosu/suited/blob/main";
 
 const STEPS = [
   {

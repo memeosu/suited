@@ -167,6 +167,8 @@ def test_embedder_truncates_long_text_and_loads_once():
         ("Heads-up 3-bet pots", "heads-up-3-bet-pots"),
         ("The raise amount", "the-raise-amount"),
         ("Café odds: 50%", "café-odds-50"),
+        # GitHub keeps underscores, as in a file name in a heading.
+        ("Storage (migration `0002_tables.py`)", "storage-migration-0002_tablespy"),
     ],
 )
 def test_github_slug_drops_punctuation_and_joins_words_with_hyphens(heading, anchor):
@@ -215,7 +217,7 @@ def test_the_first_level_one_heading_is_the_title_not_a_section():
     chunks = chunk_markdown(text, "docs/x.md")
     assert [c.section for c in chunks] == ["The title", "Real section"]
     assert chunks[0].chunk_id.endswith("--_top--0")
-    assert chunks[0].url == "https://github.com/memeosu/poker-equity-engine/blob/main/docs/x.md"
+    assert chunks[0].url == "https://github.com/memeosu/suited/blob/main/docs/x.md"
 
 
 def test_small_sections_merge_into_the_next_one_and_keep_their_words():
@@ -711,7 +713,7 @@ def test_coach_run_cites_search_results_and_drops_refs_it_never_saw():
     assert [c.ref for c in result.citations] == ["S1"]
     cited = result.citations[0]
     assert cited.snippet == cited.snippet[:200]
-    assert cited.url.startswith("https://github.com/memeosu/poker-equity-engine/blob/main/")
+    assert cited.url.startswith("https://github.com/memeosu/suited/blob/main/")
     # The tool output the model saw is still counted for number checks.
     assert result.unverified_numbers == []
 
