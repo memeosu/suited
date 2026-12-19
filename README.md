@@ -122,9 +122,9 @@ the answer.
 For rules, terms and strategy ("Why does a short all-in not reopen betting?"), the coach calls a
 `search_docs` tool and cites what it finds as `[S1]`, shown as numbered links under the answer.
 
-- **Corpus:** 30 original articles in `docs/knowledge/` (CC BY 4.0), the 30-term glossary in
+- **Corpus:** 31 original articles in `docs/knowledge/` (CC BY 4.0), the 30-term glossary in
   `web/content/glossary.json` (also shown on `/about`), and the repo's rules and solver docs:
-  217 chunks from 34 sources, split by heading with overlap. `python -m pokerapi.rag.build`
+  225 chunks from 35 sources, split by heading with overlap. `python -m pokerapi.rag.build`
   rebuilds the bundle; CI fails if it is out of date.
 - **Search:** BM25 and vector search fused by reciprocal rank fusion, with BM25 counted double.
   Embeddings come from `potion-base-8M`, a small static model (MIT) vendored in the repo and
@@ -219,11 +219,11 @@ rates; the LLM judge is from the same provider as the coach.
 
 **Document search** (`docs/BENCHMARKS_RAG.md`)
 
-| Retrieval, 91 questions | recall@1 | recall@5 | MRR@10 |
+| Retrieval, 93 questions | recall@1 | recall@5 | MRR@10 |
 |---|---:|---:|---:|
-| BM25 | 56.0% | 89.0% | 0.711 |
-| Vectors | 47.3% | 75.8% | 0.602 |
-| Hybrid (BM25 counted double) | 58.2% | 95.6% | 0.740 |
+| BM25 | 54.8% | 89.2% | 0.699 |
+| Vectors | 46.2% | 75.3% | 0.591 |
+| Hybrid (BM25 counted double) | 57.0% | 95.7% | 0.735 |
 
 | Coach, 40 concept questions (deepseek-flash, thinking high) | First version | After fixes (4 December) |
 |---|---:|---:|
@@ -305,7 +305,7 @@ docker run --rm -p 8000:8000 -e ALLOWED_ORIGINS=http://localhost:3000 poker-api
 - **The coach costs money per question.** Quotas and a daily budget cap the spend, and the free
   Gemini fallback covers peak hours and an empty balance, but answers are not cached. The free
   tier's limits are low and can change, so heavy use still needs a paid key.
-- **Document search is small and simple.** The corpus is 217 chunks and the embedding model is
+- **Document search is small and simple.** The corpus is 225 chunks and the embedding model is
   a small static one, so questions that describe a term without naming it are found less
   often. The citation check compares words and embeddings, not meaning, so it removes only about
   half of the citations the judge calls unsupported (while touching about 8% of good ones).

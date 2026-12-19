@@ -1,4 +1,4 @@
-Retrieval figures come from the offline eval (91 questions since 2026-12-18, 84 before; no model calls). Coach figures come from one live run of
+Retrieval figures come from the offline eval (93 questions since 2026-12-19, 91 from 2026-12-18, 84 before; no model calls). Coach figures come from one live run of
 `deepseek-flash` with thinking on at high effort, on the 40 `concept_question` items only. The full 240-item run was
 left out to save credit. With 40 items, one item moves a rate by 2.5 points. There are two coach runs: v3
 (prompt 81ed7952) and v3b (prompt 0c05365a). v3b adds one rule to the document-search paragraph: a cited sentence
@@ -31,6 +31,14 @@ context says who acts first, and search uses the glossary's other names with key
   Treat the gain from the rewording as optimistic: it was written after the misses had been seen. rq-033, rq-048,
   rq-067 and rq-074 still miss; their passages already answer in plain words, so they were not reworded to fit the
   questions.
+- **The 3-bet article (`retrieval-2026-12-19b.json`).** A new strategy article on 3-bets added 8 chunks and two
+  questions (rq-092, rq-093). On its first draft hybrid recall@5 fell to 93.5%: rq-093 asks whether the computer
+  re-raises before the flop as a bluff, and the section that answers it said "3-bets" but never "re-raise" or "before
+  the flop". The new chunks also shifted BM25's word weights enough to push rq-072's labelled chunk out of the
+  top 5. Saying it in those plain words brought both back, and recall@5 is 95.7% on 93 questions (recall@1 57.0%,
+  recall@10 95.7%). The same four questions miss. Recall@10 is lower than before only because rq-033 ("Why shouldn't
+  I only bet when I have a strong hand?") left the top 10; the new section on the computer's 3-bets now ranks second
+  for it.
 - **The coach almost always cites.** 39 of 40 answers cite at least one source (3.7 citations on average). None of the
   citations had to be dropped for pointing at a ref that search_docs never returned. In 85% of answers the search results
   included a chunk labelled relevant. The judge scored the answers 4.85 out of 5, with no score below 4. No percentage in
