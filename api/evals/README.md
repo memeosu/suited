@@ -25,6 +25,7 @@ Run everything from `api/` unless a command says otherwise. Install the packages
 | `retrieval/` | Offline retrieval eval: labelled questions, metrics, and the `run.py` CLI |
 | `results/` | Retrieval results (`retrieval-<date>.json`) |
 | `coach_api.py` | The only place the evals import `pokerapi.coach` from |
+| `tracking.py` | Optional MLflow logging for both evals (`--mlflow`) |
 | `data/fixture_run.jsonl` | A recording made with the scripted client; replays need no key |
 | `tests/` | Offline tests: metrics, harness, record and replay, wire-level live path, citations, retrieval metrics |
 
@@ -146,6 +147,42 @@ runs too. The committed fixture passes; a recording with one leaked hand fails.
 `--min-citation-support X` (off by default) also fails when the supported rate of judged
 citations is below X. It is not in the CI gate yet: the value is set after the first live run.
 
+## Track runs in MLflow
+
+Both evals can log what they measured to [MLflow](https://mlflow.org), so runs (models, prompt
+versions, the loop against the LangGraph coach, search settings) compare side by side in its UI.
+It is optional and only runs with `--mlflow`:
+
+```
+pip install -e '.[mlflow]'
+python -m evals.run_eval --replay evals/data/fixture_run.jsonl --mlflow
+python -m evals.run_eval --models deepseek-flash --thinking on --effort high --mlflow
+python -m evals.retrieval.run --out evals/results/retrieval-local.json --mlflow
+```
+
+- **Where runs go.** `MLFLOW_TRACKING_URI` when it is set, such as a tracking server. Otherwise a
+  local SQLite store, `evals/mlruns/mlflow.db`, with the logged files in `evals/mlruns/artifacts`.
+  Both are git-ignored.
+- **Coach eval** (experiment `coach-eval`). One run per command, named after the recording or
+  `--mlflow-run-name`. Its parameters are the prompt hash, coach commit, dataset hash, judge and
+  run settings, its metrics are the totals, and the recording and summary are attached. Under it
+  is one run per model configuration, with every number in that configuration's summary as a
+  metric: `faithfulness.hallucination_rate`, `judge.mean`, `cost_usd_peak.per_100_questions`,
+  `tool_selection.covers`, `latency_ms.p50` and the rest.
+- **Retrieval eval** (experiment `retrieval-eval`). One run, with the corpus hash and search
+  settings as parameters, and each method's numbers as metrics: `hybrid.recall.5`, `bm25.mrr10`,
+  `vector.by_category...`. The report file is attached when `--out` is given.
+- **The UI.** The `[mlflow]` extra is the light `mlflow-skinny` client, which logs but has no UI.
+  To browse, install the full package and start the UI from `api/`:
+
+  ```
+  pip install mlflow
+  mlflow ui --backend-store-uri sqlite:///evals/mlruns/mlflow.db
+  ```
+
+If MLflow is missing or fails, the command prints why and exits 2, but the summary file and table
+are still written. Nothing here runs in the API.
+
 ## Regenerate the report
 
 ```
@@ -165,7 +202,7 @@ python -m evals.retrieval.run --out evals/results/retrieval-<date>.json
 python -m evals.retrieval.run --check --min-recall5 0.90       # the CI gate
 ```
 
-`retrieval/questions.jsonl` holds 84 questions in six categories: rules, concepts, strategy,
+`retrieval/questions.jsonl` holds 91 questions in six categories: rules, concepts, strategy,
 solvers, app and glossary. Each has a `relevant` list of chunk-id prefixes (document slug, `--`,
 section anchor), or a bare document slug for anywhere in that document. A chunk is a hit when its
 id equals a label or starts with the label and `--`. Labels were written by reading the chunks in
@@ -214,9 +251,10 @@ pytest api/evals/tests -q    # from the repository root
 The tests need no network. They cover metric definitions, the retrieval metrics and gate,
 citation parsing and the citation judge, the dataset's invariants and
 determinism, record then replay, the retry policy, the judge's blank-reply retry, the live-hand
-guard against the real endpoint, and the wire format of the live path against a local stand-in
-server. The stand-in server checks the thinking and effort controls, the JSON response format,
-the absence of sampling parameters, and that `reasoning_content` comes back on tool rounds.
+guard against the real endpoint, the wire format of the live path against a local stand-in
+server, and MLflow logging into a temporary store. The stand-in server checks the thinking and
+effort controls, the JSON response format, the absence of sampling parameters, and that
+`reasoning_content` comes back on tool rounds.
 
 ## Metrics
 
