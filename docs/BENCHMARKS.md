@@ -21,6 +21,15 @@ Correctness: all C(52,5) = 2,598,960 five-card hands and all C(52,7) = 133,784,5
 seven-card hands were enumerated; category counts match the standard values
 (7-card exhaustive test takes about 21 s and is marked `slow`).
 
+Independent cross-check (`engine/tests/test_crosscheck.py`): the engine is compared with
+eval7, a separate evaluator, with cards passed only as text. Every 5-card hand gets the same
+category and the same order and ties (7,462 distinct ranks on both sides); 210,000 random
+5-, 6- and 7-card hands, some drawn from narrow decks to force flushes, straights and wheels,
+agree too. Exact equity, counted independently over every runout with eval7 ranking each
+showdown, matches the engine to 1e-9 on 360 random flop, turn and river spots, six
+hand-against-range spots and two full preflop enumerations. Range text expands to the same
+combos in both. Breaking the engine's wheel on purpose fails 9 of these tests.
+
 ## Equity
 
 | scenario | time | samples |
