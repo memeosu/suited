@@ -160,12 +160,12 @@ export default function TableRoom({
             )}
             {view.can_rebuy && (
               <button type="button" className="btn-secondary large" disabled={pending} onClick={onRebuy}>
-                Rebuy {chips(view.starting_stack)} free chips
+                Start again with {chips(view.starting_stack)} chips
               </button>
             )}
           </div>
         ) : null}
-        {outOfChips && <p className="caption mt-2">You are out of chips. You can rebuy free chips when this hand ends.</p>}
+        {outOfChips && <p className="caption mt-2">You are out of chips. You can start again with a fresh stack when this hand ends.</p>}
 
         {error && <p className="error" role="alert">{error}</p>}
 
