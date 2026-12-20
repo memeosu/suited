@@ -1,6 +1,6 @@
 {
-  "hash": "690be150eb780f2f70a3dffffbfa0b225069e0e312904e1ffc6ab27ae482986f",
-  "chunks": 217,
+  "hash": "ecb48b012e8d7fdacdd21c45cb4b440dd0b6edd572be84c857f4986473eb4236",
+  "chunks": 224,
   "sources": [
     {
       "path": "docs/knowledge/rules/betting-basics.md",
@@ -84,6 +84,10 @@
     },
     {
       "path": "docs/knowledge/strategy/continuation-bet.md",
+      "kind": "markdown"
+    },
+    {
+      "path": "docs/knowledge/strategy/three-betting.md",
       "kind": "markdown"
     },
     {
