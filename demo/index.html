@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Suited demo</title>
+<!--
+  The Suited demo video. Every frame is a pure function of time: render.mjs calls
+  window.render(t) for each frame and screenshots the page. Open this file in a browser
+  to watch it play in real time. Edit the copy and numbers in SCENES below.
+-->
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --bg: #0b0b0d; --fg: #f4f4f5; --muted: #a1a1aa; --accent: #b8a6f5; --line: #2a2a30; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); }
+  body { font-family: Inter, sans-serif; color: var(--fg); -webkit-font-smoothing: antialiased; }
+  #stage { position: absolute; inset: 0; overflow: hidden; }
+  .glow { position: absolute; width: 1600px; height: 1000px; border-radius: 50%;
+          background: radial-gradient(closest-side, rgba(120, 96, 220, 0.20), rgba(120, 96, 220, 0) 70%); }
+  .scene { position: absolute; inset: 0; opacity: 0; }
+  .a { will-change: transform, opacity, filter; }
+
+  /* Type */
+  .eyebrow { font-family: "JetBrains Mono", monospace; font-size: 30px; letter-spacing: 0.32em; color: var(--accent); }
+  .title { font-weight: 700; font-size: 104px; line-height: 0.98; letter-spacing: -0.04em; }
+  .title .acc, .acc { color: var(--accent); }
+  .chips { display: flex; flex-wrap: wrap; gap: 16px; }
+  .chip { font-family: "JetBrains Mono", monospace; font-size: 29px; color: #d4d4d8; padding: 12px 24px;
+          border-radius: 999px; background: #17171b; border: 1px solid var(--line); white-space: nowrap; }
+  .chip::before { content: "•"; margin-right: 12px; color: #71717a; }
+  .chip.on { background: #221f33; border-color: #4a4270; color: var(--accent); }
+  .chip.on::before { color: var(--accent); }
+
+  /* Left column of the feature scenes */
+  .left { position: absolute; left: 110px; top: 300px; width: 620px; }
+  .left .title { margin-top: 26px; }
+  .left .chips { margin-top: 44px; }
+
+  /* Device frames */
+  .browser { position: absolute; border-radius: 22px; background: #141417; border: 1px solid #2c2c32;
+             box-shadow: 0 40px 120px rgba(0, 0, 0, 0.6); overflow: hidden; }
+  .browser .bar { height: 54px; display: flex; align-items: center; gap: 10px; padding: 0 22px;
+                  background: #1b1b1f; border-bottom: 1px solid #2c2c32; }
+  .browser .bar i { width: 14px; height: 14px; border-radius: 50%; display: block; }
+  .browser .url { margin-left: 18px; flex: 1; height: 32px; border-radius: 8px; background: #26262b;
+                  font-size: 17px; color: #8b8b93; display: flex; align-items: center; padding: 0 16px; }
+  .browser .view { position: absolute; top: 54px; left: 0; right: 0; bottom: 0; overflow: hidden; }
+  .view img { position: absolute; left: 0; top: 0; width: 100%; }
+  .phone { position: absolute; border-radius: 64px; background: #050506; padding: 16px;
+           border: 2px solid #34343a; box-shadow: 0 40px 120px rgba(0, 0, 0, 0.7); }
+  .phone .screen { position: relative; width: 100%; height: 100%; border-radius: 50px; overflow: hidden; background: var(--bg); }
+  .phone .screen img { position: absolute; left: 0; top: 54px; width: 100%; }
+  .phone .status { position: absolute; top: 0; left: 0; right: 0; height: 54px; display: flex; align-items: center;
+                   justify-content: space-between; padding: 6px 34px 0; font-size: 17px; font-weight: 600; z-index: 1; }
+  .phone .island { position: absolute; top: 14px; left: 50%; width: 120px; height: 34px; margin-left: -60px;
+                   border-radius: 20px; background: #000; z-index: 2; }
+  .card { position: absolute; border-radius: 28px; overflow: hidden; border: 1px solid #2c2c32;
+          box-shadow: 0 40px 120px rgba(0, 0, 0, 0.6); background: #1a1a1d; }
+  .card img { position: absolute; left: 0; top: 0; width: 100%; }
+
+  /* Logo */
+  .logo { display: flex; align-items: center; gap: 34px; }
+  .mark { position: relative; width: 96px; height: 92px; }
+  .mark .b { position: absolute; left: 4px; top: 12px; width: 58px; height: 78px; border-radius: 11px;
+             background: #5b5b60; transform: rotate(-14deg); }
+  .mark .f { position: absolute; left: 32px; top: 2px; width: 60px; height: 80px; border-radius: 11px; background: #f4f4f5;
+             transform: rotate(8deg); display: flex; align-items: center; justify-content: center; color: #0b0b0d; font-size: 44px; }
+  .word { font-size: 150px; font-weight: 700; letter-spacing: -0.045em; }
+  .center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+
+  /* Under the hood */
+  .hood { position: absolute; left: 110px; right: 110px; top: 150px; }
+  .stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 40px; margin-top: 110px; }
+  .stat { border-top: 1px solid #2e2e34; padding-top: 34px; position: relative; }
+  .stat .rule { position: absolute; left: 0; top: -1px; height: 2px; background: var(--accent); }
+  .stat .v { font-size: 84px; font-weight: 300; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .stat .l { margin-top: 14px; font-size: 27px; line-height: 1.35; color: var(--muted); }
+  .hood .chips { margin-top: 90px; flex-wrap: nowrap; gap: 14px; }
+  .hood .chip { font-size: 25px; padding: 10px 20px; }
+
+  /* Chrome */
+  #progress { position: absolute; left: 110px; right: 110px; bottom: 70px; height: 2px; background: #1f1f24; }
+  #progress i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); opacity: 0.8; }
+  #clock { position: absolute; right: 110px; bottom: 92px; font-family: "JetBrains Mono", monospace; font-size: 24px; color: #6b6b73; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="glow a" id="glow"></div>
+
+  <!-- 0. Intro -->
+  <section class="scene" id="s-intro">
+    <div class="center">
+      <div class="logo a" id="i-logo"><div class="mark"><div class="b"></div><div class="f">&spades;</div></div><div class="word">Suited</div></div>
+      <div style="margin-top: 34px; font-size: 52px; letter-spacing: -0.01em; color: var(--muted)">
+        <span class="a" id="i-w1" style="display:inline-block">Play.</span>
+        <span class="a acc" id="i-w2" style="display:inline-block">Analyse.</span>
+        <span class="a" id="i-w3" style="display:inline-block">Learn.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 1. Play -->
+  <section class="scene" id="s-play">
+    <div class="left">
+      <div class="eyebrow a" id="p-eye">01 PLAY</div>
+      <div class="title a" id="p-title">Play with<br>friends.</div>
+      <div class="chips">
+        <span class="chip a" id="p-c1">2&ndash;4 players</span>
+        <span class="chip a" id="p-c2">side pots</span>
+        <span class="chip a" id="p-c3">turn timer</span>
+        <span class="chip a" id="p-c4">Telegram Mini App</span>
+      </div>
+    </div>
+    <div class="browser a" id="p-browser" style="left: 760px; top: 170px; width: 1060px; height: 716px">
+      <div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><div class="url">suited-ai.vercel.app/play</div></div>
+      <div class="view"><img src="assets/desktop-play.png" alt=""></div>
+    </div>
+    <div class="phone a" id="p-phone" style="left: 1450px; top: 250px; width: 380px; height: 700px">
+      <div class="screen"><div class="island"></div><div class="status"><span>9:41</span><span style="letter-spacing:2px">&#9679;&#9679;&#9679; &#9646;</span></div><img id="p-phone-img" src="assets/phone-table.png" alt=""></div>
+    </div>
+  </section>
+
+  <!-- 2. Analyse -->
+  <section class="scene" id="s-coach">
+    <div class="left" style="top: 270px">
+      <div class="eyebrow a" id="c-eye">02 ANALYSE</div>
+      <div class="title a" id="c-title"><span class="acc">AI coach</span><br>for every<br>decision.</div>
+      <div class="chips">
+        <span class="chip a" id="c-c1">engine as tools</span>
+        <span class="chip a" id="c-c2">BM25 + vectors</span>
+        <span class="chip a" id="c-c3">cited sources</span>
+        <span class="chip a" id="c-c4">numbers checked</span>
+      </div>
+    </div>
+    <div class="card a" id="c-card" style="left: 900px; top: 110px; width: 860px; height: 860px">
+      <img id="c-img" src="assets/coach.png" alt="">
+    </div>
+  </section>
+
+  <!-- 3. Learn -->
+  <section class="scene" id="s-learn">
+    <div class="left">
+      <div class="eyebrow a" id="l-eye">03 LEARN</div>
+      <div class="title a" id="l-title">Every number<br>from the<br><span class="acc">engine.</span></div>
+      <div class="chips">
+        <span class="chip a" id="l-c1">exact equity</span>
+        <span class="chip a" id="l-c2">Monte Carlo</span>
+        <span class="chip a" id="l-c3">Nash push/fold</span>
+      </div>
+    </div>
+    <div class="browser a" id="l-browser" style="left: 760px; top: 190px; width: 1060px; height: 700px">
+      <div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><div class="url">suited-ai.vercel.app/pushfold</div></div>
+      <div class="view"><img id="l-pf" src="assets/pushfold.png" alt=""></div>
+    </div>
+    <div class="card a" id="l-card" style="left: 900px; top: 110px; width: 700px; height: 860px">
+      <img id="l-img" src="assets/review.png" alt="">
+    </div>
+  </section>
+
+  <!-- 4. Under the hood -->
+  <section class="scene" id="s-hood">
+    <div class="hood">
+      <div class="eyebrow a" id="h-eye">UNDER THE HOOD</div>
+      <div class="title a" id="h-title" style="margin-top: 26px; font-size: 96px">An engine built <span class="acc">in-house.</span></div>
+      <div class="stats" id="h-stats"></div>
+      <div class="chips" id="h-chips"></div>
+    </div>
+  </section>
+
+  <!-- 5. Outro -->
+  <section class="scene" id="s-outro">
+    <div class="center">
+      <div class="logo a" id="o-logo"><div class="mark"><div class="b"></div><div class="f">&spades;</div></div><div class="word">Suited</div></div>
+      <div class="a" id="o-tag" style="margin-top: 30px; font-size: 56px; font-weight: 600; letter-spacing: -0.02em">Every decision, <span class="acc">explained.</span></div>
+      <div class="a" id="o-url" style="margin-top: 44px; padding: 16px 40px; border-radius: 999px; background: #f4f4f5; color: #0b0b0d; font-size: 40px; font-weight: 600">suited-ai.vercel.app</div>
+    </div>
+  </section>
+
+  <div id="progress"><i id="bar"></i></div>
+  <div id="clock">00:00</div>
+</div>
+
+<script>
+// ---- Copy and numbers (every stat comes from the benchmark reports in docs/) ----
+const STATS = [
+  { to: 9.7, fmt: (v) => v.toFixed(1) + "M", label: "7-card hands evaluated per second" },
+  { to: 133.8, fmt: (v) => v.toFixed(1) + "M", label: "7-card hands checked, every one" },
+  { to: 30, fmt: (v) => "<" + Math.round(v) + " ms", label: "to solve a push/fold chart exactly (LP)" },
+  { to: 95.6, fmt: (v) => v.toFixed(1) + "%", label: "retrieval recall@5 on labelled questions" },
+  { to: 0, fmt: () => "0", label: "hidden cards leaked in 2,280 coach answers" },
+];
+const TECH = ["CFR+", "MCCFR", "linear programming", "NumPy", "FastAPI", "pgvector", "Next.js", "TypeScript"];
+const DURATION = 30;
+
+// ---- Timeline: [start, end] of each scene in seconds ----
+const T = { intro: [0, 3.6], play: [3.6, 9.4], coach: [9.4, 15.4], learn: [15.4, 21.4], hood: [21.4, 26.8], outro: [26.8, 30] };
+
+document.getElementById("h-stats").innerHTML = STATS.map((s, i) =>
+  `<div class="stat a" id="h-s${i}"><div class="rule" id="h-r${i}"></div><div class="v" id="h-v${i}"></div><div class="l">${s.label}</div></div>`).join("");
+document.getElementById("h-chips").innerHTML = TECH.map((x, i) =>
+  `<span class="chip a${i === 2 ? " on" : ""}" id="h-c${i}">${x}</span>`).join("");
+
+// ---- Helpers ----
+const $ = (id) => document.getElementById(id);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const ease = (x) => 1 - Math.pow(1 - clamp(x), 3);           // ease-out cubic
+const inOut = (x) => { x = clamp(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const lerp = (a, b, k) => a + (b - a) * k;
+const prog = (t, t0, d) => ease((t - t0) / d);
+
+/** Fade and rise in at t0, and (optionally) fade out from t1. */
+function rise(id, t, t0, { d = 0.7, y = 34, blur = 10, out = null, outD = 0.45, x = 0, scale = 1 } = {}) {
+  const el = $(id); if (!el) return;
+  let k = prog(t, t0, d);
+  let o = k, ty = lerp(y, 0, k), tx = lerp(x, 0, k), b = lerp(blur, 0, k), s = lerp(scale, 1, k);
+  if (out !== null && t > out) {
+    const q = clamp((t - out) / outD);
+    o *= 1 - q; ty -= 24 * inOut(q); b += 8 * q;
+  }
+  el.style.opacity = o.toFixed(3);
+  el.style.transform = `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${s.toFixed(4)})`;
+  el.style.filter = b > 0.05 ? `blur(${b.toFixed(2)}px)` : "none";
+}
+
+function sceneOpacity(id, t, [a, b]) {
+  const fadeIn = a === 0 ? 1 : clamp((t - a) / 0.35);
+  const fadeOut = b >= DURATION ? 1 : clamp((b - t) / 0.35);
+  $(id).style.opacity = Math.min(fadeIn, fadeOut).toFixed(3);
+  $(id).style.visibility = t >= a - 0.01 && t <= b + 0.01 ? "visible" : "hidden";
+}
+
+/** Pan an image inside its frame from fraction f0 to f1 of the scrollable height. */
+function pan(imgId, frameH, t, t0, t1, f0, f1) {
+  const img = $(imgId);
+  const room = Math.max(0, img.offsetHeight - frameH);
+  const k = inOut((t - t0) / (t1 - t0));
+  img.style.transform = `translateY(${(-room * lerp(f0, f1, k)).toFixed(1)}px)`;
+}
+
+// ---- The frame function ----
+window.render = function (t) {
+  for (const [k, v] of Object.entries({ intro: "s-intro", play: "s-play", coach: "s-coach", learn: "s-learn", hood: "s-hood", outro: "s-outro" }))
+    sceneOpacity(v, t, T[k]);
+
+  // Background glow drifts slowly.
+  const g = $("glow");
+  g.style.left = (160 + 260 * Math.sin(t * 0.18)).toFixed(1) + "px";
+  g.style.top = (260 + 80 * Math.cos(t * 0.23)).toFixed(1) + "px";
+
+  // 0. Intro
+  rise("i-logo", t, 0.15, { d: 0.9, y: 0, scale: 0.92, blur: 14, out: 3.1 });
+  rise("i-w1", t, 1.0, { d: 0.6, y: 20, out: 3.1 });
+  rise("i-w2", t, 1.4, { d: 0.6, y: 20, out: 3.15 });
+  rise("i-w3", t, 1.8, { d: 0.6, y: 20, out: 3.2 });
+
+  // 1. Play
+  const p0 = T.play[0], p1 = T.play[1];
+  rise("p-eye", t, p0 + 0.1, { out: p1 - 0.5 });
+  rise("p-title", t, p0 + 0.25, { d: 0.8, y: 46, blur: 14, out: p1 - 0.5 });
+  ["p-c1", "p-c2", "p-c3", "p-c4"].forEach((id, i) => rise(id, t, p0 + 1.0 + 0.35 * i, { d: 0.5, y: 18, blur: 6, out: p1 - 0.5 }));
+  rise("p-browser", t, p0 + 0.2, { d: 1.0, y: 60, blur: 0, out: p1 - 0.45 });
+  rise("p-phone", t, p0 + 0.9, { d: 1.0, y: 0, x: 160, blur: 0, out: p1 - 0.45 });
+  pan("p-phone-img", 614, t, p0 + 2.2, p1 - 0.8, 0, 1);
+
+  // 2. Analyse
+  const c0 = T.coach[0], c1 = T.coach[1];
+  rise("c-eye", t, c0 + 0.1, { out: c1 - 0.5 });
+  rise("c-title", t, c0 + 0.25, { d: 0.8, y: 46, blur: 14, out: c1 - 0.5 });
+  ["c-c1", "c-c2", "c-c3", "c-c4"].forEach((id, i) => rise(id, t, c0 + 1.0 + 0.35 * i, { d: 0.5, y: 18, blur: 6, out: c1 - 0.5 }));
+  rise("c-card", t, c0 + 0.3, { d: 1.0, y: 70, blur: 0, out: c1 - 0.45 });
+  pan("c-img", 860, t, c0 + 1.6, c1 - 0.9, 0, 1);
+
+  // 3. Learn: the hand review, then the push/fold chart.
+  const l0 = T.learn[0], l1 = T.learn[1], swap = l0 + 3.2;
+  rise("l-eye", t, l0 + 0.1, { out: l1 - 0.5 });
+  rise("l-title", t, l0 + 0.25, { d: 0.8, y: 46, blur: 14, out: l1 - 0.5 });
+  ["l-c1", "l-c2", "l-c3"].forEach((id, i) => rise(id, t, l0 + 1.0 + 0.35 * i, { d: 0.5, y: 18, blur: 6, out: l1 - 0.5 }));
+  rise("l-card", t, l0 + 0.3, { d: 1.0, y: 70, blur: 0, out: swap, outD: 0.5 });
+  pan("l-img", 860, t, l0 + 1.2, swap, 0, 0.75);
+  rise("l-browser", t, swap + 0.1, { d: 0.9, y: 60, blur: 0, out: l1 - 0.45 });
+  pan("l-pf", 646, t, swap + 0.6, l1 - 0.6, 0.15, 0.85);
+
+  // 4. Under the hood: stats count up one after another.
+  const h0 = T.hood[0], h1 = T.hood[1];
+  rise("h-eye", t, h0 + 0.1, { out: h1 - 0.5 });
+  rise("h-title", t, h0 + 0.25, { d: 0.8, y: 40, blur: 12, out: h1 - 0.5 });
+  STATS.forEach((s, i) => {
+    const s0 = h0 + 0.8 + 0.3 * i;
+    rise("h-s" + i, t, s0, { d: 0.6, y: 26, blur: 6, out: h1 - 0.5 });
+    const k = prog(t, s0, 1.4);
+    $("h-v" + i).textContent = s.fmt(s.to * k);
+    $("h-r" + i).style.width = (100 * k).toFixed(1) + "%";
+  });
+  TECH.forEach((_, i) => rise("h-c" + i, t, h0 + 2.4 + 0.12 * i, { d: 0.45, y: 14, blur: 4, out: h1 - 0.5 }));
+
+  // 5. Outro
+  const o0 = T.outro[0];
+  rise("o-logo", t, o0 + 0.15, { d: 0.9, y: 0, scale: 0.92, blur: 14 });
+  rise("o-tag", t, o0 + 0.7, { d: 0.7, y: 24 });
+  rise("o-url", t, o0 + 1.2, { d: 0.6, y: 16, blur: 4 });
+
+  // Progress bar and clock, hidden on the intro and outro.
+  const chrome = clamp((t - T.play[0]) / 0.4) * clamp((T.outro[0] - t) / 0.4);
+  $("progress").style.opacity = $("clock").style.opacity = chrome.toFixed(3);
+  $("bar").style.width = (100 * clamp((t - T.play[0]) / (T.outro[0] - T.play[0]))).toFixed(2) + "%";
+  const sec = Math.floor(Math.max(0, t - T.play[0]));
+  $("clock").textContent = "00:" + String(sec).padStart(2, "0");
+};
+
+window.DURATION = DURATION;
+window.ready = Promise.all([...document.images].map((i) => i.decode().catch(() => {}))).then(() => document.fonts.ready);
+window.ready.then(() => {
+  render(0);
+  // Real-time preview when opened in a browser (render.mjs passes ?still).
+  if (!location.search.includes("still")) {
+    const start = performance.now();
+    const loop = () => { render(((performance.now() - start) / 1000) % DURATION); requestAnimationFrame(loop); };
+    requestAnimationFrame(loop);
+  }
+});
+</script>
+</body>
+</html>
