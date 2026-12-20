@@ -1,22 +1,44 @@
 # Suited
 
-Find out why you lost the pot: an AI coach reviews your poker hands with odds from its own engine. You can also play the computer or up to three friends with free chips. (It was called Poker Odds Lab before.)
+**An AI coach for decisions under uncertainty, grounded in its own game-theory engine.**
+You play a hand of Texas Hold'em, ask the coach about any decision, and it answers by calling a
+purpose-built equity engine and citing the rule or concept behind each answer. The model does
+not estimate odds itself, and every percentage in an answer is checked against the engine's
+output; any that do not match are flagged under the answer.
 
-Under the hood it is a poker analysis tool built for study: hand evaluation, equity calculation, range tools,
-game-theory solvers, a heads-up push/fold Nash solver, and play-money Texas Hold'em: against
-the computer, or with up to three friends at a private table that also runs as a Telegram
-Mini App. It runs as a Python engine, a
-FastAPI service and a Next.js front end.
+**Live demo:** [suited-ai.vercel.app](https://suited-ai.vercel.app) ·
+**API docs:** [poker-equity-engine.onrender.com/docs](https://poker-equity-engine.onrender.com/docs) ·
+Python engine, FastAPI, Next.js, PostgreSQL + pgvector
 
-**Live demo:** [suited-ai.vercel.app](https://suited-ai.vercel.app)
-(API: [poker-equity-engine.onrender.com](https://poker-equity-engine.onrender.com/docs)).
-You can [play a hand](https://suited-ai.vercel.app/play) or
-[open a private table](https://suited-ai.vercel.app/tables) there. Games are saved in a
-hosted PostgreSQL database (Neon). The API runs on a free Render instance that sleeps when idle,
-so the first request after a quiet period can take up to a minute while it wakes up.
+![The home page: a headline, a short pitch and an example answer from the hand coach](docs/images/home.png)
 
-> For study only. The game uses free play chips that cannot be bought, cashed out or exchanged.
-> The project takes no real-money bets and does not connect to any gambling service.
+## Highlights
+
+| | |
+|---|---|
+| **Exact, fast evaluator** | 9.7M 7-card hands per second (NumPy, batched). Checked against all 133,784,560 7-card hands and cross-checked with an independent evaluator. |
+| **Game-theory solvers** | CFR, CFR+ and MCCFR on Kuhn and Leduc poker. A heads-up all-in-or-fold Nash solver, both by CFR+ and as an exact linear program (exploitability 0 to machine precision, solved in 4 to 7 ms). |
+| **Tool-using LLM coach** | The model calls the engine (`review_hand`, `equity`, `parse_range`, `pushfold_chart`, `search_docs`) instead of estimating. Guardrails run on the server: the model never receives the opponent's hidden cards, so a prompt injection cannot reveal them (0 leaks in 2,280 answers). |
+| **Retrieval with citations** | Hybrid BM25 + vector search (pgvector, HNSW) over an original knowledge base. 95.6% recall@5 on a labelled question set, gated in CI. Citations that their passage does not support are moved or removed. |
+| **Measured, not assumed** | A 240-question eval reports hallucinated numbers, tool choice, refusals, leaks and judge scores. CI replays a recorded run with no model calls and fails on regressions. |
+| **Production habits** | Rate limiting, LRU/Redis caching, spending caps and a kill switch for the LLM, Alembic migrations, an OpenAPI contract with generated TypeScript types, CI on SQLite and PostgreSQL, Playwright tests on desktop and phone sizes. |
+| **Multiplayer** | Private tables for 2 to 4 players with side pots, a turn timer and host controls, in a browser or as a Telegram Mini App. A seeded test plays 4,000 random hands and checks that no chip is created or lost. |
+
+<table>
+<tr>
+<td width="50%"><img src="docs/images/coach.png" alt="The hand coach answering 'Was my last decision good?' with the engine's equity and expected-value numbers"></td>
+<td width="50%"><img src="docs/images/review.png" alt="The hand review: equity on each street against any two cards and against strong hands, and what each call needed"></td>
+</tr>
+<tr>
+<td>The coach answers a real question about a finished hand, using numbers from the engine.</td>
+<td>The hand review: equity on every street and what each call needed to break even.</td>
+</tr>
+</table>
+
+![All-in-or-fold charts at 10 big blinds, solved as a heads-up Nash equilibrium](docs/images/pushfold.png)
+
+The API runs on a free Render instance that sleeps when idle, so the first request after a quiet
+period can take up to a minute while it wakes up.
 
 ## Architecture
 
@@ -312,7 +334,9 @@ docker run --rm -p 8000:8000 -e ALLOWED_ORIGINS=http://localhost:3000 poker-api
 - **The computer opponent is rule-based.** It estimates equity against a random hand with
   hand-tuned adjustments. Its playing strength has not been measured.
 - **Free-tier hosting.** The API runs as a Docker service on Render's free plan, which sleeps
-  when idle (cold start up to a minute). A paid instance or a keep-alive ping would remove it.
+  when idle (cold start up to a minute). `.github/workflows/keep-api-awake.yml` asks GitHub to
+  ping `/health` every 10 minutes, but GitHub runs frequent schedules only every few hours, so
+  the cold start still happens. An external uptime monitor or a paid instance would remove it.
   The database is on Neon's free plan, which has usage limits and also sleeps when idle.
 - **Checked in a browser.** The deployed site was clicked through against the live API
   (equity, ranges, push/fold, solvers), and the API was checked with an independent
@@ -331,6 +355,11 @@ web/       Next.js front end (Vercel): Tailwind, TanStack Query, Zod, Playwright
 docs/      API contract, build plan, benchmark reports, knowledge/ (articles the coach cites)
 .github/   CI workflow
 ```
+
+## Scope
+
+Suited is a study tool for game theory and decision making. Its games use play chips only:
+there are no payments, and chips cannot be bought or exchanged.
 
 ## License
 

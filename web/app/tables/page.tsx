@@ -11,8 +11,7 @@ export default function TablesPage() {
       <header className="page-head">
         <h1>Play with friends</h1>
         <p className="lead">
-          Make a private table, send the link, and play Texas Hold&rsquo;em with up to three friends. Play chips
-          only: they cannot be bought, cashed out or swapped for anything.
+          Make a private table, send the link, and play Texas Hold&rsquo;em with up to three friends.
         </p>
       </header>
       <PlayerGate>

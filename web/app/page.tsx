@@ -57,16 +57,16 @@ export default function HomePage() {
     <div className="hub">
       <section className="hub-hero" aria-labelledby="hub-title">
         <div>
-          <h1 id="hub-title">Find out why you lost the&nbsp;pot.</h1>
+          <h1 id="hub-title">Every decision, explained.</h1>
           <p className="lead">
-            Play a hand against the computer, then ask the coach what went wrong. It works out the odds with this
+            Play a hand against the computer, then ask the coach about any decision. It works out the odds with this
             app&rsquo;s own engine and links the rule behind each answer.
           </p>
           <div className="hub-actions">
             <Link href="/play" className="btn large">Play a hand</Link>
             <Link href="/coach" className="btn-secondary large">See how the coach works</Link>
           </div>
-          <p className="hub-note">No sign-up and no money: you play with free chips that cannot be bought or cashed out.</p>
+          <p className="hub-note">No sign-up needed.</p>
         </div>
         <CoachExample />
       </section>

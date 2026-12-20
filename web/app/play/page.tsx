@@ -75,8 +75,8 @@ export default function PlayPage() {
           <header className="page-head">
             <h1>Play a hand</h1>
             <p className="lead">
-              Texas Hold&rsquo;em against the computer. Play chips only: they cannot be bought, cashed out or
-              swapped for anything.
+              Texas Hold&rsquo;em against the computer. When the hand ends, ask the coach about any decision
+              you made.
             </p>
           </header>
         </>

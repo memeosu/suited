@@ -10,7 +10,7 @@ import WakeApi from "@/components/WakeApi";
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
 const description =
-  "An AI poker coach that reviews your hands with real odds from its own engine. Play the computer with free chips and ask why you lost the pot, or open a table for up to four friends.";
+  "An AI coach for poker decisions, grounded in its own game-theory engine. Play a hand against the computer and ask about any decision, or open a table for up to four friends.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://suited-ai.vercel.app"),
@@ -33,7 +33,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Nav />
         <main id="main" className="container">{children}</main>
         <footer className="site">
-          <span>Play chips only. They cannot be bought, cashed out or exchanged.</span>
+          <span>A study tool. No real money is involved.</span>
           <Link href="/about">Poker terms explained</Link>
         </footer>
       </body>

@@ -9,7 +9,7 @@ export default function AboutPage() {
     <>
       <header className="page-head">
         <h1>Learn the basics</h1>
-        <p className="lead">Every term you will see in this app, in plain language. Nothing here involves real money.</p>
+        <p className="lead">Every term you will see in this app, in plain language.</p>
       </header>
 
       <section className="section" aria-labelledby="start-title">
