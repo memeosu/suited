@@ -1,6 +1,6 @@
 {
-  "hash": "690be150eb780f2f70a3dffffbfa0b225069e0e312904e1ffc6ab27ae482986f",
-  "chunks": 217,
+  "hash": "15098a356aa0673999442c0ac53e32d4911ae410790d4d909f32f5cfada70730",
+  "chunks": 225,
   "sources": [
     {
       "path": "docs/knowledge/rules/betting-basics.md",
@@ -76,6 +76,10 @@
     },
     {
       "path": "docs/knowledge/strategy/check-raise.md",
+      "kind": "markdown"
+    },
+    {
+      "path": "docs/knowledge/strategy/three-betting.md",
       "kind": "markdown"
     },
     {

@@ -202,7 +202,7 @@ python -m evals.retrieval.run --out evals/results/retrieval-<date>.json
 python -m evals.retrieval.run --check --min-recall5 0.90       # the CI gate
 ```
 
-`retrieval/questions.jsonl` holds 91 questions in six categories: rules, concepts, strategy,
+`retrieval/questions.jsonl` holds 93 questions in six categories: rules, concepts, strategy,
 solvers, app and glossary. Each has a `relevant` list of chunk-id prefixes (document slug, `--`,
 section anchor), or a bare document slug for anywhere in that document. A chunk is a hit when its
 id equals a label or starts with the label and `--`. Labels were written by reading the chunks in
