@@ -1,6 +1,6 @@
 {
-  "hash": "ecb48b012e8d7fdacdd21c45cb4b440dd0b6edd572be84c857f4986473eb4236",
-  "chunks": 224,
+  "hash": "85e8b9c881b5d049292dd3fa616be3ed83e677bb996e22a17bc670703e8aebfb",
+  "chunks": 226,
   "sources": [
     {
       "path": "docs/knowledge/rules/betting-basics.md",
@@ -79,15 +79,15 @@
       "kind": "markdown"
     },
     {
+      "path": "docs/knowledge/strategy/three-betting.md",
+      "kind": "markdown"
+    },
+    {
       "path": "docs/knowledge/strategy/semi-bluff.md",
       "kind": "markdown"
     },
     {
       "path": "docs/knowledge/strategy/continuation-bet.md",
-      "kind": "markdown"
-    },
-    {
-      "path": "docs/knowledge/strategy/three-betting.md",
       "kind": "markdown"
     },
     {
