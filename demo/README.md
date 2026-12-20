@@ -12,6 +12,10 @@ NODE_PATH=$(npm root -g) node demo/render.mjs --stills 6.5,25.5
 
 Set `CHROMIUM` to a browser path if Playwright cannot find its own.
 
+If `audio/soundtrack.mp3` exists, the render adds it to the MP4, levelled to
+-16 LUFS with a short fade at each end. The track is an instrumental generated
+with ElevenLabs Music v2.5 through Higgsfield. The GIF and WebP are silent.
+
 The README and portfolio animations come from the MP4:
 
 ```bash

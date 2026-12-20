@@ -3,7 +3,7 @@
 //   node demo/render.mjs --stills 2,8,13 -> demo/out/still-<t>.png for a quick look
 // Needs Playwright with Chromium, and ffmpeg on the PATH. Set CHROMIUM to use a specific browser.
 import { createRequire } from "node:module";
-import { mkdirSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -38,8 +38,15 @@ if (stillsArg > -1) {
     if (i % 150 === 0) console.log(`frame ${i} / ${n}`);
   }
   const mp4 = join(out, "suited-demo.mp4");
+  // The soundtrack is optional: without it the video is silent.
+  const track = join(here, "audio", "soundtrack.mp3");
+  const audio = existsSync(track)
+    ? ["-i", track, "-af", `loudnorm=I=-16:TP=-1.5,afade=t=in:d=0.3,afade=t=out:st=${duration - 1.5}:d=1.5`,
+       "-c:a", "aac", "-b:a", "160k", "-shortest"]
+    : [];
   const r = spawnSync("ffmpeg", ["-v", "error", "-y", "-framerate", String(FPS), "-i", join(frames, "%05d.png"),
-    "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", mp4], { stdio: "inherit" });
+    ...audio, "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", mp4],
+    { stdio: "inherit" });
   if (r.status !== 0) process.exit(r.status ?? 1);
   console.log("wrote", mp4);
 }
