@@ -16,3 +16,5 @@ playwright-report/
 api/evals/runs/
 # Local MLflow tracking store (evals --mlflow; see api/evals/tracking.py)
 api/evals/mlruns/
+# Staged upload for the Hugging Face dataset (python -m evals.hf_dataset stage)
+api/evals/hf_upload/
