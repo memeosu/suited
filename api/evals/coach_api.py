@@ -24,6 +24,7 @@ ChatClient = llm.ChatClient
 ChatResponse = llm.ChatResponse
 ToolCallRequest = llm.ToolCallRequest
 OpenAICompatClient = llm.OpenAICompatClient
+DIALECTS = llm.DIALECTS
 TOOL_SPECS = tools.TOOL_SPECS
 run_coach = agent.run_coach
 ENGINES = ("loop", "graph")

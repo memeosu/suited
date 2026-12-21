@@ -81,6 +81,37 @@ pass `--no-judge` or a `--judge-model` that the Gemini endpoint serves. `--free`
 with no price at zero cost, since the free tier charges nothing; pass it again when replaying the
 recording.
 
+### Open-weight models
+
+`--dialect open` is for open-weight models behind an OpenAI-compatible server: Ollama or vLLM on
+your own machine, or the Hugging Face router for models too big to run locally (gpt-oss-120b,
+Llama 4). It sends plain OpenAI options, `reasoning_effort` only while thinking is on (`max` is
+sent as `high`), and records the model's reasoning without sending it back.
+
+Local, with Ollama (no key needed for a server on this machine):
+
+```
+ollama pull qwen3:8b
+ollama create qwen3-8b-coach -f ../deploy/ollama/qwen3-8b-coach.Modelfile
+python -m evals.run_eval --models qwen3-8b-coach --base-url http://localhost:11434/v1 \
+    --dialect open --free --thinking on --effort low --limit 20 --no-judge --workers 1
+```
+
+Use the Modelfile's model, not `qwen3:8b` as pulled: Ollama's default 4,096-token context can
+cut a turn short once the model reasons at length. Keep `--workers 1` on a single consumer GPU;
+parallel questions share it and each one gets slower.
+
+Hosted, with the Hugging Face router (set `HF_TOKEN` yourself; it needs the "Inference Providers"
+permission):
+
+```
+python -m evals.run_eval --models openai/gpt-oss-120b --base-url https://router.huggingface.co/v1 \
+    --dialect open --api-key-env HF_TOKEN --no-judge --limit 20
+```
+
+The API takes the same settings: `COACH_BASE_URL`, `COACH_MODEL`, `COACH_DIALECT=open`, and
+`COACH_FREE=1` for a model on your own machine (`COACH_API_KEY` can be any value for Ollama).
+
 `--engine graph` runs the LangGraph coach (`pokerapi.coach.agent_graph`, `COACH_ENGINE=graph` in
 the API) instead of the plain loop. It needs the `[graph]` extra (`pip install -e '.[graph]'`).
 The graph sends an answer whose percentages no tool supports back to the model once, so compare

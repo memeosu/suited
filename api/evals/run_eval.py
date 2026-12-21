@@ -21,10 +21,11 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 from evals import metrics
 from evals.build_dataset import DATASET
-from evals.coach_api import OpenAICompatClient, Retriever
+from evals.coach_api import DIALECTS, OpenAICompatClient, Retriever
 from evals.judge import JUDGE_MODEL
 from evals.live import run_live_items
 from evals.runner import (
@@ -64,6 +65,11 @@ def parse_thinking(value: str) -> list[bool]:
     return out
 
 
+def is_local_url(url: str) -> bool:
+    """True for a server on this machine, which needs no API key."""
+    return urlparse(url).hostname in ("localhost", "127.0.0.1", "::1", "host.docker.internal")
+
+
 def parse_efforts(value: str) -> list[str]:
     out = _csv(value)
     bad = [e for e in out if e not in EFFORTS]
@@ -101,8 +107,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--dialect",
         default="deepseek",
-        choices=["deepseek", "gemini"],
-        help="request options the API takes: deepseek (default) or gemini",
+        choices=list(DIALECTS),
+        help="request options the API takes: deepseek (default), gemini, or open (open-weight "
+        "models on Ollama, vLLM or the Hugging Face router)",
     )
     p.add_argument(
         "--api-key-env",
@@ -299,6 +306,8 @@ def live(args: argparse.Namespace) -> int:
     else:
         key = os.environ.get("COACH_API_KEY") or os.environ.get("DEEPSEEK_API_KEY")
         missing = "set COACH_API_KEY or DEEPSEEK_API_KEY for a live run"
+    if not key and is_local_url(args.base_url):
+        key = "local"  # Ollama and a local vLLM take any key
     if not key:
         print(missing, file=sys.stderr)
         return 2

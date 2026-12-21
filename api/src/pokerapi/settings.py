@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass, field
 
-from .coach.llm import GEMINI_OPENAI_BASE_URL
+from .coach.llm import DIALECTS, GEMINI_OPENAI_BASE_URL
 
 
 def _csv(value: str) -> list[str]:
@@ -94,8 +94,8 @@ def _engine(value: str) -> str:
 
 def _dialect(value: str, name: str) -> str:
     v = value.strip().lower()
-    if v not in ("gemini", "deepseek"):
-        raise ValueError(f"{name} must be gemini or deepseek, got {value!r}")
+    if v not in DIALECTS:
+        raise ValueError(f"{name} must be one of {', '.join(DIALECTS)}, got {value!r}")
     return v
 
 
@@ -125,6 +125,11 @@ class Settings:
                          Without a key the coach answers 503. A secret: never printed
     COACH_BASE_URL       OpenAI-compatible API base URL (default https://api.deepseek.com)
     COACH_MODEL          model name (default deepseek-flash; also deepseek-v4-pro)
+    COACH_DIALECT        "deepseek", "gemini" or "open": which request options the coach's API
+                         takes (default deepseek). "open" is for open-weight models on Ollama,
+                         vLLM or the Hugging Face router (https://router.huggingface.co/v1)
+    COACH_FREE           "1" or "0": the primary's answers cost nothing in the spend ledger, as
+                         for a model on your own machine (default 0)
     COACH_MAX_ROUNDS     model calls per question before the coach gives up (default 6)
     COACH_RATE_PER_MIN   coach questions per minute per client IP; 0 disables (default 6)
     COACH_RATE_BURST     coach questions allowed at once before that rate applies (default 3)
@@ -153,7 +158,7 @@ class Settings:
     COACH_FALLBACK_BASE_URL  the fallback's OpenAI-compatible base URL (default Google's Gemini
                          endpoint)
     COACH_FALLBACK_MODEL model name for the fallback (default gemini-2.5-flash)
-    COACH_FALLBACK_DIALECT  "gemini" or "deepseek": which request options the fallback takes
+    COACH_FALLBACK_DIALECT  "gemini", "deepseek" or "open": which request options the fallback takes
                          (default gemini)
     COACH_FALLBACK_EFFORT  thinking effort for the fallback: none (thinking off), low, medium or
                          high (default low)
@@ -189,6 +194,8 @@ class Settings:
     coach_api_key: str | None = field(default=None, repr=False)  # a secret: never print it
     coach_base_url: str = "https://api.deepseek.com"
     coach_model: str = "deepseek-flash"
+    coach_dialect: str = "deepseek"
+    coach_free: bool = False
     coach_max_rounds: int = 6
     coach_thinking: bool = True
     coach_effort: str = "high"
@@ -243,6 +250,8 @@ class Settings:
             coach_api_key=e.get("COACH_API_KEY") or e.get("DEEPSEEK_API_KEY") or None,
             coach_base_url=e.get("COACH_BASE_URL") or "https://api.deepseek.com",
             coach_model=e.get("COACH_MODEL") or "deepseek-flash",
+            coach_dialect=_dialect(e.get("COACH_DIALECT") or "deepseek", "COACH_DIALECT"),
+            coach_free=_flag(e.get("COACH_FREE", "0"), "COACH_FREE"),
             coach_max_rounds=_max_rounds(e.get("COACH_MAX_ROUNDS", "6")),
             coach_thinking=_flag(e.get("COACH_THINKING", "1"), "COACH_THINKING"),
             coach_effort=_effort(e.get("COACH_EFFORT", "high")),
