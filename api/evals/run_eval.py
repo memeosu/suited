@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
-from evals import metrics
+from evals import hf_dataset, metrics
 from evals.build_dataset import DATASET
 from evals.coach_api import DIALECTS, OpenAICompatClient, Retriever
 from evals.judge import JUDGE_MODEL
@@ -130,7 +130,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="record an MLflow trace per question: model calls, and graph nodes with "
         "--engine graph (live runs only; implies --mlflow)",
     )
-    p.add_argument("--dataset", type=Path, default=DATASET)
+    p.add_argument(
+        "--dataset",
+        type=hf_dataset.resolve,
+        default=DATASET,
+        help="the questions file, or hf:OWNER/NAME[@REVISION] for the Hugging Face Hub copy",
+    )
     p.add_argument("--record", type=Path, default=None)
     p.add_argument("--replay", type=Path, default=None)
     p.add_argument(

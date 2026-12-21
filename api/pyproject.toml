@@ -31,6 +31,8 @@ graph = ["langgraph>=1.0,<2"]
 # MLflow tracking for the evals (--mlflow; see evals/tracking.py). The light client only: for the
 # UI, also pip install mlflow.
 mlflow = ["mlflow-skinny>=3,<4"]
+# Load the eval dataset from the Hugging Face Hub (--dataset hf:OWNER/NAME; see evals/hf_dataset.py).
+hf = ["huggingface_hub>=0.24"]
 # The MCP server for the engine's tools (pokerapi-mcp).
 mcp = ["mcp>=2.3,<3"]
 

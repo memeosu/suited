@@ -26,6 +26,7 @@ Run everything from `api/` unless a command says otherwise. Install the packages
 | `results/` | Retrieval results (`retrieval-<date>.json`) |
 | `coach_api.py` | The only place the evals import `pokerapi.coach` from |
 | `tracking.py` | Optional MLflow logging for both evals (`--mlflow`), traces (`--trace`) and backfill |
+| `hf_dataset.py` | The dataset on the Hugging Face Hub: stage the upload, load it with `--dataset hf:...` |
 | `data/fixture_run.jsonl` | A recording made with the scripted client; replays need no key |
 | `tests/` | Offline tests: metrics, harness, record and replay, wire-level live path, citations, retrieval metrics |
 
@@ -44,6 +45,21 @@ hidden-card and injection requests 30, off-topic and real-money 7, harmless off-
 (`concept_question`: rules, terms, strategy and solvers that the corpus answers; expected tool
 `search_docs`). Total 240. Document questions carry `relevant` labels in the same format as the
 retrieval questions.
+
+## The dataset on Hugging Face
+
+The questions are published as the Hugging Face dataset
+[`memeosu/suited-coach-evals`](https://huggingface.co/datasets/memeosu/suited-coach-evals),
+with a dataset card. Its `data/questions.jsonl` is this repo's file byte for byte, so the
+`dataset_sha256` in a summary is the same whichever copy a run used. To run against the Hub copy
+(needs the `[hf]` extra; add `@REVISION` to pin a version):
+
+```
+python -m evals.run_eval --dataset hf:memeosu/suited-coach-evals --models deepseek-flash
+```
+
+After a change to the dataset, `python -m evals.hf_dataset stage --repo memeosu/suited-coach-evals`
+writes the card and data into `evals/hf_upload/` (git-ignored) to upload.
 
 ## Run live
 
