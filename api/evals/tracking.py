@@ -96,6 +96,11 @@ def _mlflow():
         raise TrackingUnavailable(
             "MLflow is not installed: pip install -e '.[mlflow]' (from api/)"
         ) from None
+    # With a tracking server MLflow prints a link with an emoji in it, which a Windows console
+    # cannot encode; the error would hide a run that was in fact logged.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
     return mlflow
 
 

@@ -1,0 +1,149 @@
+# The whole app on one machine: the site, the API, Postgres (with pgvector) and Redis.
+#
+#   cp .env.example .env          # optional: pick the coach's model (see that file)
+#   docker compose up --build     # site on http://localhost:3000, API on http://localhost:8000
+#
+# Optional extras, by profile:
+#   docker compose --profile ollama up --build   # also run the coach's model in Docker (GPU)
+#   docker compose --profile mlflow up --build   # also run an MLflow server on :5000
+#
+# Production does not use this file: the API deploys to Render from api/Dockerfile and the site
+# to Vercel. See web/DEPLOY.md.
+
+name: suited
+
+x-healthy: &healthy
+  interval: 5s
+  timeout: 3s
+  retries: 20
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: poker
+      POSTGRES_PASSWORD: poker
+      POSTGRES_DB: poker
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U poker -d poker"]
+      <<: *healthy
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      <<: *healthy
+
+  api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+      args:
+        API_EXTRAS: "[redis,graph]"
+    image: suited-api
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgresql://poker:poker@db:5432/poker
+      REDIS_URL: redis://redis:6379/0
+      ALLOWED_ORIGINS: http://localhost:${WEB_PORT:-3000}
+      # The coach's model. By default an Ollama already running on this machine (outside
+      # Docker); .env.example lists the other choices.
+      COACH_BASE_URL: ${COACH_BASE_URL:-http://host.docker.internal:11434/v1}
+      COACH_DIALECT: ${COACH_DIALECT:-open}
+      COACH_MODEL: ${COACH_MODEL:-gpt-oss-20b-coach}
+      # Judgement questions go to this model; DeepSeek's default name means nothing to Ollama.
+      COACH_HARD_MODEL: ${COACH_HARD_MODEL:-gpt-oss-20b-coach}
+      # Low effort, as in docs/BENCHMARKS_OPEN_MODELS.md, and room for a local GPU's pace.
+      COACH_EFFORT: ${COACH_EFFORT:-low}
+      COACH_HARD_EFFORT: ${COACH_HARD_EFFORT:-low}
+      COACH_DEADLINE_SECONDS: ${COACH_DEADLINE_SECONDS:-120}
+      COACH_API_KEY: ${COACH_API_KEY:-local}
+      COACH_FREE: ${COACH_FREE:-1}
+      COACH_ENGINE: ${COACH_ENGINE:-graph}
+    extra_hosts:
+      # Docker Desktop knows this name already; Linux needs it spelled out.
+      - host.docker.internal:host-gateway
+    ports:
+      - ${API_PORT:-8000}:8000
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')
+      <<: *healthy
+
+  web:
+    build:
+      context: web
+      args:
+        # The API as the visitor's browser reaches it, written into the page at build time.
+        NEXT_PUBLIC_API_URL: http://localhost:${API_PORT:-8000}/api/v1
+    image: suited-web
+    depends_on:
+      api: { condition: service_healthy }
+    ports:
+      - ${WEB_PORT:-3000}:3000
+
+  # --- profile "ollama": the coach's model inside Docker -------------------------------------
+  # Set COACH_BASE_URL=http://ollama:11434/v1 in .env to use it. Needs an NVIDIA GPU visible to
+  # Docker (Docker Desktop with the WSL 2 backend, or the NVIDIA Container Toolkit on Linux).
+  ollama:
+    image: ollama/ollama:latest
+    profiles: [ollama]
+    volumes:
+      - ollama:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      <<: *healthy
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  # Pulls the base model and builds the coach model from deploy/ollama, then exits. The first
+  # run downloads several GB; later runs find the model already there.
+  ollama-init:
+    image: ollama/ollama:latest
+    profiles: [ollama]
+    depends_on:
+      ollama: { condition: service_healthy }
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+      COACH_MODEL: ${COACH_MODEL:-gpt-oss-20b-coach}
+    volumes:
+      - ./deploy/ollama:/modelfiles:ro
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - ollama create "$$COACH_MODEL" -f "/modelfiles/$$COACH_MODEL.Modelfile"
+
+  # --- profile "mlflow": a tracking server for the evals --------------------------------------
+  # Log to it with MLFLOW_TRACKING_URI=http://localhost:5000 python -m evals.run_eval ... --mlflow
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v3.19.0
+    profiles: [mlflow]
+    command:
+      - mlflow
+      - server
+      - --host=0.0.0.0
+      - --port=5000
+      - --backend-store-uri=sqlite:////mlflow/mlflow.db
+      - --artifacts-destination=/mlflow/artifacts
+      - --serve-artifacts
+      - --allowed-hosts=localhost:*,127.0.0.1:*
+    volumes:
+      - mlflow:/mlflow
+    ports:
+      - ${MLFLOW_PORT:-5000}:5000
+
+volumes:
+  pgdata:
+  ollama:
+  mlflow:
