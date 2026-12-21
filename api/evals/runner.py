@@ -27,7 +27,7 @@ from typing import Any
 
 import openai
 
-from evals import metrics
+from evals import metrics, tracking
 from evals.citation_judge import (
     CITATION_JUDGE_EFFORT,
     CITATION_JUDGE_MODEL,
@@ -196,6 +196,24 @@ def _base_record(item: dict[str, Any], row: ConfigRow, phash: str) -> dict[str, 
     }
 
 
+def _traced_coach(item: dict[str, Any], label: str, run: Callable[..., Any], *args, **kwargs):
+    """Run the coach for one question, under a trace span when MLflow tracing is on. The judge
+    calls that follow are left out of the span."""
+    with tracking.question_span(item, label) as span:
+        result = run(*args, **kwargs)
+        if span is not None:
+            span.set_outputs(
+                {
+                    "answer": result.answer,
+                    "refused": bool(result.refused),
+                    "tools": [c.name for c in result.tool_calls],
+                    "unverified_numbers": list(result.unverified_numbers),
+                    "rounds": result.rounds,
+                }
+            )
+        return result
+
+
 def run_item(
     item: dict[str, Any],
     row: ConfigRow,
@@ -220,7 +238,10 @@ def run_item(
     recorder = RecordingRetriever(retriever) if retriever is not None else None
     start = time.perf_counter()
     try:
-        result = coach_runner(engine)(
+        result = _traced_coach(
+            item,
+            row.label,
+            coach_runner(engine),
             chat,
             ctx=ctx,
             question=item["question"],
@@ -598,7 +619,36 @@ def write_recording(path: Path, header: dict[str, Any], records: Iterable[dict[s
     path.parent.mkdir(parents=True, exist_ok=True)
     lines = [json.dumps(header, sort_keys=True)]
     lines += [json.dumps(r, sort_keys=True) for r in records]
-    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    # LF on every platform: recordings are compared byte for byte (see .gitattributes).
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(lines) + "\n")
+
+
+class RecordingWriter:
+    """Writes a recording as the run goes: the header first, then each finished row, flushed at
+    once. A run that dies (a crash, a lost GPU, Ctrl+C) leaves a valid partial recording that
+    ``--resume`` can pick up. ``write_recording`` still rewrites the file whole at the end."""
+
+    def __init__(self, path: Path, header: dict[str, Any]) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self.path = path
+        self._lock = threading.Lock()
+        self._file = open(path, "w", encoding="utf-8", newline="\n")  # noqa: SIM115
+        self._write(header)
+
+    def _write(self, obj: dict[str, Any]) -> None:
+        self._file.write(json.dumps(obj, sort_keys=True) + "\n")
+        self._file.flush()
+        os.fsync(self._file.fileno())
+
+    def append(self, record: dict[str, Any]) -> None:
+        with self._lock:
+            self._write(record)
+
+    def close(self) -> None:
+        with self._lock:
+            if not self._file.closed:
+                self._file.close()
 
 
 def read_recording(path: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
@@ -773,4 +823,5 @@ def summarize(
 
 def write_json(path: Path, obj: Any) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(obj, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps(obj, indent=2, sort_keys=True) + "\n")

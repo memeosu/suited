@@ -25,7 +25,7 @@ Run everything from `api/` unless a command says otherwise. Install the packages
 | `retrieval/` | Offline retrieval eval: labelled questions, metrics, and the `run.py` CLI |
 | `results/` | Retrieval results (`retrieval-<date>.json`) |
 | `coach_api.py` | The only place the evals import `pokerapi.coach` from |
-| `tracking.py` | Optional MLflow logging for both evals (`--mlflow`) |
+| `tracking.py` | Optional MLflow logging for both evals (`--mlflow`), traces (`--trace`) and backfill |
 | `data/fixture_run.jsonl` | A recording made with the scripted client; replays need no key |
 | `tests/` | Offline tests: metrics, harness, record and replay, wire-level live path, citations, retrieval metrics |
 
@@ -112,6 +112,21 @@ python -m evals.run_eval --models openai/gpt-oss-120b --base-url https://router.
 The API takes the same settings: `COACH_BASE_URL`, `COACH_MODEL`, `COACH_DIALECT=open`, and
 `COACH_FREE=1` for a model on your own machine (`COACH_API_KEY` can be any value for Ollama).
 
+### Traces, backfill and the open-model report
+
+Logging runs to MLflow is covered under [Track runs in MLflow](#track-runs-in-mlflow). Three
+additions for the open-model comparison:
+
+- `--trace` (live runs; implies `--mlflow`) records a trace per question: a `coach_question`
+  root span, every model call under it, and with `--engine graph` every LangGraph node
+  (agent, tools, check, revise). Hidden cards never reach a span: the coach is never given
+  them. Browsing the traces needs the UI, as below.
+- `python -m evals.tracking evals/results/*.summary.json` logs earlier summaries, with no model
+  calls.
+- `python -m evals.open_report evals/results/oss-*.summary.json` writes
+  `docs/BENCHMARKS_OPEN_MODELS.md` from the open-model summaries (no judge needed). Its findings
+  section is written by hand and kept when the document is regenerated.
+
 `--engine graph` runs the LangGraph coach (`pokerapi.coach.agent_graph`, `COACH_ENGINE=graph` in
 the API) instead of the plain loop. It needs the `[graph]` extra (`pip install -e '.[graph]'`).
 The graph sends an answer whose percentages no tool supports back to the model once, so compare
@@ -125,6 +140,11 @@ Each live run writes `runs/<name>.jsonl` (header plus one line per result) and
 token counts including cache hits, reasoning text, the tool calls, and the judge result.
 
 ## Out of credit and resuming
+
+A live run writes the recording as it goes: the header when it starts, then each finished row,
+flushed to disk at once. A run that dies outright (a crash, a lost GPU, Ctrl+C) leaves a partial
+recording with every row finished so far; resume from it as below, into a new `--record` file.
+Resuming into the same file is refused, since the run rewrites its file as it goes.
 
 A live run stops early, and exits with code 3, when the API answers 401 (key rejected), 402
 (insufficient balance) or 403 (no permission). It does not retry those. Items already running
