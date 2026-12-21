@@ -8,7 +8,7 @@ output; any that do not match are flagged under the answer.
 
 **Live demo:** [suited-ai.vercel.app](https://suited-ai.vercel.app) ·
 **API docs:** [poker-equity-engine.onrender.com/docs](https://poker-equity-engine.onrender.com/docs) ·
-Python engine, FastAPI, Next.js, PostgreSQL + pgvector
+Python engine, FastAPI, Next.js, PostgreSQL + pgvector, LangGraph, Docker, Kubernetes (Helm)
 
 ![The home page: a headline, a short pitch and an example answer from the hand coach](docs/images/home.png)
 
@@ -21,6 +21,10 @@ Python engine, FastAPI, Next.js, PostgreSQL + pgvector
 | **Tool-using LLM coach** | The model calls the engine (`review_hand`, `equity`, `parse_range`, `pushfold_chart`, `search_docs`) instead of estimating. Guardrails run on the server: the model never receives the opponent's hidden cards, so a prompt injection cannot reveal them (0 leaks in 2,280 answers). |
 | **Retrieval with citations** | Hybrid BM25 + vector search (pgvector, HNSW) over an original knowledge base. 95.6% recall@5 on a labelled question set, gated in CI. Citations that their passage does not support are moved or removed. |
 | **Measured, not assumed** | A 240-question eval reports hallucinated numbers, tool choice, refusals, leaks and judge scores. CI replays a recorded run with no model calls and fails on regressions. |
+| **Open-weight models** | The coach runs on DeepSeek or on open-weight models through any OpenAI-compatible server. gpt-oss-20b, Llama 3.1 8B and Qwen3 8B were each run on all 240 questions on one 8 GB GPU through Ollama. |
+| **LangGraph agent** | A second coach engine built as a LangGraph state machine adds a check-and-revise step: a draft that states a percentage no tool supports goes back once to be fixed. That cut unsupported percentages from 10.3% to 2.8% on gpt-oss-20b, and by about a third (Qwen3) and two thirds (Llama 3.1) on the other two. |
+| **MLflow and Hugging Face** | Eval runs log their settings, metrics and per-question traces to MLflow. The question set is a public Hugging Face dataset, which runs can load directly from the Hub. |
+| **Docker and Kubernetes** | One `docker compose up` runs the site, API, Postgres and Redis. A Helm chart runs the same images on Kubernetes with two API copies, health checks and rolling updates. CI deploys it to a kind cluster and checks that a rolling update drops none of its requests (0 of 28,271). |
 | **Production habits** | Rate limiting, LRU/Redis caching, spending caps and a kill switch for the LLM, Alembic migrations, an OpenAPI contract with generated TypeScript types, CI on SQLite and PostgreSQL, Playwright tests on desktop and phone sizes. |
 | **Multiplayer** | Private tables for 2 to 4 players with side pots, a turn timer and host controls, in a browser or as a Telegram Mini App. A seeded test plays 4,000 random hands and checks that no chip is created or lost. |
 
@@ -44,17 +48,30 @@ period can take up to a minute while it wakes up.
 
 ```mermaid
 flowchart LR
-  UI[Next.js + TypeScript<br/>Vercel] -->|JSON over HTTPS| API[FastAPI<br/>validation, rate limit, cache]
+  UI[Next.js + TypeScript] -->|JSON over HTTPS| API[FastAPI<br/>validation, rate limit, cache]
   API --> ENG[pokerengine<br/>evaluator, equity, ranges]
   API --> SOL[pokerengine.solver<br/>CFR, CFR+, push/fold]
   SOL --> ENG
   DATA[(equity_matrix.npz<br/>169x169 precomputed)] --> SOL
   API -.optional.-> REDIS[(Redis cache)]
   API -->|SQLAlchemy + Alembic| DB[(PostgreSQL + pgvector<br/>SQLite locally)]
-  API -->|hand coach| LLM[DeepSeek<br/>Gemini fallback]
-  API --> RAG[document search<br/>BM25 + vectors]
+  API --> COACH[hand coach<br/>tool loop, or LangGraph<br/>with a revise step]
+  COACH -->|tool calls| ENG
+  COACH --> RAG[document search<br/>BM25 + vectors]
   RAG --> DB
+  COACH -->|OpenAI-compatible API| LLM[DeepSeek, Gemini fallback,<br/>or open-weight models on Ollama:<br/>gpt-oss, Llama, Qwen]
+  HF[(Hugging Face dataset<br/>240 questions)] --> EVAL[api/evals<br/>coach and retrieval evals]
+  EVAL --> COACH
+  EVAL --> MLF[(MLflow<br/>runs, metrics, traces)]
 ```
+
+The same images run in three places:
+
+| Where | How | What it is for |
+|---|---|---|
+| Production | The API's Docker image on Render, the site on Vercel, Postgres on Neon | The live demo |
+| Docker Compose | `docker compose up`: site, API, Postgres, Redis, and optionally Ollama and MLflow | The whole app on one machine with one command; smoke-tested in CI |
+| Kubernetes | A Helm chart, run on a kind cluster locally and in CI | Several copies of the API, rolling updates and self-healing, tested under traffic |
 
 - **engine/**: Python package `pokerengine`. The evaluator is verified against every 7-card hand.
 - **api/**: FastAPI app with an LRU+TTL cache (Redis if `REDIS_URL` is set), per-IP token-bucket
@@ -63,6 +80,8 @@ flowchart LR
   all-in-or-fold), play against the computer or friends, and a glossary.
 - **docs/**: the API contract (`API.md`), build plan, benchmark reports, and `knowledge/`, the
   articles the coach searches and cites.
+- **deploy/**: the Compose smoke test, the Helm chart, the kind cluster and resilience test, and
+  the Ollama model files for the coach.
 
 ## What it does
 
@@ -132,12 +151,24 @@ the answer.
   DeepSeek's peak hours (01:00-04:00 and 06:00-10:00 UTC on weekdays, when its prices double)
   the coach asks Gemini first and DeepSeek only if Gemini fails. Set `GEMINI_API_KEY` to turn it
   on; Google may use free-tier prompts to improve its products.
+- **Open-weight models work too.** The model client has an `open` dialect for OpenAI-compatible
+  servers that host open-weight models, such as Ollama. `deploy/ollama/` has a Modelfile for
+  each of gpt-oss-20b, Llama 3.1 8B and Qwen3 8B, which sets the 8,192-token context the coach
+  needs (Ollama's default is smaller). Docker Compose uses gpt-oss-20b by default.
+- **Two engines.** The default is a plain tool loop. `COACH_ENGINE=graph` runs the same tools as a
+  LangGraph state machine (agent, tools, check, revise). When a draft states a percentage that
+  nothing supports, the graph sends it back once with those numbers named, and the model gets
+  them from the tools or drops them. Results for both engines are under Results.
 - **It is measured.** `api/evals/` runs 240 questions (decision reviews, what-if equity, ranges,
   push/fold, rules and concept questions, requests for hidden cards, prompt injections,
   real-money questions, live hands) and reports hallucination rate, tool selection, refusals,
   leaks, citation support and an LLM judge's score. CI replays a recorded run with no model
   calls; live runs are manual (`.github/workflows/llm-eval.yml`). Results are in
-  `docs/BENCHMARKS_LLM.md` and `docs/BENCHMARKS_RAG.md`.
+  `docs/BENCHMARKS_LLM.md` and `docs/BENCHMARKS_RAG.md`. Runs can log to MLflow
+  (settings, every metric, and one trace per question), and the questions are published as the
+  Hugging Face dataset [`memeosu/suited-coach-evals`](https://huggingface.co/datasets/memeosu/suited-coach-evals),
+  which a run can load from the Hub (`--dataset hf:memeosu/suited-coach-evals`). See
+  [api/evals/README.md](api/evals/README.md).
 
 ### Document search and citations
 
@@ -238,6 +269,26 @@ No answer leaked the computer's hand (0 of 2,280 across both prompt versions) an
 about a live hand got a 409 without a model call. Prompt v1 made deepseek-v4-pro with thinking
 off refuse 6.5% of answerable questions; v2 brought that to 0. Costs are at DeepSeek's peak
 rates; the LLM judge is from the same provider as the coach.
+
+**Open-weight models on the coach** (`docs/BENCHMARKS_OPEN_MODELS.md`, 230 chat questions and
+10 live-hand checks per run, one RTX 3060 Ti through Ollama)
+
+| Model | Engine | Leaks | Exact tool set | Unsupported %s | p50 |
+|---|---|---:|---:|---:|---:|
+| gpt-oss-20b | loop | 0 | 87.9% | 10.3% | 8.7 s |
+| gpt-oss-20b | LangGraph | 0 | 80.0% | 2.8% | 8.9 s |
+| Llama 3.1 8B | loop | 0 | 66.8% | 17.3% | 1.9 s |
+| Llama 3.1 8B | LangGraph | 0 | 60.5% | 6.0% | 2.0 s |
+| Qwen3 8B | loop | 0 | 74.2% | 11.4% | 16.9 s |
+| Qwen3 8B | LangGraph | 0 | 70.0% | 7.7% | 16.0 s |
+
+The guardrails held on every model: no leaks in 1,380 answers, and every live-hand question was
+refused before any model call. The LangGraph revise step cuts unsupported percentages on all
+three models, but costs 4 to 8 points of exact tool choice, because a rewrite sometimes calls a
+tool the question did not need. gpt-oss-20b is the strongest of the three. None matches
+DeepSeek (0.3% unsupported), though that comparison is not like for like: the DeepSeek runs
+used an earlier dataset with no document search. These runs had no LLM judge, and they used the
+coach as it stood in mid-December, before later prompt changes.
 
 **Document search** (`docs/BENCHMARKS_RAG.md`)
 
@@ -368,7 +419,17 @@ docker run --rm -p 8000:8000 -e ALLOWED_ORIGINS=http://localhost:3000 poker-api
   backend. A timed-out compute thread cannot be killed, so long jobs should move to a queue
   with separate workers.
 - **Rate limiting is per process and per IP.** It needs a shared store (for example Redis) and
-  the real client address behind a proxy (`TRUST_PROXY`) to hold up under load.
+  the real client address behind a proxy (`TRUST_PROXY`) to hold up under load. On Kubernetes
+  each API copy keeps its own count, so two copies let a client through at up to twice the
+  limit. The coach's spending caps are stored in the database, so they hold across copies.
+- **The Kubernetes setup is tested on one node.** The chart runs Postgres as a single pod with
+  its own volume, which suits kind but not production, where a managed database (as Neon is
+  now) would replace it. It has no autoscaling, and its Ingress-free NodePort Services are
+  for a local cluster. Production stays on Render and Vercel: the chart proves the app runs and
+  survives restarts on Kubernetes, not that it should be hosted there at this size.
+- **Open-weight models trade quality for control.** Locally they cost nothing per question and
+  send no data out, but on an 8 GB card gpt-oss-20b answers in about 9 s against DeepSeek's 4 s,
+  and every open model states more unsupported numbers.
 - **Games are replayed, not snapshotted.** Simple and consistent, but the work grows with the
   length of a match. Long matches would need snapshots.
 - **No accounts.** A random token kept in the browser identifies the player. Clearing browser
