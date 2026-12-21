@@ -34,6 +34,7 @@ from sqlalchemy import (
     UniqueConstraint,
     create_engine,
     event,
+    text,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -278,10 +279,21 @@ def make_engine(url: str) -> Engine:
     return engine
 
 
+# Any fixed number; rag/sync.py uses its own for the corpus.
+_MIGRATE_LOCK = 724_300_002
+
+
 def upgrade(engine: Engine) -> None:
-    """Apply any migrations the database does not have yet."""
+    """Apply any migrations the database does not have yet.
+
+    On PostgreSQL an advisory lock makes copies of the API that start together (several
+    replicas, or a rolling update) migrate one at a time: the first applies the migrations, the
+    rest wait, then find nothing left to do.
+    """
     config = Config()
     config.set_main_option("script_location", str(MIGRATIONS))
     with engine.begin() as connection:
+        if connection.dialect.name == "postgresql":
+            connection.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": _MIGRATE_LOCK})
         config.attributes["connection"] = connection
         command.upgrade(config, "head")

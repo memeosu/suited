@@ -1,0 +1,29 @@
+# helm test <release>: checks, from inside the cluster, that the API answers through its Service
+# and has reached Postgres and loaded the document corpus.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ .Release.Name }}-test-api
+  labels: {{- include "suited.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/hook: test
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  restartPolicy: Never
+  containers:
+    - name: check
+      image: "{{ .Values.api.image.repository }}:{{ .Values.api.image.tag }}"
+      imagePullPolicy: {{ .Values.api.image.pullPolicy }}
+      command:
+        - python
+        - -c
+        - |
+          import json, urllib.request
+          base = "http://{{ .Release.Name }}-api:{{ .Values.api.service.port }}"
+          health = json.load(urllib.request.urlopen(base + "/health", timeout=10))
+          assert health["status"] == "ok", health
+          found = json.load(urllib.request.urlopen(
+              base + "/api/v1/docs/search?q=pot+odds&k=1&method=vector", timeout=30))
+          assert found["hits"], found
+          print("api ok:", found["hits"][0]["title"])
+      securityContext: {{- include "suited.securityContext" . | nindent 8 }}

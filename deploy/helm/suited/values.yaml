@@ -1,0 +1,71 @@
+# Defaults for a local kind cluster (deploy/k8s/kind.yaml): the site on http://localhost:3080, the
+# API on http://localhost:8080. Override per environment with -f or --set.
+
+api:
+  image:
+    repository: suited-api
+    tag: latest
+    pullPolicy: IfNotPresent
+  # Two copies, so one can be replaced (a rolling update, a crash) while the other serves.
+  replicas: 2
+  service:
+    type: NodePort
+    port: 8000
+    nodePort: 30080
+  # The site's address as the browser sees it, for CORS.
+  allowedOrigins: http://localhost:3080
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { cpu: "1", memory: 768Mi }
+  # Extra environment variables for the API, as name: value.
+  extraEnv: {}
+
+web:
+  image:
+    # Next.js writes the API address into the page at build time, so this image is built for
+    # the address above: --build-arg NEXT_PUBLIC_API_URL=http://localhost:8080/api/v1
+    repository: suited-web
+    tag: k8s
+    pullPolicy: IfNotPresent
+  replicas: 2
+  service:
+    type: NodePort
+    port: 3000
+    nodePort: 30300
+  resources:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits: { cpu: 500m, memory: 256Mi }
+
+# The hand coach's model. The default is an Ollama running on the machine that hosts the cluster,
+# as with docker compose; see .env.example for DeepSeek.
+coach:
+  baseUrl: http://host.docker.internal:11434/v1
+  dialect: open
+  model: gpt-oss-20b-coach
+  hardModel: gpt-oss-20b-coach
+  effort: low
+  hardEffort: low
+  engine: graph
+  deadlineSeconds: 120
+  free: true
+  # Stored in a Secret. For a real key: --set coach.apiKey=... or an existing Secret below.
+  apiKey: local
+  # Name of a Secret you made yourself with a COACH_API_KEY entry; when set, apiKey is ignored.
+  existingSecret: ""
+
+postgres:
+  image: pgvector/pgvector:pg17
+  database: poker
+  user: poker
+  # Stored in a Secret. Change it for anything but a local cluster.
+  password: poker
+  storage: 1Gi
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { cpu: "1", memory: 512Mi }
+
+redis:
+  image: redis:7-alpine
+  resources:
+    requests: { cpu: 25m, memory: 16Mi }
+    limits: { cpu: 250m, memory: 128Mi }

@@ -1,0 +1,12 @@
+Suited is installed as "{{ .Release.Name }}".
+
+{{- if eq .Values.web.service.type "NodePort" }}
+
+On the kind cluster from deploy/k8s/kind.yaml:
+  site  http://localhost:3080
+  API   http://localhost:8080/health
+{{- end }}
+
+Check it:
+  helm test {{ .Release.Name }}
+  python deploy/k8s/resilience.py      # rolling update and a killed pod, with traffic running

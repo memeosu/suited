@@ -1,0 +1,43 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-api
+  labels: {{- include "suited.labels" . | nindent 4 }}
+data:
+  ALLOWED_ORIGINS: {{ .Values.api.allowedOrigins | quote }}
+  REDIS_URL: "redis://{{ .Release.Name }}-redis:6379/0"
+  COACH_BASE_URL: {{ .Values.coach.baseUrl | quote }}
+  COACH_DIALECT: {{ .Values.coach.dialect | quote }}
+  COACH_MODEL: {{ .Values.coach.model | quote }}
+  COACH_HARD_MODEL: {{ .Values.coach.hardModel | quote }}
+  COACH_EFFORT: {{ .Values.coach.effort | quote }}
+  COACH_HARD_EFFORT: {{ .Values.coach.hardEffort | quote }}
+  COACH_ENGINE: {{ .Values.coach.engine | quote }}
+  COACH_DEADLINE_SECONDS: {{ .Values.coach.deadlineSeconds | quote }}
+  COACH_FREE: {{ ternary "1" "0" .Values.coach.free | quote }}
+  {{- range $name, $value := .Values.api.extraEnv }}
+  {{ $name }}: {{ $value | quote }}
+  {{- end }}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ .Release.Name }}-postgres
+  labels: {{- include "suited.labels" . | nindent 4 }}
+type: Opaque
+stringData:
+  POSTGRES_USER: {{ .Values.postgres.user | quote }}
+  POSTGRES_PASSWORD: {{ .Values.postgres.password | quote }}
+  POSTGRES_DB: {{ .Values.postgres.database | quote }}
+  DATABASE_URL: "postgresql://{{ .Values.postgres.user }}:{{ .Values.postgres.password }}@{{ .Release.Name }}-postgres:5432/{{ .Values.postgres.database }}"
+{{- if not .Values.coach.existingSecret }}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ .Release.Name }}-coach
+  labels: {{- include "suited.labels" . | nindent 4 }}
+type: Opaque
+stringData:
+  COACH_API_KEY: {{ .Values.coach.apiKey | quote }}
+{{- end }}

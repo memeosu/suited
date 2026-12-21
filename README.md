@@ -272,8 +272,8 @@ items is noise.
   sizes (`npm run test:e2e`, after `npx playwright install chromium`).
 
 CI (`.github/workflows/ci.yml`) runs these on pull requests and pushes to `main`, checks
-that the exported API contract and generated types are current, and smoke-tests the Docker
-Compose stack.
+that the exported API contract and generated types are current, smoke-tests the Docker Compose
+stack, and deploys the Helm chart to a kind cluster to run the smoke and resilience tests.
 
 ## Run locally
 
@@ -310,6 +310,42 @@ The coach uses an open-weight model by default, from an Ollama already running o
 
 CI builds the stack, starts it and runs the smoke test on every pull request. Production does
 not use Compose: the API deploys to Render from `api/Dockerfile`, the site to Vercel.
+
+### On Kubernetes
+
+A Helm chart (`deploy/helm/suited`) runs the same images on Kubernetes: two copies each of the
+API and the site behind Services, Postgres as a StatefulSet with its own volume, and Redis.
+Settings live in a ConfigMap, the database password and model key in Secrets. The API has
+startup, readiness and liveness probes, resource limits, rolling updates that start a new copy
+before stopping an old one, and a disruption budget. To try it on a local
+[kind](https://kind.sigs.k8s.io) cluster:
+
+```bash
+kind create cluster --config deploy/k8s/kind.yaml
+docker build -t suited-api:latest -f api/Dockerfile --build-arg 'API_EXTRAS=[redis,graph]' .
+docker build -t suited-web:k8s --build-arg NEXT_PUBLIC_API_URL=http://localhost:8080/api/v1 web
+kind load docker-image suited-api:latest suited-web:k8s --name suited
+helm install suited deploy/helm/suited --wait      # site on :3080, API on :8080
+helm test suited
+python3 deploy/k8s/resilience.py
+```
+
+`resilience.py` runs traffic against the API while Kubernetes replaces or restarts its pods,
+and counts every request:
+
+| Event | Requests ok | Failed |
+|---|---|---|
+| Rolling update of both API copies | 15,233 | 0 |
+| An API pod evicted (as in a node drain) | 7,277 | 0 |
+| The API's server process killed (SIGKILL) | 4,545 | 36, all within 0.3 s of the kill |
+
+After the kill, Kubernetes restarted the container and both copies were ready again within
+4.1 s; no request failed after that. (One run on a single-node kind cluster on a desktop; CI
+runs the same test on every pull request.)
+
+Two things the cluster turned up, both fixed: two API copies starting together raced to create
+the tables (migrations now take a Postgres advisory lock), and the API started before Postgres
+was ready and crashed until it was (an init container now waits for it).
 
 The API image on its own (build from the repo root):
 
@@ -375,7 +411,8 @@ docker run --rm -p 8000:8000 -e ALLOWED_ORIGINS=http://localhost:3000 poker-api
 engine/    Python package pokerengine (evaluator, equity, ranges, solvers)
 api/       FastAPI service (pokerapi), tests, Dockerfile
 web/       Next.js front end (Vercel): Tailwind, TanStack Query, Zod, Playwright, Dockerfile
-deploy/    Ollama model files for the coach, and the compose smoke test
+deploy/    Ollama model files for the coach, the compose smoke test, the Helm chart (helm/),
+           and the kind cluster and resilience test (k8s/)
 docs/      API contract, build plan, benchmark reports, knowledge/ (articles the coach cites)
 .github/   CI workflow
 ```

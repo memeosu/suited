@@ -121,3 +121,36 @@ jobs:
       - name: Stop the stack
         if: always()
         run: docker compose down -v
+
+  kubernetes:
+    # The Helm chart deployed to a throwaway kind cluster, then the same smoke test as compose,
+    # the chart's own test, and the resilience test: a rolling update, an evicted pod and a
+    # crash, with traffic running.
+    needs: [api, web]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: helm/kind-action@v1
+        with:
+          config: deploy/k8s/kind.yaml
+          cluster_name: suited
+      - uses: azure/setup-helm@v4
+      - name: Build the images and load them into the cluster
+        run: |
+          docker build -t suited-api:latest -f api/Dockerfile --build-arg 'API_EXTRAS=[redis,graph]' .
+          docker build -t suited-web:k8s --build-arg NEXT_PUBLIC_API_URL=http://localhost:8080/api/v1 web
+          kind load docker-image suited-api:latest suited-web:k8s --name suited
+      - name: Install the chart
+        run: helm lint deploy/helm/suited --strict && helm install suited deploy/helm/suited --wait --timeout 5m
+      - name: Smoke test
+        run: python3 deploy/compose/smoke.py --api http://localhost:8080 --web http://localhost:3080
+      - name: Chart test
+        run: helm test suited --logs
+      - name: Resilience test
+        run: python3 deploy/k8s/resilience.py
+      - name: Cluster state on failure
+        if: failure()
+        run: |
+          kubectl get pods,svc,events -o wide
+          kubectl describe pods -l app.kubernetes.io/component=api
+          kubectl logs -l app.kubernetes.io/instance=suited --all-containers --tail=100 --prefix
