@@ -1,0 +1,4 @@
+# llama3.1:8b with room for the coach; see qwen3-8b-coach.Modelfile.
+#   ollama create llama3.1-8b-coach -f deploy/ollama/llama3.1-8b-coach.Modelfile
+FROM llama3.1:8b
+PARAMETER num_ctx 8192

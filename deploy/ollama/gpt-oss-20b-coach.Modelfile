@@ -1,0 +1,5 @@
+# gpt-oss:20b with room for the coach. Its weights (about 13 GB) exceed an 8 GB GPU, so
+# Ollama runs part of it on the CPU and it is several times slower than the 8B models.
+#   ollama create gpt-oss-20b-coach -f deploy/ollama/gpt-oss-20b-coach.Modelfile
+FROM gpt-oss:20b
+PARAMETER num_ctx 8192
