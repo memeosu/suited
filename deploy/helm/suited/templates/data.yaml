@@ -1,0 +1,101 @@
+{{- $pg := dict "root" . "component" "postgres" -}}
+{{- $redis := dict "root" . "component" "redis" -}}
+# Postgres with pgvector, one copy with its own disk. A StatefulSet keeps the pod's name and
+# volume across restarts. (A managed database would replace this in production.)
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "suited.name" $pg }}
+  labels:
+    {{- include "suited.labels" . | nindent 4 }}
+    app.kubernetes.io/component: postgres
+spec:
+  serviceName: {{ include "suited.name" $pg }}
+  replicas: 1
+  selector:
+    matchLabels: {{- include "suited.selector" $pg | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "suited.selector" $pg | nindent 8 }}
+    spec:
+      containers:
+        - name: postgres
+          image: {{ .Values.postgres.image }}
+          ports:
+            - name: postgres
+              containerPort: 5432
+          envFrom:
+            - secretRef:
+                name: {{ .Release.Name }}-postgres
+          env:
+            # A subfolder, since the volume's root holds lost+found on some storage.
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            periodSeconds: 5
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+          resources: {{- toYaml .Values.postgres.resources | nindent 12 }}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: {{ .Values.postgres.storage }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "suited.name" $pg }}
+  labels: {{- include "suited.labels" . | nindent 4 }}
+spec:
+  selector: {{- include "suited.selector" $pg | nindent 4 }}
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: postgres
+---
+# Redis as the API's cache: losing it loses nothing but speed, so no disk.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "suited.name" $redis }}
+  labels:
+    {{- include "suited.labels" . | nindent 4 }}
+    app.kubernetes.io/component: redis
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {{- include "suited.selector" $redis | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "suited.selector" $redis | nindent 8 }}
+    spec:
+      containers:
+        - name: redis
+          image: {{ .Values.redis.image }}
+          ports:
+            - name: redis
+              containerPort: 6379
+          readinessProbe:
+            exec:
+              command: ["redis-cli", "ping"]
+            periodSeconds: 5
+          resources: {{- toYaml .Values.redis.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "suited.name" $redis }}
+  labels: {{- include "suited.labels" . | nindent 4 }}
+spec:
+  selector: {{- include "suited.selector" $redis | nindent 4 }}
+  ports:
+    - name: redis
+      port: 6379
+      targetPort: redis

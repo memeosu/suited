@@ -1,0 +1,13 @@
+# A one-node local cluster for the Helm chart. The API and the site are NodePort services; these
+# mappings expose them on this machine at http://localhost:8080 and http://localhost:3080, ports
+# that leave docker compose's 8000 and 3000 free.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: suited
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - containerPort: 30080
+        hostPort: 8080
+      - containerPort: 30300
+        hostPort: 3080
