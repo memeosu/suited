@@ -1,0 +1,5 @@
+# qwen3:8b with room for the coach: prompt, tool results and a long reasoning trace.
+# Ollama's default 4096-token context can cut a turn short. 8192 still fits an 8 GB GPU.
+#   ollama create qwen3-8b-coach -f deploy/ollama/qwen3-8b-coach.Modelfile
+FROM qwen3:8b
+PARAMETER num_ctx 8192

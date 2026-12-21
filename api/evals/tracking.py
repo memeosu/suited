@@ -18,13 +18,25 @@ What is logged:
   (``faithfulness.hallucination_rate``, ``judge.mean``, ``cost_usd_peak.per_100_questions``...).
 - retrieval eval (``evals.retrieval.run``): one run, with the corpus hash and search settings as
   parameters and every method's numbers as metrics (``hybrid.recall.5``, ``bm25.mrr10``...).
+
+Traces (``run_eval --trace``, live runs only): one trace per coach question, a ``coach_question``
+root span with every model call under it, and with ``--engine graph`` every LangGraph node
+(agent, tools, check, revise). The judge's calls are left out. Tracing uses MLflow's OpenAI and
+LangChain autologging.
+
+Earlier summaries can be logged with no model calls:
+``python -m evals.tracking evals/results/<name>.summary.json ...``.
 """
 
 from __future__ import annotations
 
+import argparse
+import contextlib
+import json
 import os
 import re
-from collections.abc import Iterable, Mapping
+import sys
+from collections.abc import Iterable, Iterator, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -187,3 +199,62 @@ def log_retrieval_eval(
         mlflow.log_metric("misses", float(len(report["misses"]["items"])))
         _log_files(mlflow, files)
         return run.info.run_id
+
+
+# ---------------------------------------------------------------- traces
+
+_tracing = False
+
+
+def enable_tracing(engine: str, experiment: str = COACH_EXPERIMENT) -> None:
+    """Trace every model call (the OpenAI SDK) and, for the graph engine, every LangGraph node,
+    into the coach experiment."""
+    global _tracing
+    mlflow = _mlflow()
+    mlflow.set_experiment(experiment_id=_experiment(mlflow, experiment))
+    mlflow.openai.autolog()
+    if engine == "graph":
+        mlflow.langchain.autolog()
+    _tracing = True
+
+
+def disable_tracing() -> None:
+    global _tracing
+    _tracing = False
+
+
+@contextlib.contextmanager
+def question_span(item: Mapping[str, Any], label: str) -> Iterator[Any]:
+    """A root span for one coach question, or nothing when tracing is off. Only the id, category,
+    question and configuration go in it, never the hidden cards."""
+    if not _tracing:
+        yield None
+        return
+    mlflow = _mlflow()
+    with mlflow.start_span(name="coach_question", span_type="AGENT") as span:
+        span.set_inputs({"question": item["question"]})
+        span.set_attributes({"item_id": item["id"], "category": item["category"], "config": label})
+        yield span
+
+
+# ---------------------------------------------------------------- backfill
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(
+        description="Log coach eval summary files to MLflow (no model calls)."
+    )
+    p.add_argument("summaries", nargs="+", type=Path)
+    args = p.parse_args(argv)
+    for path in args.summaries:
+        summary = json.loads(path.read_text(encoding="utf-8"))
+        name = path.name.removesuffix(".summary.json")
+        recording = path.with_name(f"{name}.jsonl")
+        files = [path, recording] if recording.exists() else [path]
+        run_id = log_coach_eval(summary, files, run_name=name)
+        print(f"{path}: run {run_id}, {len(summary.get('configs') or {})} configurations")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

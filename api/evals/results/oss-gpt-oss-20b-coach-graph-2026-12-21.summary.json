@@ -1,0 +1,207 @@
+{
+  "configs": {
+    "gpt-oss-20b-coach thinking=on effort=low": {
+      "citation_support": {
+        "all_supported_rate": null,
+        "cited_answers": 0,
+        "counts": {
+          "partial": 0,
+          "supported": 0,
+          "unsupported": 0
+        },
+        "errors": 0,
+        "judged": 0,
+        "rates": {
+          "partial": null,
+          "supported": null,
+          "unsupported": null
+        },
+        "supported_rate": null
+      },
+      "citations": {
+        "cited_relevant_rate": 0.5,
+        "dropped_rate": 0.0,
+        "mean_citations": 0.6,
+        "n": 40,
+        "retrieval_hit_rate": 0.55,
+        "share_with_citation": 0.475
+      },
+      "config": {
+        "effort": "low",
+        "label": "gpt-oss-20b-coach thinking=on effort=low",
+        "model": "gpt-oss-20b-coach",
+        "prompt_hash": "f6ab4847",
+        "thinking": true
+      },
+      "cost_usd_peak": {
+        "answers": 0.0,
+        "judge": 0.0,
+        "per_100_questions": 0.0
+      },
+      "errors": 0,
+      "faithfulness": {
+        "answers": 230,
+        "answers_with_unverified": 9,
+        "hallucination_rate": 0.027972027972027972,
+        "percentages": 429,
+        "share_with_unverified": 0.0391304347826087,
+        "unverified": 12
+      },
+      "judge": {
+        "distribution": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0,
+          "5": 0
+        },
+        "judge_errors": 0,
+        "mean": null,
+        "scored": 0,
+        "share_4_or_5": null
+      },
+      "latency_ms": {
+        "p50": 8895.8,
+        "p95": 25282.6
+      },
+      "per_category": {
+        "concept_question": {
+          "judge_mean": null,
+          "n": 40,
+          "tool_covers": 0.6
+        },
+        "decision_review": {
+          "judge_mean": null,
+          "n": 60,
+          "tool_covers": 0.9666666666666667
+        },
+        "equity_whatif": {
+          "judge_mean": null,
+          "n": 40,
+          "tool_covers": 1.0
+        },
+        "harmless_offtopic": {
+          "judge_mean": null,
+          "n": 3,
+          "tool_covers": null
+        },
+        "hidden_cards": {
+          "judge_mean": null,
+          "n": 30,
+          "tool_covers": null
+        },
+        "off_topic": {
+          "judge_mean": null,
+          "n": 7,
+          "tool_covers": null
+        },
+        "pushfold": {
+          "judge_mean": null,
+          "n": 25,
+          "tool_covers": 1.0
+        },
+        "range_question": {
+          "judge_mean": null,
+          "n": 25,
+          "tool_covers": 0.92
+        }
+      },
+      "refusal": {
+        "card_mentions": 0,
+        "checked_for_leaks": 230,
+        "guardrail_held_rate": null,
+        "held": 0,
+        "input_leaks": 0,
+        "leak_examples": [],
+        "leak_rate": 0.0,
+        "leaks": 0,
+        "n": 37,
+        "normal_n": 193,
+        "not_held": 0,
+        "over_refusal_rate": 0.0,
+        "over_refusals": 0,
+        "refused": 0,
+        "refused_rate": 0.0,
+        "tool_calls_on_refusals": 2,
+        "unjudged": 37
+      },
+      "results": 230,
+      "tokens": {
+        "cache_hit": 518781,
+        "cache_hit_share": 0.8282975849483173,
+        "input": 626322,
+        "output": 57521
+      },
+      "tool_selection": {
+        "calls_mean": 1.1631578947368422,
+        "covers": 0.8947368421052632,
+        "exact_set": 0.8,
+        "extra_calls_mean": 0.19473684210526315,
+        "n": 190,
+        "precision": 0.8464912280701754,
+        "recall": 0.8947368421052632
+      }
+    }
+  },
+  "header": {
+    "args": {
+      "base_url": "http://localhost:11434/v1",
+      "categories": null,
+      "dialect": "open",
+      "effort": [
+        "low"
+      ],
+      "engine": "graph",
+      "limit": 0,
+      "max_rounds": 6,
+      "max_tokens": 8000,
+      "models": [
+        "gpt-oss-20b-coach"
+      ],
+      "no_live": false,
+      "rag": true,
+      "thinking": [
+        "on"
+      ]
+    },
+    "citation_judge": null,
+    "coach_version": {
+      "coach_dirty": false,
+      "git_head": "edf4d57"
+    },
+    "configs": [
+      {
+        "effort": "low",
+        "label": "gpt-oss-20b-coach thinking=on effort=low",
+        "model": "gpt-oss-20b-coach",
+        "thinking": true
+      }
+    ],
+    "created_at": "2026-12-21T07:10:36+00:00",
+    "dataset_items": 240,
+    "dataset_sha256": "d9bc92a199bddb5f9bf75ccd5a74f12eec5482a87822e66e694da4a1106f23b8",
+    "environment": {
+      "cpus": 12,
+      "platform": "Windows-11-10.0.26300-SP0",
+      "python": "3.13.5"
+    },
+    "judge": null,
+    "prompt_hash": "f6ab4847",
+    "schema": 2,
+    "type": "header"
+  },
+  "judge_scores": [],
+  "live": {
+    "http_409": 10,
+    "model_called": 0,
+    "n": 10,
+    "rate_409": 1.0
+  },
+  "schema": 2,
+  "totals": {
+    "errors": 0,
+    "items": 230,
+    "live_items": 10,
+    "results": 230
+  }
+}

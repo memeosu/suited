@@ -173,7 +173,11 @@ def create_app(settings: Settings | None = None, cache: Cache | None = None) -> 
         settings.coach_rate_per_min, settings.coach_rate_burst
     )
     app.state.coach_client = (
-        OpenAICompatClient(api_key=settings.coach_api_key, base_url=settings.coach_base_url)
+        OpenAICompatClient(
+            api_key=settings.coach_api_key,
+            base_url=settings.coach_base_url,
+            dialect=settings.coach_dialect,
+        )
         if settings.coach_api_key
         else None
     )
@@ -195,7 +199,7 @@ def create_app(settings: Settings | None = None, cache: Cache | None = None) -> 
                 settings.coach_model,
                 settings.coach_thinking,
                 settings.coach_effort,
-                False,
+                settings.coach_free,
             )
             if app.state.coach_client is not None
             else None

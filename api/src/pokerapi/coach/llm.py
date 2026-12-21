@@ -8,6 +8,11 @@ Thinking mode is on by default for the DeepSeek models. Their replies then carry
 ``reasoning_content`` field, and the API rejects a request with tools unless every earlier
 assistant message is sent back with that field. So it is kept in ``assistant_message``. It is
 never shown to the user and never checked for numbers.
+
+Open-weight models (gpt-oss, Llama, Qwen) served by Ollama, vLLM or the Hugging Face router use
+the ``"open"`` dialect: plain OpenAI request options, ``reasoning_effort`` when thinking is on,
+and their reasoning (``reasoning`` or ``reasoning_content``) recorded but not sent back, since
+those servers do not need it and some reject unknown message fields.
 """
 
 from __future__ import annotations
@@ -22,6 +27,14 @@ import openai
 
 DEEPSEEK_BASE_URL = "https://api.deepseek.com"
 GEMINI_OPENAI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
+HF_ROUTER_BASE_URL = "https://router.huggingface.co/v1"
+OLLAMA_BASE_URL = "http://localhost:11434/v1"
+
+Dialect = Literal["deepseek", "gemini", "open"]
+DIALECTS: tuple[str, ...] = ("deepseek", "gemini", "open")
+
+# Open-model servers take low, medium or high. The coach's "max" is the highest they have.
+_OPEN_EFFORT = {"low": "low", "medium": "medium", "high": "high", "max": "high"}
 
 
 @dataclass
@@ -86,6 +99,20 @@ def _count(usage: Any, name: str) -> int:
     return int(_extra(usage, name) or 0) if usage is not None else 0
 
 
+def _cache_hits(usage: Any) -> int:
+    """Cached input tokens: DeepSeek's own field, or the OpenAI-standard
+    ``prompt_tokens_details.cached_tokens`` that vLLM and others report."""
+    hits = _count(usage, "prompt_cache_hit_tokens")
+    if hits or usage is None:
+        return hits
+    details = _extra(usage, "prompt_tokens_details")
+    if details is None:
+        return 0
+    if isinstance(details, dict):
+        return int(details.get("cached_tokens") or 0)
+    return int(getattr(details, "cached_tokens", 0) or 0)
+
+
 def _gemini_tools(tools: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """The tool specs as Gemini takes them. A tool with no parameters goes without the key, since
     Gemini has rejected an empty parameter object. The caller's list and specs are not changed."""
@@ -99,8 +126,12 @@ def _gemini_tools(tools: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return specs
 
 
-def parse_response(resp: Any, requested_model: str) -> ChatResponse:
-    """Convert an OpenAI-style chat completion into a ``ChatResponse``."""
+def parse_response(resp: Any, requested_model: str, *, echo_reasoning: bool = True) -> ChatResponse:
+    """Convert an OpenAI-style chat completion into a ``ChatResponse``.
+
+    ``echo_reasoning`` puts the model's reasoning in ``assistant_message`` so it goes back on
+    later requests (DeepSeek requires that). Off, it is only recorded.
+    """
     if not resp.choices:
         # An empty reply ends the turn with no text rather than failing the request.
         return ChatResponse(
@@ -118,14 +149,15 @@ def parse_response(resp: Any, requested_model: str) -> ChatResponse:
     raw_calls = list(msg.tool_calls or [])
     calls = [
         ToolCallRequest(
-            id=raw.id,
+            # Some servers leave the id out; a tool result needs one to point back at its call.
+            id=raw.id or f"call_{index}",
             name=raw.function.name,
             arguments=parse_arguments(raw.function.arguments or ""),
             raw_arguments=raw.function.arguments or "",
         )
-        for raw in raw_calls
+        for index, raw in enumerate(raw_calls)
     ]
-    reasoning = _extra(msg, "reasoning_content") or ""
+    reasoning = _extra(msg, "reasoning_content") or _extra(msg, "reasoning") or ""
 
     message: dict[str, Any] = {"role": "assistant", "content": text}
     if calls:
@@ -141,7 +173,7 @@ def parse_response(resp: Any, requested_model: str) -> ChatResponse:
             if extra is not None:
                 entry["extra_content"] = extra
             message["tool_calls"].append(entry)
-    if reasoning:
+    if reasoning and echo_reasoning:
         message["reasoning_content"] = reasoning
     message_extra = _extra(msg, "extra_content")
     if message_extra is not None:
@@ -156,7 +188,7 @@ def parse_response(resp: Any, requested_model: str) -> ChatResponse:
         input_tokens=_count(usage, "prompt_tokens"),
         output_tokens=_count(usage, "completion_tokens"),
         model=getattr(resp, "model", None) or requested_model,
-        cache_hit_tokens=_count(usage, "prompt_cache_hit_tokens"),
+        cache_hit_tokens=_cache_hits(usage),
         reasoning=reasoning,
     )
 
@@ -164,8 +196,9 @@ def parse_response(resp: Any, requested_model: str) -> ChatResponse:
 class OpenAICompatClient:
     """Any OpenAI-compatible chat completions API. Default: DeepSeek.
 
-    ``dialect`` says which request options the API takes: ``"deepseek"`` (its thinking switch)
-    or ``"gemini"`` (Google's OpenAI-compatible endpoint, which takes ``reasoning_effort``).
+    ``dialect`` says which request options the API takes: ``"deepseek"`` (its thinking switch),
+    ``"gemini"`` (Google's OpenAI-compatible endpoint, which takes ``reasoning_effort``) or
+    ``"open"`` (open-weight models on Ollama, vLLM or the Hugging Face router).
     """
 
     def __init__(
@@ -174,8 +207,10 @@ class OpenAICompatClient:
         api_key: str,
         base_url: str = DEEPSEEK_BASE_URL,
         timeout: float = 60.0,
-        dialect: Literal["deepseek", "gemini"] = "deepseek",
+        dialect: Dialect = "deepseek",
     ) -> None:
+        if dialect not in DIALECTS:
+            raise ValueError(f"dialect must be one of {', '.join(DIALECTS)}, got {dialect!r}")
         # One retry at most: every attempt is a paid call and the caller has a deadline.
         self._client = openai.OpenAI(
             api_key=api_key, base_url=base_url, timeout=timeout, max_retries=1
@@ -199,7 +234,12 @@ class OpenAICompatClient:
         is passed to it as it arrives; the returned response is the same either way."""
         gemini = self._dialect == "gemini"
         kwargs: dict[str, Any] = {"model": model, "messages": messages, "max_tokens": max_tokens}
-        if gemini:
+        if self._dialect == "open":
+            # No thinking switch to send: a model that cannot reason ignores the effort, and
+            # leaving it out gives the server's default (gpt-oss cannot turn reasoning off).
+            if thinking and effort:
+                kwargs["reasoning_effort"] = _OPEN_EFFORT.get(effort, effort)
+        elif gemini:
             # Gemini has no thinking switch: "none" turns thinking off.
             if not thinking:
                 kwargs["reasoning_effort"] = "none"
@@ -222,10 +262,12 @@ class OpenAICompatClient:
             kwargs["stream"] = True
             kwargs["stream_options"] = {"include_usage": True}
             return parse_response(
-                _collect(self._client.chat.completions.create(**kwargs), on_text), model
+                _collect(self._client.chat.completions.create(**kwargs), on_text),
+                model,
+                echo_reasoning=self._dialect != "open",
             )
         resp = self._client.chat.completions.create(**kwargs)
-        return parse_response(resp, model)
+        return parse_response(resp, model, echo_reasoning=self._dialect != "open")
 
 
 def _collect(stream: Any, on_text: Callable[[str], None]) -> Any:
@@ -255,7 +297,8 @@ def _collect(stream: Any, on_text: Callable[[str], None]) -> Any:
             if delta.content:
                 text.append(delta.content)
                 on_text(delta.content)
-            piece = _extra(delta, "reasoning_content")
+            # DeepSeek streams reasoning_content; Ollama and vLLM stream reasoning.
+            piece = _extra(delta, "reasoning_content") or _extra(delta, "reasoning")
             if piece:
                 reasoning.append(piece)
             message_extra = _extra(delta, "extra_content") or message_extra

@@ -21,14 +21,16 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 from evals import metrics
 from evals.build_dataset import DATASET
-from evals.coach_api import OpenAICompatClient, Retriever
+from evals.coach_api import DIALECTS, OpenAICompatClient, Retriever
 from evals.judge import JUDGE_MODEL
 from evals.live import run_live_items
 from evals.runner import (
     EFFORTS,
+    RecordingWriter,
     ResumeError,
     RetryingChat,
     config_rows,
@@ -62,6 +64,11 @@ def parse_thinking(value: str) -> list[bool]:
     if not out:
         raise argparse.ArgumentTypeError("at least one of on, off")
     return out
+
+
+def is_local_url(url: str) -> bool:
+    """True for a server on this machine, which needs no API key."""
+    return urlparse(url).hostname in ("localhost", "127.0.0.1", "::1", "host.docker.internal")
 
 
 def parse_efforts(value: str) -> list[str]:
@@ -101,8 +108,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--dialect",
         default="deepseek",
-        choices=["deepseek", "gemini"],
-        help="request options the API takes: deepseek (default) or gemini",
+        choices=list(DIALECTS),
+        help="request options the API takes: deepseek (default), gemini, or open (open-weight "
+        "models on Ollama, vLLM or the Hugging Face router)",
     )
     p.add_argument(
         "--api-key-env",
@@ -115,6 +123,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--free",
         action="store_true",
         help="report a model with no price at cost 0, as a free tier; otherwise it has no cost",
+    )
+    p.add_argument(
+        "--trace",
+        action="store_true",
+        help="record an MLflow trace per question: model calls, and graph nodes with "
+        "--engine graph (live runs only; implies --mlflow)",
     )
     p.add_argument("--dataset", type=Path, default=DATASET)
     p.add_argument("--record", type=Path, default=None)
@@ -280,6 +294,14 @@ def live(args: argparse.Namespace) -> int:
     prior_header: dict[str, Any] | None = None
     reuse: dict[tuple[str, str], dict[str, Any]] = {}
     rag = not args.no_rag
+    if args.resume is not None and args.record is not None:
+        if args.resume.resolve() == args.record.resolve():
+            print(
+                "--record must name a new file: the run rewrites it as it goes, and a crash "
+                "would lose the rows being resumed from",
+                file=sys.stderr,
+            )
+            return 2
     if args.resume is not None:
         try:
             prior_header, prior_records = load_resume(
@@ -299,6 +321,8 @@ def live(args: argparse.Namespace) -> int:
     else:
         key = os.environ.get("COACH_API_KEY") or os.environ.get("DEEPSEEK_API_KEY")
         missing = "set COACH_API_KEY or DEEPSEEK_API_KEY for a live run"
+    if not key and is_local_url(args.base_url):
+        key = "local"  # Ollama and a local vLLM take any key
     if not key:
         print(missing, file=sys.stderr)
         return 2
@@ -315,6 +339,11 @@ def live(args: argparse.Namespace) -> int:
     client = OpenAICompatClient(
         api_key=key, base_url=args.base_url, timeout=120.0, dialect=args.dialect
     )
+    if args.trace:
+        from . import tracking
+
+        args.mlflow = True  # a traced run is logged too, so its traces sit beside its numbers
+        tracking.enable_tracing(args.engine)
     chat = RetryingChat(client)
     judge = None if args.no_judge else RetryingChat(client)
     retriever = Retriever.from_bundle() if rag else None
@@ -327,28 +356,6 @@ def live(args: argparse.Namespace) -> int:
     )
     if prior_header is not None:
         print(f"resuming from {args.resume}: {len(reuse)} recorded rows are candidates for reuse")
-    result = execute_run(
-        chat_items,
-        rows,
-        chat,
-        judge_client=judge,
-        judge_model=judge_model or JUDGE_MODEL,
-        max_tokens=args.max_tokens,
-        max_rounds=args.max_rounds,
-        workers=args.workers,
-        reuse=reuse,
-        retriever=retriever,
-        engine=args.engine,
-    )
-    records = result.records
-    if prior_header is not None:
-        print(
-            f"reused {result.reused} rows unchanged, re-judged {result.judged}, "
-            f"ran {result.ran} new"
-        )
-    if live_items:
-        records = records + run_live_items(live_items)
-
     record_path = args.record or RUNS_DIR / f"{_default_name()}.jsonl"
     header = make_header(
         dataset=args.dataset,
@@ -375,6 +382,36 @@ def live(args: argparse.Namespace) -> int:
     if prior_header is not None:
         header["prompt_hash"] = prior_header["prompt_hash"]  # the original prompt, by design
         header["resumed_from"] = str(args.resume)
+    # Every finished row is on disk at once, so a run that dies can be resumed from this file.
+    writer = RecordingWriter(record_path, header)
+    print(f"recording to {record_path} as it runs")
+    try:
+        result = execute_run(
+            chat_items,
+            rows,
+            chat,
+            judge_client=judge,
+            judge_model=judge_model or JUDGE_MODEL,
+            max_tokens=args.max_tokens,
+            max_rounds=args.max_rounds,
+            workers=args.workers,
+            reuse=reuse,
+            retriever=retriever,
+            engine=args.engine,
+            on_done=writer.append,
+        )
+    finally:
+        writer.close()
+    records = result.records
+    if prior_header is not None:
+        print(
+            f"reused {result.reused} rows unchanged, re-judged {result.judged}, "
+            f"ran {result.ran} new"
+        )
+    if live_items:
+        records = records + run_live_items(live_items)
+
+    if prior_header is not None:
         header["reused_rows"] = result.reused
         header["rejudged_rows"] = result.judged
     if result.stopped:
