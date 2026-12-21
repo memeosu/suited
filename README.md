@@ -392,11 +392,22 @@ and counts every request:
 
 After the kill, Kubernetes restarted the container and both copies were ready again within
 4.1 s; no request failed after that. (One run on a single-node kind cluster on a desktop; CI
-runs the same test on every pull request.)
+runs the same test on every pull request.) How long a crash leaves requests failing depends on
+how quickly the kubelet notices: 0.7 to 5.3 s in the first CI runs. So the test allows up to
+10 s, the most the chart's readiness probe permits (2 failures, 5 s apart), and none after the
+pod is ready again. It also checks that an evicted pod shuts down by itself, well inside its
+30 s grace period.
 
-Two things the cluster turned up, both fixed: two API copies starting together raced to create
-the tables (migrations now take a Postgres advisory lock), and the API started before Postgres
-was ready and crashed until it was (an init container now waits for it).
+Three things the cluster turned up, all fixed:
+
+- Two API copies starting together raced to create the tables. Migrations now take a Postgres
+  advisory lock.
+- The API started before Postgres was ready, and crashed until it was. An init container now
+  waits for it.
+- The API image started uvicorn through a shell, which ignored the stop signal (SIGTERM), so
+  every stop waited out the grace period (30.4 s with `docker stop`) and then killed uvicorn
+  mid-request. `exec` now makes uvicorn process 1, and it shuts down cleanly in under a second.
+  This also affected Render deploys and `docker compose down`.
 
 The API image on its own (build from the repo root):
 

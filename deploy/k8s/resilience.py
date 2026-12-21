@@ -8,11 +8,14 @@ Three events, one after another, each with traffic running:
 1. A rolling update of the API (``kubectl rollout restart``), as when a new version ships.
    Every request must succeed: new copies take traffic only once ready, old ones keep serving
    until the Service has stopped sending them any.
-2. An API pod evicted, as when a node is drained for maintenance. Every request must succeed.
+2. An API pod evicted, as when a node is drained for maintenance. Every request must succeed,
+   and the evicted pod must shut down by itself (its preStop pause, then a clean exit on
+   SIGTERM), well before Kubernetes would kill it at the end of its grace period.
 3. A crash: the API's server process in one pod is killed outright (SIGKILL, as the kernel's
    out-of-memory killer does). Requests on their way to that copy fail until the Service stops
-   routing to it. Kubernetes must restart the container, the outage must be short, and nothing
-   may fail once the pod is ready again.
+   routing to it, or until the restarted server is listening again. Kubernetes must restart the
+   container, the outage must stay within what the chart's probes allow, and nothing may fail
+   once the pod is ready again.
 
 Traffic: clients calling /health as fast as they can (routing, at volume), and one paced client
 calling an equity request (Redis cache) and a saved game (Postgres). The pacing keeps it under
@@ -33,8 +36,14 @@ import urllib.request
 from collections import Counter
 from typing import Self
 
-# Longest a crash may leave requests failing, from the kill to the last failure.
-CRASH_OUTAGE_LIMIT_S = 5.0
+# Longest a crash may leave requests failing, from the kill to the last failure. The kubelet
+# usually sees the dead container within a second or two and takes the pod out of the Service;
+# on a busy CI runner that has taken over 5 s. If it never noticed, the readiness probe would:
+# 2 failures 5 s apart (templates/api.yaml), so 10 s is the most the chart allows.
+CRASH_OUTAGE_LIMIT_S = 10.0
+# Longest an evicted pod may take to disappear: its 5 s preStop pause, then a clean shutdown.
+# The grace period is 30 s, so a pod that ignores SIGTERM and is killed at the end fails this.
+EVICTED_GONE_LIMIT_S = 15.0
 # The paced client: one request a second, equity and the game in turn, 60 a minute.
 PACED_INTERVAL_S = 1.0
 
@@ -135,6 +144,16 @@ def wait_all_ready(release: str, want: int, timeout: float = 180) -> float:
     raise SystemExit(f"FAIL the API did not get back to {want} ready pods in {timeout:.0f} s")
 
 
+def wait_gone(name: str, timeout: float = 60) -> float:
+    """Seconds until the pod ``name`` no longer exists."""
+    started = time.monotonic()
+    while time.monotonic() - started < timeout:
+        if not kubectl("get", "pod", name, "--ignore-not-found", "-o", "name").strip():
+            return time.monotonic() - started
+        time.sleep(0.5)
+    return float("inf")
+
+
 def check(name: str, passed: bool, detail: str, extra: list[str] = ()) -> bool:
     print(f"{'ok  ' if passed else 'FAIL'} {name}: {detail}")
     for line in extra:
@@ -202,7 +221,7 @@ def main(argv: list[str] | None = None) -> int:
     with traffic:
         time.sleep(2)
         kubectl("delete", "pod", victim, "--wait=false")
-        time.sleep(2)
+        gone = wait_gone(victim)
         wait_all_ready(release, want)
         time.sleep(3)
     took = time.monotonic() - started
@@ -211,6 +230,12 @@ def main(argv: list[str] | None = None) -> int:
         not traffic.failures,
         f"{traffic.summary()} in {took:.0f} s",
         traffic.failure_lines(),
+    )
+    passed &= check(
+        "evicted pod shut down by itself",
+        gone <= EVICTED_GONE_LIMIT_S,
+        f"gone {gone:.1f} s after the delete (at most {EVICTED_GONE_LIMIT_S:.0f} s; "
+        "the grace period is 30 s)",
     )
 
     # 3. Crash: the server process killed with no chance to finish its requests. Inside its own

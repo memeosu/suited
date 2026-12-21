@@ -23,5 +23,8 @@ ENV PORT=8000
 ENV DATABASE_URL=sqlite:////tmp/poker.db
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=3s CMD python -c "import urllib.request,os;urllib.request.urlopen('http://127.0.0.1:'+os.environ.get('PORT','8000')+'/health')"
-# Shell form so $PORT (set by Render/Fly/Heroku-style hosts) is honoured.
-CMD uvicorn pokerapi.main:app --host 0.0.0.0 --port ${PORT} --proxy-headers
+# Shell form so $PORT (set by Render/Fly/Heroku-style hosts) is honoured. `exec` replaces the
+# shell with uvicorn, so uvicorn is process 1 and gets the stop signal (SIGTERM) itself and shuts
+# down cleanly. Without it the shell is process 1, ignores the signal and passes nothing on, so
+# every stop waits out the host's grace period and then kills uvicorn mid-request.
+CMD exec uvicorn pokerapi.main:app --host 0.0.0.0 --port ${PORT} --proxy-headers
