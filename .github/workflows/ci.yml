@@ -98,3 +98,26 @@ jobs:
         working-directory: web
       - run: npm run test:e2e
         working-directory: web
+
+  compose:
+    # The docker compose stack, built and run as a visitor would reach it: site, API, Postgres
+    # with pgvector, and Redis. The coach is not asked (no model runs in CI).
+    needs: [api, web]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and start the stack
+        run: docker compose up -d --build --wait --wait-timeout 300
+      - name: Smoke test
+        run: python3 deploy/compose/smoke.py
+      - name: Check Redis and Postgres hold what the smoke test made
+        run: |
+          test "$(docker compose exec -T redis redis-cli dbsize)" -gt 0
+          test "$(docker compose exec -T db psql -U poker -d poker -tAc 'select count(*) from games')" -gt 0
+          test "$(docker compose exec -T db psql -U poker -d poker -tAc 'select count(*) from doc_chunks')" -gt 0
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --no-color
+      - name: Stop the stack
+        if: always()
+        run: docker compose down -v

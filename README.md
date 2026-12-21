@@ -271,8 +271,9 @@ items is noise.
 - `web`: Vitest unit tests, and Playwright tests that play the real app in desktop and phone
   sizes (`npm run test:e2e`, after `npx playwright install chromium`).
 
-CI (`.github/workflows/ci.yml`) runs these on pull requests and pushes to `main`, and checks
-that the exported API contract and generated types are current.
+CI (`.github/workflows/ci.yml`) runs these on pull requests and pushes to `main`, checks
+that the exported API contract and generated types are current, and smoke-tests the Docker
+Compose stack.
 
 ## Run locally
 
@@ -288,7 +289,29 @@ echo "NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1" > .env.local
 npm run dev                                             # http://localhost:3000
 ```
 
-Docker (build from the repo root):
+### With Docker Compose
+
+One command runs the whole app in containers: the site, the API, Postgres (with pgvector, so
+document search runs in the database) and Redis (the API's cache).
+
+```bash
+docker compose up --build        # site on http://localhost:3000, API on http://localhost:8000
+python3 deploy/compose/smoke.py  # check every service, as a visitor reaches it
+```
+
+The coach uses an open-weight model by default, from an Ollama already running on your machine
+(build one with `ollama create gpt-oss-20b-coach -f deploy/ollama/gpt-oss-20b-coach.Modelfile`).
+`.env.example` lists the other choices, DeepSeek included. Two profiles add services:
+
+- `--profile ollama` runs the model inside Docker on an NVIDIA GPU, and builds the coach model
+  on first start (a download of several GB). Set `COACH_BASE_URL=http://ollama:11434/v1`.
+- `--profile mlflow` runs an MLflow server on port 5000 for the evals
+  (`MLFLOW_TRACKING_URI=http://localhost:5000`).
+
+CI builds the stack, starts it and runs the smoke test on every pull request. Production does
+not use Compose: the API deploys to Render from `api/Dockerfile`, the site to Vercel.
+
+The API image on its own (build from the repo root):
 
 ```bash
 docker build -f api/Dockerfile -t poker-api .
@@ -351,7 +374,8 @@ docker run --rm -p 8000:8000 -e ALLOWED_ORIGINS=http://localhost:3000 poker-api
 ```
 engine/    Python package pokerengine (evaluator, equity, ranges, solvers)
 api/       FastAPI service (pokerapi), tests, Dockerfile
-web/       Next.js front end (Vercel): Tailwind, TanStack Query, Zod, Playwright
+web/       Next.js front end (Vercel): Tailwind, TanStack Query, Zod, Playwright, Dockerfile
+deploy/    Ollama model files for the coach, and the compose smoke test
 docs/      API contract, build plan, benchmark reports, knowledge/ (articles the coach cites)
 .github/   CI workflow
 ```

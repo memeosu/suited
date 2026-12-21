@@ -1,0 +1,12 @@
+node_modules
+.next
+out
+.env
+.env*.local
+*.db
+e2e/.auth
+test-results
+playwright-report
+*.tsbuildinfo
+Dockerfile
+.dockerignore
