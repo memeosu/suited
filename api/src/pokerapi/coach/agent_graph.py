@@ -13,6 +13,10 @@ percentage no tool, summary or question supports, ``revise`` sends the draft bac
 numbers named and asks for a rewrite that gets them from the tools or drops them. A revision is a
 model call, so it counts against ``max_rounds`` and the deadline like any other.
 
+With ``on_event`` the answer is streamed as in the plain loop. The draft is streamed before
+``check`` has seen it, so ``revise`` takes it back with a ``reset`` and the rewrite is streamed in
+its place.
+
 The graph is compiled once. What changes per question (client, toolbox, limits) travels in the
 run's ``context``, so nodes stay plain functions and the state holds only data.
 
@@ -34,6 +38,7 @@ from .agent import (
     DEFAULT_MODEL,
     REFUSAL_MESSAGE,
     WRAP_UP_RESERVE_SECONDS,
+    AnswerStream,
     CoachResult,
     ToolCall,
     build_messages,
@@ -75,6 +80,7 @@ class Deps:
     deadline: float | None
     clock: Callable[[], float]
     max_revisions: int
+    stream: AnswerStream
 
 
 class State(TypedDict):
@@ -118,6 +124,7 @@ def agent_node(state: State, runtime: Runtime[Deps]) -> dict[str, Any]:
         thinking=d.thinking,
         effort=d.effort if d.thinking else None,
         timeout=timeout,
+        **d.stream.options,
     )
     update: dict[str, Any] = {
         "last": response,
@@ -133,7 +140,10 @@ def agent_node(state: State, runtime: Runtime[Deps]) -> dict[str, Any]:
     length = response.finish_reason == "length"
     if response.finish_reason == "content_filter":
         update.update(refused=True, text=REFUSAL_MESSAGE, next=END)
-    elif not response.tool_calls and not response.text.strip() and not length:
+        return update
+    if response.tool_calls or not response.text.strip():
+        d.stream.reset()  # text that came with tool calls, or blank text, is not the answer
+    if not response.tool_calls and not response.text.strip() and not length:
         # An empty reply is asked again once. A reply cut off at the length limit is not: the
         # same request would be cut off the same way.
         if state["retrying"]:
@@ -154,6 +164,7 @@ def route_after_agent(state: State) -> Literal["tools", "agent", "check", "__end
 def tools_node(state: State, runtime: Runtime[Deps]) -> dict[str, Any]:
     last = state["last"]
     assert last is not None
+    runtime.context.stream.tools(last.tool_calls)
     # The assistant turn goes back exactly as the model produced it, reasoning included.
     new_calls, tool_messages = run_tool_calls(runtime.context.toolbox, last.tool_calls)
     return {
@@ -186,6 +197,7 @@ def revise_node(state: State, runtime: Runtime[Deps]) -> dict[str, Any]:
     d = runtime.context
     last = state["last"]
     assert last is not None
+    d.stream.reset()  # the draft is about to be rewritten
     numbers = _unverified(state, d)
     listed = ", ".join(numbers)
     prompt = REVISE_PROMPT.format(numbers=listed, that="it" if len(numbers) == 1 else "them")
@@ -237,10 +249,15 @@ def run_coach_graph(
     top_k: int = DEFAULT_TOP_K,
     reranker: Reranker | None = None,
     max_revisions: int = DEFAULT_MAX_REVISIONS,
+    on_event: Callable[[dict[str, Any]], None] | None = None,
 ) -> CoachResult:
-    """``run_coach`` as a graph, with up to ``max_revisions`` rewrites of an ungrounded answer."""
+    """``run_coach`` as a graph, with up to ``max_revisions`` rewrites of an ungrounded answer.
+
+    ``on_event`` hears the same events as in ``run_coach``, plus a ``reset`` before a rewrite.
+    """
     if max_rounds < 1:
         raise ValueError("max_rounds must be at least 1")
+    stream = AnswerStream(on_event)
     toolbox = Toolbox(ctx, retriever=retriever, top_k=top_k, reranker=reranker)
     summary, messages = build_messages(ctx, question, history, with_docs=retriever is not None)
     deps = Deps(
@@ -258,6 +275,7 @@ def run_coach_graph(
         deadline=deadline,
         clock=clock,
         max_revisions=max_revisions,
+        stream=stream,
     )
     start: State = {
         "messages": messages,
@@ -296,6 +314,7 @@ def run_coach_graph(
             model=model,
             deadline=deadline,
             clock=clock,
+            stream=stream.options,
         )
         if wrapped is not None:
             rounds += 1

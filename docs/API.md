@@ -97,7 +97,8 @@ The player is seat 0 and the computer seat 1. Exact shapes are in `web/openapi.j
   checks, which answer with the same HTTP errors. Once they pass, it replies 200 with
   server-sent events: `tool` (`{"type", "name"}`) as each engine tool runs, `text`
   (`{"type", "delta"}`) for each piece of the answer as the model writes it, `reset` when the
-  text so far is not the answer after all, then `done` (`{"type", "answer"}`, the same object
+  text so far is not the answer after all (with `COACH_ENGINE=graph`, also when a draft is sent
+  back to be rewritten), then `done` (`{"type", "answer"}`, the same object
   the coach endpoint returns, with citations resolved) or `error` (`{"type", "status",
   "detail"}`). A comment line is sent every 10 seconds while nothing else is.
 - For rules, poker terms and strategy ideas the model also calls `search_docs` (the

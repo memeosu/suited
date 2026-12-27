@@ -135,6 +135,36 @@ class CoachResult:
     removed_citations: int = 0  # markers the verifier took out because no passage supported them
 
 
+class AnswerStream:
+    """Tells ``on_event`` about a run as it happens. Both coach loops report through this.
+
+    The events are ``{"type": "tool", "name"}`` before each tool runs, ``{"type": "text",
+    "delta"}`` for each piece of answer text, and ``{"type": "reset"}`` when the text sent so far
+    is not the answer after all. Without ``on_event`` it does nothing and replies are not streamed.
+    """
+
+    def __init__(self, on_event: Callable[[dict[str, Any]], None] | None) -> None:
+        self._on_event = on_event
+        self._sent = False  # text has gone out since the last reset
+        # Extra arguments for ``ChatClient.complete``: ``on_text`` makes it stream the reply.
+        self.options: dict[str, Any] = {} if on_event is None else {"on_text": self._text}
+
+    def _text(self, delta: str) -> None:
+        assert self._on_event is not None
+        self._sent = True
+        self._on_event({"type": "text", "delta": delta})
+
+    def reset(self) -> None:
+        if self._sent and self._on_event is not None:
+            self._on_event({"type": "reset"})
+        self._sent = False
+
+    def tools(self, requests: Sequence[ToolCallRequest]) -> None:
+        if self._on_event is not None:
+            for request in requests:
+                self._on_event({"type": "tool", "name": request.name})
+
+
 def _run_tool(toolbox: Toolbox, request: ToolCallRequest) -> tuple[dict[str, Any], bool]:
     if request.arguments is None:
         # The tool is not run: its input was never a JSON object.
@@ -173,21 +203,7 @@ def run_coach(
     sent is not the answer after all (the model went on to call tools, or the call is redone).
     The checked answer, with its citations, is still the returned result.
     """
-    streamed = False
-
-    def emit_text(delta: str) -> None:
-        nonlocal streamed
-        streamed = True
-        assert on_event is not None
-        on_event({"type": "text", "delta": delta})
-
-    def reset() -> None:
-        nonlocal streamed
-        if streamed and on_event is not None:
-            on_event({"type": "reset"})
-        streamed = False
-
-    stream = {"on_text": emit_text} if on_event is not None else {}
+    stream = AnswerStream(on_event)
     if max_rounds < 1:
         raise ValueError("max_rounds must be at least 1")
     toolbox = Toolbox(ctx, retriever=retriever, top_k=top_k, reranker=reranker)
@@ -220,7 +236,7 @@ def run_coach(
             thinking=thinking,
             effort=effort if thinking else None,
             timeout=timeout,
-            **stream,
+            **stream.options,
         )
         rounds += 1
         tokens_in += response.input_tokens
@@ -234,7 +250,7 @@ def run_coach(
             refused, text = True, REFUSAL_MESSAGE
             break
         if response.tool_calls or not text.strip():
-            reset()  # whatever text came with tool calls, or blank text, is not the answer
+            stream.reset()  # whatever text came with tool calls, or blank text, is not the answer
         if not response.tool_calls and not text.strip() and finish != "length":
             # An empty reply is asked again once. A reply cut off at the length limit is not: the
             # same request would be cut off the same way.
@@ -249,9 +265,7 @@ def run_coach(
         # Send the assistant turn back exactly as the model produced it, reasoning included:
         # with tools in the request the API rejects a conversation without it.
         messages.append(response.assistant_message)
-        if on_event is not None:
-            for request in response.tool_calls:
-                on_event({"type": "tool", "name": request.name})
+        stream.tools(response.tool_calls)
         new_calls, tool_messages = run_tool_calls(toolbox, response.tool_calls)
         calls += new_calls
         messages += tool_messages
@@ -272,7 +286,7 @@ def run_coach(
             model=model,
             deadline=deadline,
             clock=clock,
-            stream=stream,
+            stream=stream.options,
         )
         if wrapped is not None:
             rounds += 1

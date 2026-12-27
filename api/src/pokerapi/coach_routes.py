@@ -429,8 +429,6 @@ def _answer(
     candidates = chain.order()
     hard = bool(settings.coach_hard_model) and is_hard_question(question)
     runner = _coach_runner(settings.coach_engine)
-    # Only the plain loop streams; the graph prototype answers in one piece.
-    streaming = {"on_event": on_event} if on_event is not None and runner is run_coach else {}
     for position, base in enumerate(candidates):
         provider = base
         if position and on_event is not None:
@@ -459,7 +457,7 @@ def _answer(
                 retriever=retriever,
                 top_k=settings.rag_top_k,
                 reranker=reranker,
-                **streaming,
+                on_event=on_event,
             )
         except openai.APIError as exc:
             if not last and chain.should_fall_back(exc):

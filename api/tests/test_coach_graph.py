@@ -28,6 +28,7 @@ from .test_coach import (  # noqa: E402
     finished_game,
     reply,
 )
+from .test_coach_stream import StreamingChat, events  # noqa: E402
 
 EQUITY = call("c1", "equity", json.dumps({"players": ["AsAh", "QQ+"], "board": "Td7c2h"}))
 RANGE = call("c1", "parse_range", '{"range": "TT+"}')
@@ -169,3 +170,69 @@ def test_the_endpoint_answers_through_the_engine_the_setting_picks(engine, answe
     assert res.status_code == 200, res.text
     assert res.json()["answer"] == answer
     assert len(fake.requests) == model_calls
+
+
+def _stream(runner, script, **kwargs):
+    seen: list[dict] = []
+    chat = StreamingChat(*copy.deepcopy(script))
+    result = runner(
+        chat, ctx=ctx_for_showdown(), question="How did it go?", on_event=seen.append, **kwargs
+    )
+    assert all(r["streamed"] for r in chat.requests)
+    return result, seen
+
+
+def _shown(seen: list[dict]) -> str:
+    """The text on the page after these events."""
+    text = ""
+    for event in seen:
+        if event["type"] == "reset":
+            text = ""
+        elif event["type"] == "text":
+            text += event["delta"]
+    return text
+
+
+STREAM_SCRIPTS = {
+    **SCRIPTS,
+    "text with tools": [reply("Let me look.", tool_calls=[RANGE]), reply("TT+ is 30 combos.")],
+    "blank then answer": [reply("  "), reply("Aces held up.")],
+}
+
+
+@pytest.mark.parametrize("name", list(STREAM_SCRIPTS))
+def test_without_revisions_the_graph_streams_what_the_plain_loop_streams(name):
+    script = STREAM_SCRIPTS[name]
+    loop, loop_seen = _stream(run_coach, script, max_rounds=3)
+    graph, graph_seen = _stream(run_coach_graph, script, max_rounds=3, max_revisions=0)
+    assert graph_seen == loop_seen
+    assert asdict(graph) == asdict(loop)
+
+
+def test_a_draft_sent_back_is_reset_before_the_rewrite_is_streamed():
+    script = [reply("You had 55% equity."), reply("You were well ahead.")]
+    result, seen = _stream(run_coach_graph, script)
+    assert [e["type"] for e in seen] == ["text", "text", "reset", "text", "text"]
+    assert _shown(seen) == result.answer == "You were well ahead."
+
+
+def test_a_grounded_answer_is_not_reset():
+    _, seen = _stream(run_coach_graph, [reply("Aces held up.")])
+    assert [e["type"] for e in seen] == ["text", "text"]
+
+
+def test_the_stream_endpoint_streams_the_graph_and_ends_with_the_rewrite():
+    with make_client(coach_engine="graph") as client:
+        game, headers = finished_game(client)
+        client.app.state.coach_client = StreamingChat(
+            reply(tool_calls=[RANGE]),
+            reply("You had 55% equity."),
+            reply("Aces held up."),
+        )
+        url = coach_url(game) + "/stream"
+        res = client.post(url, json={"question": "How did I do?"}, headers=headers)
+    assert res.status_code == 200, res.text
+    got = events(res.text)
+    kinds = [e["type"] for e in got]
+    assert kinds == ["tool", "text", "text", "reset", "text", "text", "done"]
+    assert _shown(got) == got[-1]["answer"]["answer"] == "Aces held up."
