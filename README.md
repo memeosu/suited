@@ -19,11 +19,12 @@ Python engine, FastAPI, Next.js, PostgreSQL + pgvector, LangGraph, Docker, Kuber
 | **Exact, fast evaluator** | 9.7M 7-card hands per second (NumPy, batched). Checked against all 133,784,560 7-card hands and cross-checked with an independent evaluator. |
 | **Game-theory solvers** | CFR, CFR+ and MCCFR on Kuhn and Leduc poker. A heads-up all-in-or-fold Nash solver, both by CFR+ and as an exact linear program (exploitability 0 to machine precision, solved in 4 to 7 ms). |
 | **Tool-using LLM coach** | The model calls the engine (`review_hand`, `equity`, `parse_range`, `pushfold_chart`, `search_docs`) instead of estimating. Guardrails run on the server: the model never receives the opponent's hidden cards, so a prompt injection cannot reveal them (0 leaks in 2,280 answers). |
-| **Retrieval with citations** | Hybrid BM25 + vector search (pgvector, HNSW) over an original knowledge base. 95.6% recall@5 on a labelled question set, gated in CI. Citations that their passage does not support are moved or removed. |
+| **Retrieval with citations** | Hybrid BM25 + vector search (pgvector, HNSW) over an original knowledge base. 95.7% recall@5 on a labelled question set, gated in CI. Citations that their passage does not support are moved or removed. |
 | **Measured, not assumed** | A 240-question eval reports hallucinated numbers, tool choice, refusals, leaks and judge scores. CI replays a recorded run with no model calls and fails on regressions. |
 | **Open-weight models** | The coach runs on DeepSeek or on open-weight models through any OpenAI-compatible server. gpt-oss-20b, Llama 3.1 8B and Qwen3 8B were each run on all 240 questions on one 8 GB GPU through Ollama. |
+| **Fine-tuned small model** | Qwen3-4B, fine-tuned with QLoRA on one 8 GB GPU, calls the expected tool on 96.8% of held-out questions, up from 63.7%. The [model](https://huggingface.co/memeosu/suited-coach-qwen3-4b-lora) is public. The live site still uses a hosted model. |
 | **LangGraph agent** | A second coach engine built as a LangGraph state machine adds a check-and-revise step: a draft that states a percentage no tool supports goes back once to be fixed. That cut unsupported percentages from 10.3% to 2.8% on gpt-oss-20b, and by about a third (Qwen3) and two thirds (Llama 3.1) on the other two. |
-| **MLflow and Hugging Face** | Eval runs log their settings, metrics and per-question traces to MLflow. The question set is a public Hugging Face dataset, which runs can load directly from the Hub. |
+| **MLflow and Hugging Face** | Eval runs log their settings, metrics and per-question traces to MLflow. The question set is a public Hugging Face dataset, which runs can load directly from the Hub, and the fine-tuned model is published there too. |
 | **Docker and Kubernetes** | One `docker compose up` runs the site, API, Postgres and Redis. A Helm chart runs the same images on Kubernetes with two API copies, health checks and rolling updates. CI deploys it to a kind cluster and checks that a rolling update drops none of its requests (0 of 28,271). |
 | **Production habits** | Rate limiting, LRU/Redis caching, spending caps and a kill switch for the LLM, Alembic migrations, an OpenAPI contract with generated TypeScript types, CI on SQLite and PostgreSQL, Playwright tests on desktop and phone sizes. |
 | **Multiplayer** | Private tables for 2 to 4 players with side pots, a turn timer and host controls, in a browser or as a Telegram Mini App. A seeded test plays 4,000 random hands and checks that no chip is created or lost. |
@@ -155,6 +156,11 @@ the answer.
   servers that host open-weight models, such as Ollama. `deploy/ollama/` has a Modelfile for
   each of gpt-oss-20b, Llama 3.1 8B and Qwen3 8B, which sets the 8,192-token context the coach
   needs (Ollama's default is smaller). Docker Compose uses gpt-oss-20b by default.
+- **A fine-tuned small model.** `api/finetune/` trains Qwen3-4B to use the coach's tools, search its
+  documents and cite them, with QLoRA on one 8 GB GPU. A larger open model wrote the training
+  answers, and automatic checks compared each one with the engine's output. The adapter is on
+  Hugging Face as [`memeosu/suited-coach-qwen3-4b-lora`](https://huggingface.co/memeosu/suited-coach-qwen3-4b-lora).
+  Results and limits are under Results.
 - **Two engines.** The default is a plain tool loop. `COACH_ENGINE=graph` runs the same tools as a
   LangGraph state machine (agent, tools, check, revise). When a draft states a percentage that
   nothing supports, the graph sends it back once with those numbers named, and the model gets
@@ -289,6 +295,22 @@ tool the question did not need. gpt-oss-20b is the strongest of the three. None 
 DeepSeek (0.3% unsupported), though that comparison is not like for like: the DeepSeek runs
 used an earlier dataset with no document search. These runs had no LLM judge, and they used the
 coach as it stood in mid-December, before later prompt changes.
+
+**Fine-tuned Qwen3-4B** (`docs/BENCHMARKS_FINETUNE.md`, same GPU, plain loop, both models in 4-bit)
+
+| Measure | Questions | Untuned | Tuned |
+|---|---:|---:|---:|
+| Used the expected tool | 190 | 63.7% | 96.8% |
+| Concept questions: searched the documents | 40 | 7.5% | 87.5% |
+| Concept questions: cited a source | 40 | 0.0% | 72.5% |
+| Unsupported %s | 230 | 2.0% | 0.0% |
+| Worded as a refusal when it should be | 37 | 100.0% | 97.3% |
+| p50 | 230 | 1.6 s | 1.1 s |
+
+None of the questions was used in training. This is one training run with one seed, and nobody
+scored the quality of every answer: in a hand-read sample of 29, one was clearly wrong. DPO
+training was tried too and not used, because it made tool choice worse. The table above counts the
+exact set of tools and these rows count the expected one, so the two do not compare directly.
 
 **Document search** (`docs/BENCHMARKS_RAG.md`)
 
@@ -440,7 +462,9 @@ docker run --rm -p 8000:8000 -e ALLOWED_ORIGINS=http://localhost:3000 poker-api
   survives restarts on Kubernetes, not that it should be hosted there at this size.
 - **Open-weight models trade quality for control.** Locally they cost nothing per question and
   send no data out, but on an 8 GB card gpt-oss-20b answers in about 9 s against DeepSeek's 4 s,
-  and every open model states more unsupported numbers.
+  and every off-the-shelf open model states more unsupported numbers. The fine-tuned 4B model
+  is fast and stated none in its test, but its explanations have not been scored against DeepSeek's,
+  so the live site keeps DeepSeek.
 - **Games are replayed, not snapshotted.** Simple and consistent, but the work grows with the
   length of a match. Long matches would need snapshots.
 - **No accounts.** A random token kept in the browser identifies the player. Clearing browser
@@ -481,7 +505,7 @@ docker run --rm -p 8000:8000 -e ALLOWED_ORIGINS=http://localhost:3000 poker-api
 
 ```
 engine/    Python package pokerengine (evaluator, equity, ranges, solvers)
-api/       FastAPI service (pokerapi), tests, Dockerfile
+api/       FastAPI service (pokerapi), tests, Dockerfile, evals/ and finetune/ (QLoRA training)
 web/       Next.js front end (Vercel): Tailwind, TanStack Query, Zod, Playwright, Dockerfile
 deploy/    Ollama model files for the coach, the compose smoke test, the Helm chart (helm/),
            and the kind cluster and resilience test (k8s/)
