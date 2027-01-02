@@ -1,0 +1,6 @@
+# Qwen3-4B-Instruct-2507, the untuned base of the fine-tuned coach. It has no thinking mode.
+# Ollama's default context can cut a turn short; 8192 fits an 8 GB GPU.
+#   ollama create qwen3-4b-coach -f deploy/ollama/qwen3-4b-coach.Modelfile
+FROM qwen3:4b-instruct-2507-q4_K_M
+PARAMETER num_ctx 8192
+PARAMETER temperature 0

@@ -37,12 +37,11 @@ from evals.citation_judge import (
     passage_text,
 )
 from evals.coach_api import (
-    DOCS_PROMPT,
-    SYSTEM_PROMPT,
     build_context,
     coach_runner,
     hand_summary,
     revise_prompt,
+    system_prompt,
 )
 from evals.judge import JUDGE_EFFORT, JUDGE_MODEL, JUDGE_THINKING, judge_answer
 from evals.pricing import cost_usd
@@ -104,7 +103,8 @@ def prompt_hash(rag: bool = False, engine: str = "loop") -> str:
     """The first 8 hex digits of the SHA-256 of the coach's system prompt. With document search
     on, the prompt the coach really sees also has the documents paragraph. The graph engine adds
     its revision request, so its runs never share a hash with the plain loop's."""
-    text = SYSTEM_PROMPT + (DOCS_PROMPT if rag else "") + revise_prompt(engine)
+    # The evals build hands with no computer style, so the opponent tools are not offered.
+    text = system_prompt(with_docs=rag, with_opponent=False) + revise_prompt(engine)
     return hashlib.sha256(text.encode("utf-8")).hexdigest()[:8]
 
 

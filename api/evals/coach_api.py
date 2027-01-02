@@ -53,6 +53,7 @@ def revise_prompt(engine: str) -> str:
 CoachResult = agent.CoachResult
 SYSTEM_PROMPT = agent.SYSTEM_PROMPT
 DOCS_PROMPT = agent.DOCS_PROMPT
+system_prompt = agent.system_prompt
 DEFAULT_MODEL = agent.DEFAULT_MODEL
 Retriever = rag_search.Retriever
 LLMReranker = rag_rerank.LLMReranker
