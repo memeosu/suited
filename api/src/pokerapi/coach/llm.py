@@ -10,7 +10,7 @@ assistant message is sent back with that field. So it is kept in ``assistant_mes
 never shown to the user and never checked for numbers.
 
 Open-weight models (gpt-oss, Llama, Qwen) served by Ollama, vLLM or the Hugging Face router use
-the ``"open"`` dialect: plain OpenAI request options, ``reasoning_effort`` when thinking is on,
+the ``"open"`` dialect: plain OpenAI request options, ``reasoning_effort`` (``none`` turns it off),
 and their reasoning (``reasoning`` or ``reasoning_content``) recorded but not sent back, since
 those servers do not need it and some reject unknown message fields.
 """
@@ -235,9 +235,11 @@ class OpenAICompatClient:
         gemini = self._dialect == "gemini"
         kwargs: dict[str, Any] = {"model": model, "messages": messages, "max_tokens": max_tokens}
         if self._dialect == "open":
-            # No thinking switch to send: a model that cannot reason ignores the effort, and
-            # leaving it out gives the server's default (gpt-oss cannot turn reasoning off).
-            if thinking and effort:
+            # "none" turns thinking off on Ollama. Leaving it out would give the server's default,
+            # and Qwen3's default is to think. gpt-oss cannot turn reasoning off.
+            if not thinking:
+                kwargs["reasoning_effort"] = "none"
+            elif effort:
                 kwargs["reasoning_effort"] = _OPEN_EFFORT.get(effort, effort)
         elif gemini:
             # Gemini has no thinking switch: "none" turns thinking off.

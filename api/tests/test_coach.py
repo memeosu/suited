@@ -25,6 +25,7 @@ from pokerapi.coach.agent import (
     REFUSAL_MESSAGE,
     SYSTEM_PROMPT,
     run_coach,
+    system_prompt,
 )
 from pokerapi.coach.context import (
     LiveHandError,
@@ -42,7 +43,7 @@ from pokerapi.coach.llm import (
     parse_arguments,
     parse_response,
 )
-from pokerapi.coach.tools import TOOL_SPECS, Toolbox
+from pokerapi.coach.tools import TOOL_SPECS, Toolbox, tool_specs
 from pokerapi.main import create_app
 from pokerapi.settings import Settings
 
@@ -327,12 +328,23 @@ def test_two_rounds_with_parallel_tool_calls_are_answered_in_one_message():
     assert (result.input_tokens, result.output_tokens) == (20, 10)
 
 
+def test_the_prompt_names_only_the_tools_on_offer():
+    for docs in (False, True):
+        for opponent in (False, True):
+            prompt = system_prompt(docs, opponent)
+            offered = {s["function"]["name"] for s in tool_specs(docs, opponent)}
+            for tool in ("read_opponent", "match_habits", "search_docs"):
+                assert (tool in prompt) == (tool in offered), (tool, docs, opponent)
+    assert system_prompt(False, True) == SYSTEM_PROMPT  # the live coach's prompt is unchanged
+
+
 def test_first_request_is_the_system_prompt_then_the_summary_and_question():
     ctx = ctx_for_showdown()
     fake = FakeChat(reply(text="ok"))
     run_coach(fake, ctx=ctx, question="What now?", history=[], model="deepseek-flash")
     messages = fake.requests[0]["messages"]
-    assert messages[0] == {"role": "system", "content": SYSTEM_PROMPT}
+    # No computer style, so the opponent tools are not offered and the prompt does not name them.
+    assert messages[0] == {"role": "system", "content": system_prompt(False, with_opponent=False)}
     assert messages[1]["role"] == "user"
     assert messages[1]["content"].endswith("\n\nQuestion: What now?")
     assert messages[1]["content"].startswith("Hand 1, finished.")

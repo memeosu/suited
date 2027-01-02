@@ -48,7 +48,7 @@ def test_open_sends_plain_options_and_effort_only_while_thinking(monkeypatch):
     low, top, off, no_effort = seen
     assert low["reasoning_effort"] == "low"
     assert top["reasoning_effort"] == "high"  # open servers have no "max"
-    assert "reasoning_effort" not in off
+    assert off["reasoning_effort"] == "none"  # or Qwen3 thinks by default
     assert "reasoning_effort" not in no_effort
     for kwargs in seen:
         assert "extra_body" not in kwargs  # no DeepSeek thinking switch

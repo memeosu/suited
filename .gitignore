@@ -18,3 +18,6 @@ api/evals/runs/
 api/evals/mlruns/
 # Staged upload for the Hugging Face dataset (python -m evals.hf_dataset stage)
 api/evals/hf_upload/
+
+# Fine-tuning data, checkpoints and adapters (api/finetune)
+api/finetune/work/
